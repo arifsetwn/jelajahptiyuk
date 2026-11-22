@@ -1,0 +1,578 @@
+diff --git a/src/assets/ums-logo.png b/src/assets/ums-logo.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..8ea2c1c9ac36474ab34402cd600aa12f6605a3ef
+GIT binary patch
+literal 10919
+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
+JPDHLkV1gcez-s^i
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/components/Player.tsx b/src/components/Player.tsx
+index 84f3533..504880e 100644
+--- a/src/components/Player.tsx
++++ b/src/components/Player.tsx
+@@ -9,59 +9,12 @@ import * as THREE from "three";
+ import { locations } from "../data/locations";
+ import { useExperience } from "../store/useExperience";
+ import { worldSurfaceY } from "../worldGeometry";
++import { VoxelHero } from "./VoxelHero";
+ 
+ const MOVE_SPEED = 7.4;
+ const SITI_WALIDAH_ID = locations.find((location) => location.kind === "siti-walidah")?.id;
+ const PLAYER_SPAWN = { x: -19, y: worldSurfaceY(-19, 42) + 1.2, z: 42 };
+ 
+-function Backpack() {
+-  return (
+-    <group position={[0, 1.16, -0.39]}>
+-      {/* Shoulder straps remain visible around the sides of the bag. */}
+-      <mesh position={[-0.29, 0.1, 0.09]} rotation={[0.08, 0, -0.12]} castShadow>
+-        <capsuleGeometry args={[0.045, 0.58, 4, 8]} />
+-        <meshStandardMaterial color="#075f70" flatShading />
+-      </mesh>
+-      <mesh position={[0.29, 0.1, 0.09]} rotation={[0.08, 0, 0.12]} castShadow>
+-        <capsuleGeometry args={[0.045, 0.58, 4, 8]} />
+-        <meshStandardMaterial color="#075f70" flatShading />
+-      </mesh>
+-
+-      {/* Main bag uses a low-poly capsule for a tidy rounded silhouette. */}
+-      <mesh scale={[1.05, 1, 0.58]} castShadow>
+-        <capsuleGeometry args={[0.3, 0.43, 5, 10]} />
+-        <meshStandardMaterial color="#0b8092" flatShading roughness={0.86} />
+-      </mesh>
+-      <mesh position={[0, 0.3, -0.17]} scale={[1, 0.52, 0.48]} castShadow>
+-        <sphereGeometry args={[0.31, 10, 6]} />
+-        <meshStandardMaterial color="#087286" flatShading roughness={0.86} />
+-      </mesh>
+-
+-      {/* Front pocket, side pockets, handle, and small reflective badge. */}
+-      <mesh position={[0, -0.17, -0.225]} scale={[1, 0.78, 0.42]} castShadow>
+-        <boxGeometry args={[0.38, 0.29, 0.14]} />
+-        <meshStandardMaterial color="#1093a4" flatShading roughness={0.9} />
+-      </mesh>
+-      <mesh position={[-0.32, -0.12, -0.03]} scale={[0.55, 1, 0.72]} castShadow>
+-        <boxGeometry args={[0.13, 0.25, 0.17]} />
+-        <meshStandardMaterial color="#087286" flatShading />
+-      </mesh>
+-      <mesh position={[0.32, -0.12, -0.03]} scale={[0.55, 1, 0.72]} castShadow>
+-        <boxGeometry args={[0.13, 0.25, 0.17]} />
+-        <meshStandardMaterial color="#087286" flatShading />
+-      </mesh>
+-      <mesh position={[0, 0.49, -0.02]} rotation={[0, 0, Math.PI]} castShadow>
+-        <torusGeometry args={[0.12, 0.027, 6, 12, Math.PI]} />
+-        <meshStandardMaterial color="#075f70" flatShading />
+-      </mesh>
+-      <mesh position={[0, -0.17, -0.302]} castShadow>
+-        <boxGeometry args={[0.12, 0.08, 0.012]} />
+-        <meshStandardMaterial color="#6ed1d5" emissive="#1c6e79" emissiveIntensity={0.16} />
+-      </mesh>
+-    </group>
+-  );
+-}
+-
+ export function Player() {
+   const body = useRef<RapierRigidBody>(null);
+   const character = useRef<THREE.Group>(null);
+@@ -304,113 +257,7 @@ export function Player() {
+     >
+       <CapsuleCollider args={[0.42, 0.38]} position={[0, 0.12, 0]} />
+       <group ref={character} position={[0, -0.5, 0]}>
+-        <Backpack />
+-        <mesh position={[0, 1.72, 0]} castShadow>
+-          <sphereGeometry args={[0.35, 12, 8]} />
+-          <meshStandardMaterial color="#d99d75" flatShading />
+-        </mesh>
+-
+-        <mesh position={[0, 1.91, -0.025]} scale={[1.02, 0.58, 1.02]} castShadow>
+-          <sphereGeometry args={[0.36, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
+-          <meshStandardMaterial color="#20283a" flatShading />
+-        </mesh>
+-        <mesh position={[-0.22, 1.92, 0.03]} rotation={[0.1, 0, 0.35]} castShadow>
+-          <coneGeometry args={[0.13, 0.34, 6]} />
+-          <meshStandardMaterial color="#20283a" flatShading />
+-        </mesh>
+-        <mesh position={[0.1, 1.96, 0.02]} rotation={[-0.1, 0, -0.25]} castShadow>
+-          <coneGeometry args={[0.12, 0.32, 6]} />
+-          <meshStandardMaterial color="#20283a" flatShading />
+-        </mesh>
+-
+-        <mesh position={[0, 2.055, 0]} scale={[1.08, 0.52, 1.08]} castShadow>
+-          <sphereGeometry args={[0.39, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
+-          <meshStandardMaterial color="#13a9b7" flatShading />
+-        </mesh>
+-        <mesh position={[0, 2.025, 0.31]} castShadow>
+-          <boxGeometry args={[0.48, 0.07, 0.34]} />
+-          <meshStandardMaterial color="#0f98a8" flatShading />
+-        </mesh>
+-
+-        <group position={[0, 1.74, 0.325]}>
+-          <mesh position={[-0.14, 0.04, 0]}>
+-            <torusGeometry args={[0.105, 0.018, 6, 12]} />
+-            <meshStandardMaterial color="#1b2433" />
+-          </mesh>
+-          <mesh position={[0.14, 0.04, 0]}>
+-            <torusGeometry args={[0.105, 0.018, 6, 12]} />
+-            <meshStandardMaterial color="#1b2433" />
+-          </mesh>
+-          <mesh position={[0, 0.04, 0]}>
+-            <boxGeometry args={[0.08, 0.018, 0.018]} />
+-            <meshStandardMaterial color="#1b2433" />
+-          </mesh>
+-        </group>
+-
+-        <mesh position={[0, 1.08, 0]} scale={[1, 1.08, 0.74]} castShadow>
+-          <capsuleGeometry args={[0.39, 0.48, 4, 8]} />
+-          <meshStandardMaterial color="#13a9b7" flatShading />
+-        </mesh>
+-        <mesh position={[0, 1.18, 0.294]} castShadow>
+-          <boxGeometry args={[0.14, 0.42, 0.035]} />
+-          <meshStandardMaterial color="#f1f1ec" roughness={0.9} />
+-        </mesh>
+-        <mesh position={[-0.115, 1.38, 0.314]} rotation={[0, 0, -0.46]} castShadow>
+-          <boxGeometry args={[0.16, 0.32, 0.045]} />
+-          <meshStandardMaterial color="#087f91" flatShading roughness={0.88} />
+-        </mesh>
+-        <mesh position={[0.115, 1.38, 0.314]} rotation={[0, 0, 0.46]} castShadow>
+-          <boxGeometry args={[0.16, 0.32, 0.045]} />
+-          <meshStandardMaterial color="#087f91" flatShading roughness={0.88} />
+-        </mesh>
+-        {[1.13, 0.98].map((y) => (
+-          <mesh key={y} position={[0, y, 0.325]} castShadow>
+-            <sphereGeometry args={[0.028, 7, 5]} />
+-            <meshStandardMaterial color="#075f70" flatShading />
+-          </mesh>
+-        ))}
+-
+-        <group ref={leftArm} position={[-0.48, 1.34, 0]} rotation={[0, 0, -0.12]}>
+-          <mesh position={[0, -0.39, 0]} castShadow>
+-            <capsuleGeometry args={[0.14, 0.52, 4, 7]} />
+-            <meshStandardMaterial color="#13a9b7" flatShading />
+-          </mesh>
+-          <mesh position={[0, -0.78, 0]} castShadow>
+-            <sphereGeometry args={[0.145, 8, 6]} />
+-            <meshStandardMaterial color="#d99d75" flatShading />
+-          </mesh>
+-        </group>
+-        <group ref={rightArm} position={[0.48, 1.34, 0]} rotation={[0, 0, 0.12]}>
+-          <mesh position={[0, -0.39, 0]} castShadow>
+-            <capsuleGeometry args={[0.14, 0.52, 4, 7]} />
+-            <meshStandardMaterial color="#13a9b7" flatShading />
+-          </mesh>
+-          <mesh position={[0, -0.78, 0]} castShadow>
+-            <sphereGeometry args={[0.145, 8, 6]} />
+-            <meshStandardMaterial color="#d99d75" flatShading />
+-          </mesh>
+-        </group>
+-
+-        <group ref={leftLeg} position={[-0.21, 0.68, 0]}>
+-          <mesh position={[0, -0.36, 0]} castShadow>
+-            <capsuleGeometry args={[0.16, 0.52, 4, 7]} />
+-            <meshStandardMaterial color="#c8b99d" flatShading />
+-          </mesh>
+-          <mesh position={[0, -0.75, 0.08]} scale={[1, 0.62, 1.52]} castShadow>
+-            <sphereGeometry args={[0.2, 8, 6]} />
+-            <meshStandardMaterial color="#eeeef0" flatShading />
+-          </mesh>
+-        </group>
+-        <group ref={rightLeg} position={[0.21, 0.68, 0]}>
+-          <mesh position={[0, -0.36, 0]} castShadow>
+-            <capsuleGeometry args={[0.16, 0.52, 4, 7]} />
+-            <meshStandardMaterial color="#c8b99d" flatShading />
+-          </mesh>
+-          <mesh position={[0, -0.75, 0.08]} scale={[1, 0.62, 1.52]} castShadow>
+-            <sphereGeometry args={[0.2, 8, 6]} />
+-            <meshStandardMaterial color="#eeeef0" flatShading />
+-          </mesh>
+-        </group>
++        <VoxelHero leftArm={leftArm} rightArm={rightArm} leftLeg={leftLeg} rightLeg={rightLeg} />
+       </group>
+     </RigidBody>
+   );
+diff --git a/src/components/VoxelHero.tsx b/src/components/VoxelHero.tsx
+new file mode 100644
+index 0000000..acceb2d
+--- /dev/null
++++ b/src/components/VoxelHero.tsx
+@@ -0,0 +1,69 @@
++import { useMemo, type RefObject } from "react";
++import * as THREE from "three";
++import {
++  ARM, ARM_PIVOT_X, ARM_PIVOT_Y, CAP, HEAD, LEG, LEG_PIVOT_X, LEG_PIVOT_Y, LOGO, TORSO, type Part,
++} from "./voxelHeroParts";
++import logoUrl from "../assets/ums-logo.png";
++
++// Shared geometry and materials: ~150 boxes, but only one geometry and a handful of materials.
++const box = new THREE.BoxGeometry(1, 1, 1);
++const materials = new Map<string, THREE.MeshStandardMaterial>();
++function material(color: string) {
++  let found = materials.get(color);
++  if (!found) {
++    found = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.9 });
++    materials.set(color, found);
++  }
++  return found;
++}
++
++function Parts({ parts }: { parts: Part[] }) {
++  return (
++    <>
++      {parts.map((part, index) => (
++        <mesh key={index} geometry={box} material={material(part.c)} position={part.p} scale={part.s} castShadow />
++      ))}
++    </>
++  );
++}
++
++export interface VoxelHeroRefs {
++  leftArm: RefObject<THREE.Group | null>;
++  rightArm: RefObject<THREE.Group | null>;
++  leftLeg: RefObject<THREE.Group | null>;
++  rightLeg: RefObject<THREE.Group | null>;
++}
++
++/** Blocky UMS hero: teal baseball cap and teal hoodie with a small UMS chest logo. Limb refs are animated by Player. */
++export function VoxelHero({ leftArm, rightArm, leftLeg, rightLeg }: VoxelHeroRefs) {
++  // Loaded lazily so importing this module never touches the DOM (tests, SSR).
++  const logoTexture = useMemo(() => {
++    const texture = new THREE.TextureLoader().load(logoUrl);
++    texture.colorSpace = THREE.SRGBColorSpace;
++    texture.anisotropy = 4;
++    return texture;
++  }, []);
++  return (
++    <>
++      <Parts parts={HEAD} />
++      <Parts parts={CAP} />
++      <Parts parts={TORSO} />
++      <mesh position={LOGO.p}>
++        <planeGeometry args={[LOGO.width, LOGO.width / LOGO.aspect]} />
++        <meshStandardMaterial map={logoTexture} transparent roughness={0.9} polygonOffset polygonOffsetFactor={-2} />
++      </mesh>
++      <group ref={leftArm} position={[-ARM_PIVOT_X, ARM_PIVOT_Y, 0]} rotation={[0, 0, -0.06]}>
++        <Parts parts={ARM} />
++      </group>
++      <group ref={rightArm} position={[ARM_PIVOT_X, ARM_PIVOT_Y, 0]} rotation={[0, 0, 0.06]}>
++        <Parts parts={ARM} />
++      </group>
++      <group ref={leftLeg} position={[-LEG_PIVOT_X, LEG_PIVOT_Y, 0]}>
++        <Parts parts={LEG} />
++      </group>
++      <group ref={rightLeg} position={[LEG_PIVOT_X, LEG_PIVOT_Y, 0]}>
++        <Parts parts={LEG} />
++      </group>
++    </>
++  );
++}
+diff --git a/src/components/voxelHeroParts.ts b/src/components/voxelHeroParts.ts
+new file mode 100644
+index 0000000..265c518
+--- /dev/null
++++ b/src/components/voxelHeroParts.ts
+@@ -0,0 +1,97 @@
++// Data-driven voxel hero: every body part is a colored box.
++// Units match the old capsule character, so colliders and camera framing stay the same.
++// Coordinates are relative to the `character` group (feet near y = -0.19, front faces +z).
++
++export type Vec3 = [number, number, number];
++export type Part = { p: Vec3; s: Vec3; c: string };
++
++export const PALETTE = {
++  skin: "#e9a56f",
++  skinShade: "#d58d5a",
++  hair: "#46291d",
++  cheek: "#ef9c8c",
++  mouth: "#7a3a2c",
++  eyeWhite: "#fbfbf6",
++  pupil: "#14141b",
++  // UMS signature teal (tosca)
++  cap: "#13a9b7",
++  capTop: "#2cc3cf",
++  capBrim: "#0b8092",
++  hoodie: "#13a9b7",
++  hoodieDark: "#0b8092",
++  hoodieLight: "#2cc3cf",
++  string: "#f1f1ec",
++  pants: "#2b3550",
++  shoe: "#f3f1ea",
++  sole: "#0b8092",
++} as const;
++
++const { skin, skinShade, hair, cheek, mouth, eyeWhite, pupil } = PALETTE;
++const sides = [-1, 1] as const;
++
++export const HEAD: Part[] = [
++  { p: [0, 1.72, 0], s: [0.78, 0.7, 0.7], c: skin },
++  { p: [0, 1.34, 0], s: [0.22, 0.14, 0.22], c: skinShade }, // neck
++  // ears
++  ...sides.map((x): Part => ({ p: [x * 0.41, 1.68, 0], s: [0.06, 0.16, 0.12], c: skin })),
++  // hair: sides, back and fringe peeking out below the cap
++  ...sides.map((x): Part => ({ p: [x * 0.395, 1.9, -0.02], s: [0.04, 0.2, 0.5], c: hair })),
++  { p: [0, 1.82, -0.36], s: [0.78, 0.38, 0.04], c: hair },
++  { p: [0, 1.965, 0.345], s: [0.62, 0.07, 0.05], c: hair },
++  // face (front = +z)
++  ...sides.flatMap((x): Part[] => [
++    { p: [x * 0.17, 1.86, 0.362], s: [0.15, 0.03, 0.03], c: hair }, // eyebrow
++    { p: [x * 0.17, 1.75, 0.357], s: [0.13, 0.16, 0.02], c: eyeWhite },
++    { p: [x * 0.165, 1.745, 0.369], s: [0.08, 0.14, 0.02], c: pupil },
++    { p: [x * 0.185, 1.79, 0.38], s: [0.03, 0.04, 0.01], c: eyeWhite }, // eye highlight
++    { p: [x * 0.26, 1.58, 0.353], s: [0.15, 0.1, 0.012], c: cheek },
++    { p: [x * 0.06, 1.508, 0.356], s: [0.025, 0.022, 0.012], c: mouth }, // smile corner
++  ]),
++  { p: [0, 1.65, 0.368], s: [0.05, 0.07, 0.05], c: skinShade }, // nose
++  { p: [0, 1.49, 0.356], s: [0.09, 0.022, 0.012], c: mouth },
++];
++
++/** Baseball cap: two-tier crown, button on top, flat brim pointing forward (+z). */
++export const CAP: Part[] = [
++  { p: [0, 2.1, 0], s: [0.84, 0.2, 0.78], c: PALETTE.cap },
++  { p: [0, 2.26, 0], s: [0.78, 0.14, 0.72], c: PALETTE.capTop },
++  { p: [0, 2.35, 0], s: [0.1, 0.04, 0.1], c: PALETTE.capBrim }, // button
++  { p: [0, 1.995, 0.62], s: [0.74, 0.05, 0.46], c: PALETTE.capBrim }, // brim
++  { p: [0, 2.17, 0.394], s: [0.2, 0.12, 0.012], c: PALETTE.string }, // front patch
++  { p: [0, 2.03, -0.395], s: [0.3, 0.05, 0.012], c: PALETTE.capBrim }, // back strap
++];
++
++export const TORSO: Part[] = [
++  { p: [0, 1.05, 0], s: [0.78, 0.6, 0.44], c: PALETTE.hoodie },
++  { p: [0, 0.7, 0], s: [0.8, 0.1, 0.46], c: PALETTE.hoodieDark }, // ribbed hem
++  { p: [0, 0.6, 0], s: [0.78, 0.1, 0.4], c: PALETTE.pants }, // hips
++  { p: [0, 0.88, 0.226], s: [0.5, 0.2, 0.02], c: PALETTE.hoodieDark }, // kangaroo pocket
++  // hood resting around the neck, thicker at the back
++  { p: [0, 1.4, -0.2], s: [0.62, 0.16, 0.2], c: PALETTE.hoodieLight },
++  { p: [0, 1.39, 0.17], s: [0.5, 0.08, 0.14], c: PALETTE.hoodieLight },
++  { p: [0, 1.39, 0], s: [0.64, 0.1, 0.5], c: PALETTE.hoodieDark },
++  // drawstrings (the UMS logo is a textured plane, see VoxelHero)
++  ...([-1, 1] as const).map((x): Part => ({ p: [x * 0.1, 1.16, 0.226], s: [0.03, 0.2, 0.02], c: PALETTE.string })),
++];
++
++/** Arm pivots at the shoulder; mirror x for the left arm. */
++export const ARM: Part[] = [
++  { p: [0, -0.285, 0], s: [0.27, 0.67, 0.27], c: PALETTE.hoodie }, // long sleeve
++  { p: [0, -0.67, 0], s: [0.29, 0.1, 0.29], c: PALETTE.hoodieDark }, // cuff
++  { p: [0, -0.82, 0.01], s: [0.22, 0.2, 0.22], c: skin }, // hand
++];
++
++/** Leg pivots at the hip. */
++export const LEG: Part[] = [
++  { p: [0, -0.31, 0], s: [0.34, 0.72, 0.36], c: PALETTE.pants },
++  { p: [0, -0.74, 0.06], s: [0.36, 0.14, 0.5], c: PALETTE.shoe },
++  { p: [0, -0.84, 0.06], s: [0.38, 0.06, 0.52], c: PALETTE.sole },
++];
++
++export const ARM_PIVOT_X = 0.53;
++export const ARM_PIVOT_Y = 1.28;
++export const LEG_PIVOT_X = 0.2;
++export const LEG_PIVOT_Y = 0.68;
++
++/** Small UMS logo on the left chest (viewer's left when facing the character). */
++export const LOGO = { p: [-0.26, 1.22, 0.23] as Vec3, width: 0.22, aspect: 320 / 110 };
