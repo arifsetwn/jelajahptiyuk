@@ -1,13 +1,15 @@
+import { dockDrop, floatDrop } from '../lake';
 import { useRef } from 'react';
 import { Html, Line } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { PolyforkModel } from '../components/PolyforkModel';
 import { LAKE_ORIGIN, LAKE_ROTATION } from './geometry';
 import { FISH, reelProgress } from './game';
 import { useFishing } from './useFishing';
 
-const rodTip = new THREE.Vector3(-.3, 3.1, 5.8);
-const fishStart = new THREE.Vector3(0, .08, 4.8);
+const rodTip = new THREE.Vector3(-.3, 3.1 + dockDrop, 5.8);
+const fishStart = new THREE.Vector3(0, .08 + floatDrop, 4.8);
 const fishEnd = new THREE.Vector3(-.55, 1.8, 7.1);
 const fishPosition = new THREE.Vector3();
 const lineDirection = new THREE.Vector3();
@@ -26,7 +28,11 @@ function CaughtFish({ color, isCatfish }: { color: string; isCatfish: boolean })
     </>}
   </group>;
 }
-export function FishingSpot() {
+export function FishingSpot({showLabel=true}:{showLabel?:boolean}) {
+  const label = useRef<HTMLDivElement>(null);
+  useFrame(({camera}) => {
+    if (label.current) label.current.style.display = camera.position.distanceTo(LAKE_ORIGIN) < 28 ? '' : 'none';
+  });
   const phase = useFishing(s => s.session.phase);
   const fishId = useFishing(s => s.session.fishId);
   const reelStartedAt = useFishing(s => s.session.reelStartedAt);
@@ -34,7 +40,7 @@ export function FishingSpot() {
   const caughtFish = useRef<THREE.Group>(null);
   const fishingLine = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
-    if (bobber.current) bobber.current.position.y = .15 + Math.sin(clock.elapsedTime * (phase === 'timing' ? 18 : 3)) * (phase === 'timing' ? .12 : .025);
+    if (bobber.current) bobber.current.position.y = floatDrop + .15 + Math.sin(clock.elapsedTime * (phase === 'timing' ? 18 : 3)) * (phase === 'timing' ? .12 : .025);
     if (phase === 'reeling' && reelStartedAt !== undefined && caughtFish.current && fishingLine.current) {
       const progress = reelProgress(performance.now() - reelStartedAt);
       fishPosition.lerpVectors(fishStart, fishEnd, progress);
@@ -52,18 +58,16 @@ export function FishingSpot() {
   });
   const fish = FISH.find(item => item.id === fishId);
   return <group position={LAKE_ORIGIN} quaternion={LAKE_ROTATION}>
-    {Array.from({ length: 12 }, (_, i) => <mesh key={i} position={[0, .2, 6.3 + i * .22]} receiveShadow castShadow><boxGeometry args={[2.4, .2, .2]} /><meshStandardMaterial color={i % 2 ? '#b88751' : '#c99965'} /></mesh>)}
-    {[-1, 1].flatMap(x => [6.4, 8.5].map(z => <mesh key={`${x}-${z}`} position={[x, -.15, z]} castShadow><cylinderGeometry args={[.08, .1, 1.3, 6]} /><meshStandardMaterial color="#765038" /></mesh>))}
-    <mesh position={[-1.6, .6, 8.1]} castShadow><boxGeometry args={[.65, .15, 1.8]} /><meshStandardMaterial color="#a97843" /></mesh>
-    {[7.5, 8.7].map(z => <mesh key={z} position={[-1.6, .25, z]}><boxGeometry args={[.5, .6, .12]} /><meshStandardMaterial color="#375c56" /></mesh>)}
-    <mesh position={[.8, .55, 8]} castShadow><cylinderGeometry args={[.27, .2, .5, 10]} /><meshStandardMaterial color="#4c98ab" /></mesh>
-    <mesh position={[-1.1, 1.1, 8.8]}><cylinderGeometry args={[.045, .045, 2, 6]} /><meshStandardMaterial color="#765038" /></mesh>
-    {phase === 'idle' && <Html position={[-1.1, 2.3, 8.8]} center distanceFactor={14} style={{ pointerEvents: 'none' }}><div className="world-label">🎣 Spot mancing</div></Html>}
+    {phase === 'idle' && (
+      <PolyforkModel id="propped-fishing-rod-072978" position={[-0.95, 0.3 + dockDrop, 8.35]} rotation={[0, 0.6, 0]} />
+    )}
+    <mesh position={[-1.1, 1.1 + dockDrop, 8.8]}><cylinderGeometry args={[.045, .045, 2, 6]} /><meshStandardMaterial color="#765038" /></mesh>
+    {showLabel && phase === 'idle' && <Html position={[-1.1, 2.3 + dockDrop, 8.8]} center distanceFactor={14} style={{ pointerEvents: 'none' }}><div ref={label} className="world-label">🎣 Spot mancing</div></Html>}
     {phase !== 'idle' && <>
-      <Line points={[[-.48, 1.48, 7.0], [-.3, 3.1, 5.8]]} color="#64472f" lineWidth={4} />
+      <Line points={[[-.48, 1.48 + dockDrop, 7.0], [-.3, 3.1 + dockDrop, 5.8]]} color="#64472f" lineWidth={4} />
       {(phase === 'waiting' || phase === 'timing') && <>
-        <Line points={[[-.3, 3.1, 5.8], [0, .18, 4.8]]} color="#e9eee1" lineWidth={1} />
-        <group ref={bobber} position={[0, .15, 4.8]}>
+        <Line points={[[-.3, 3.1 + dockDrop, 5.8], [0, .18 + floatDrop, 4.8]]} color="#e9eee1" lineWidth={1} />
+        <group ref={bobber} position={[0, .15 + floatDrop, 4.8]}>
           <mesh><sphereGeometry args={[.12, 8, 6]} /><meshStandardMaterial color="#e96848" /></mesh>
           <mesh position={[0, -.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[phase === 'timing' ? .35 : .22, phase === 'timing' ? .4 : .25, 24]} /><meshBasicMaterial color="#e1f4ee" transparent opacity={.7} /></mesh>
         </group>

@@ -3,7 +3,18 @@ import { act, useLayoutEffect, type RefObject } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import RAPIER from "@dimforge/rapier3d-compat";
-import { PerspectiveCamera } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
+import {
+  atHeight,
+  surface,
+  mapPoint,
+  surfaceFrame,
+  UP,
+  CENTER,
+  WORLD_RADIUS,
+} from "../worldGeometry";
+import { BODY_HEIGHT } from "../data/assetMetrics";
+import { nodes } from "../data/roadNetwork";
 import { Player } from "./Player";
 import { useExperience } from "../store/useExperience";
 
@@ -14,14 +25,21 @@ const simulation = vi.hoisted(() => ({
 
 vi.mock("@react-three/fiber", () => ({
   useFrame: () => {},
-  useThree: () => ({ camera: new PerspectiveCamera(), size: { width: 1280, height: 720 } }),
+  useThree: () => ({
+    camera: new PerspectiveCamera(),
+    size: { width: 1280, height: 720 },
+  }),
 }));
 vi.mock("@react-three/rapier", () => ({
-  useBeforePhysicsStep: (callback: () => void) => { simulation.beforeStep = callback; },
+  useBeforePhysicsStep: (callback: () => void) => {
+    simulation.beforeStep = callback;
+  },
   RigidBody: ({ ref }: { ref: RefObject<RAPIER.RigidBody | null> }) => {
     useLayoutEffect(() => {
       ref.current = simulation.body;
-      return () => { ref.current = null; };
+      return () => {
+        ref.current = null;
+      };
     }, [ref]);
     return null;
   },
@@ -35,11 +53,25 @@ beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   await RAPIER.init();
   world = new RAPIER.World({ x: 0, y: 0, z: 0 });
-  simulation.body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(-19, 0, 42).setCanSleep(false));
-  world.createCollider(RAPIER.ColliderDesc.capsule(0.42, 0.38), simulation.body);
+  const spawn = atHeight(surface(0, 42), BODY_HEIGHT + 0.11);
+  simulation.body = world.createRigidBody(
+    RAPIER.RigidBodyDesc.dynamic()
+      .setTranslation(spawn.x, spawn.y, spawn.z)
+      .setLinearDamping(8)
+      .setCanSleep(false),
+  );
+  world.createCollider(
+    RAPIER.ColliderDesc.capsule(0.51, 0.34),
+    simulation.body,
+  );
   useExperience.setState({
-    started: false, assetsLoaded: true, helpOpen: false, mapOpen: false,
-    completionOpen: false, activeLocationId: null, moveInput: { x: 0, z: 0 },
+    started: false,
+    assetsLoaded: true,
+    helpOpen: false,
+    mapOpen: false,
+    completionOpen: false,
+    activeLocationId: null,
+    moveInput: { x: 0, z: 0 },
   });
   root = createRoot(document.createElement("div"));
   await act(async () => root.render(<Player />));
@@ -57,21 +89,30 @@ function step() {
 }
 
 it.each([
-  ["KeyW", "z", -1], ["KeyS", "z", 1],
-  ["KeyA", "x", -1], ["KeyD", "x", 1],
-  ["ArrowUp", "z", -1], ["ArrowDown", "z", 1],
-  ["ArrowLeft", "x", -1], ["ArrowRight", "x", 1],
-] as const)("moves on the very first physics step after starting with %s", (code, axis, direction) => {
-  useExperience.getState().start();
-  useExperience.getState().setHelpOpen(false);
-  const initial = simulation.body.translation()[axis];
-  window.dispatchEvent(new KeyboardEvent("keydown", { code }));
-  step();
-  expect((simulation.body.translation()[axis] - initial) * direction).toBeGreaterThan(0);
-  window.dispatchEvent(new KeyboardEvent("keyup", { code }));
-  step();
-  expect(simulation.body.linvel()[axis]).toBe(0);
-});
+  ["KeyW", "z", -1],
+  ["KeyS", "z", 1],
+  ["KeyA", "x", -1],
+  ["KeyD", "x", 1],
+  ["ArrowUp", "z", -1],
+  ["ArrowDown", "z", 1],
+  ["ArrowLeft", "x", -1],
+  ["ArrowRight", "x", 1],
+] as const)(
+  "moves on the very first physics step after starting with %s",
+  (code, axis, direction) => {
+    useExperience.getState().start();
+    useExperience.getState().setHelpOpen(false);
+    const initial = simulation.body.translation()[axis];
+    window.dispatchEvent(new KeyboardEvent("keydown", { code }));
+    step();
+    expect(
+      (simulation.body.translation()[axis] - initial) * direction,
+    ).toBeGreaterThan(0);
+    window.dispatchEvent(new KeyboardEvent("keyup", { code }));
+    step();
+    expect(simulation.body.linvel()[axis]).toBe(0);
+  },
+);
 
 it("still pauses for help and resumes immediately when it closes", () => {
   useExperience.getState().start();
@@ -92,20 +133,83 @@ it("accepts touch input before any keyboard key has been pressed", () => {
   useExperience.getState().setHelpOpen(false);
   useExperience.getState().setMoveInput({ x: 1, z: 0 });
   step();
-  expect(simulation.body.linvel().x).toBeGreaterThan(0);
-  expect(simulation.body.linvel().z).toBe(0);
+  const local = new Vector3()
+    .copy(simulation.body.linvel())
+    .applyQuaternion(surfaceFrame(surface(0, 42)).invert());
+  expect(local.x).toBeGreaterThan(0);
+  expect(local.z).toBeCloseTo(0, 5);
+  expect(local.y).toBeCloseTo(0, 5);
 });
 
-it('freezes movement while fishing and restores position and input afterwards', async () => {
-  const { useFishing } = await import('../fishing/useFishing');
-  useExperience.setState({ started: true, helpOpen: false, moveInput: { x: 1, z: 1 } });
+it("freezes movement while fishing and restores position and input afterwards", async () => {
+  const { useFishing } = await import("../fishing/useFishing");
+  useExperience.setState({
+    started: true,
+    helpOpen: false,
+    moveInput: { x: 1, z: 1 },
+  });
   const before = simulation.body.translation();
-  useFishing.setState({ nearby: true, session: { phase: 'ready' } });
+  useFishing.setState({ nearby: true, session: { phase: "ready" } });
   step();
   expect(simulation.body.linvel().x).toBe(0);
   expect(simulation.body.linvel().z).toBe(0);
-  useFishing.getState().close(); step();
+  useFishing.getState().close();
+  step();
   expect(simulation.body.translation().x).toBeCloseTo(before.x);
   expect(simulation.body.translation().z).toBeCloseTo(before.z);
   expect(useExperience.getState().moveInput).toEqual({ x: 0, z: 0 });
+});
+
+it("travels around both hemispheres on continuous input and pauses in global view", () => {
+  useExperience.setState({
+    started: true,
+    cameraMode: "overview",
+    moveInput: { x: 0, z: -1 },
+  });
+  step();
+  expect(simulation.body.linvel().z).toBe(0);
+  useExperience.setState({ cameraMode: "follow" });
+  const start = new Vector3().copy(simulation.body.translation());
+  let previous = start,
+    lowest = 0,
+    largestStep = 0,
+    maxTilt = 0,
+    laneError = 0;
+  let elapsed = 0;
+  const times: number[] = [];
+  const circumference = 2 * Math.PI * WORLD_RADIUS;
+  const stops = [
+    nodes.nw[1],
+    nodes.market[1] - circumference / 2,
+    nodes.lodge[1] - circumference / 2,
+    nodes.gate[1] - circumference,
+  ];
+  for (let i = 0; i < 4500; i++) {
+    elapsed = (i + 1) / 60;
+    step();
+    const point = new Vector3().copy(simulation.body.translation());
+    laneError = Math.max(laneError, Math.abs(point.x));
+    lowest = Math.min(lowest, point.y);
+    largestStep = Math.max(largestStep, previous.distanceTo(point));
+    const normal = point.clone().sub(CENTER).normalize();
+    const { z } = mapPoint(normal);
+    if ((z > 43 ? z - circumference : z) <= stops[times.length])
+      times.push(elapsed);
+    maxTilt = Math.max(
+      maxTilt,
+      normal.angleTo(UP.clone().applyQuaternion(simulation.body.rotation())),
+    );
+    previous = point;
+    if (i > 2200 && point.distanceTo(start) < 0.3) break;
+  }
+  expect(laneError).toBeLessThan(1);
+  expect(lowest).toBeLessThan(-1.95 * WORLD_RADIUS);
+  expect(largestStep).toBeLessThan(0.32);
+  // Rotation is applied before Rapier advances the body by one frame.
+  expect(maxTilt).toBeLessThan(4.8 / (60 * WORLD_RADIUS));
+  expect(elapsed).toBeLessThan(75);
+  expect(times).toHaveLength(4);
+  expect(times[1] - times[0]).toBeLessThanOrEqual(10);
+  expect(times[3] - times[2]).toBeLessThanOrEqual(10);
+  expect(previous.distanceTo(start)).toBeLessThan(0.3);
 });

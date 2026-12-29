@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import * as THREE from 'three';
+import { PolyforkModel } from '../components/PolyforkModel';
 import { BASKET_DISTANCE, BASKET_OFFSETS, keeperAt, type Lane, type SportKind } from './game';
 import { courtOrigin, courtRotation } from './geometry';
 import { useSports } from './useSports';
@@ -8,7 +9,7 @@ import { useSports } from './useSports';
 const laneX = (lane: Lane) => lane === 'left' ? -1.25 : lane === 'right' ? 1.25 : 0;
 
 function ActiveCourt({ kind }: { kind: SportKind }) {
-  const ball = useRef<THREE.Mesh>(null);
+  const ball = useRef<THREE.Group>(null);
   const keeper = useRef<THREE.Group>(null);
   const net = useRef<THREE.Group>(null);
   const group = useRef<THREE.Group>(null);
@@ -49,10 +50,16 @@ function ActiveCourt({ kind }: { kind: SportKind }) {
   if (!active) return null;
   const origin = courtOrigin(kind);
   return <group ref={group} position={origin} quaternion={courtRotation(kind)}>
-    <mesh ref={ball} castShadow>
-      <sphereGeometry args={[kind === 'basket' ? .23 : .2, 14, 10]} />
-      <meshStandardMaterial color={kind === 'basket' ? '#e47c32' : '#f3f4ef'} flatShading />
-    </mesh>
+    <group ref={ball}>
+      {kind === 'soccer' ? (
+        <PolyforkModel id="match-ball-0e675d" position={[0, -0.11, 0]} />
+      ) : (
+        <mesh castShadow>
+          <sphereGeometry args={[.23, 14, 10]} />
+          <meshStandardMaterial color="#e47c32" flatShading />
+        </mesh>
+      )}
+    </group>
     {kind === 'soccer' && <>
       <group ref={keeper} position={[0, 0, -4.95]}>
         <mesh position={[0, 1.03, 0]} castShadow><capsuleGeometry args={[.19, .6, 4, 8]} /><meshStandardMaterial color="#f3c84b" flatShading /></mesh>

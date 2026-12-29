@@ -1,172 +1,143 @@
-import * as THREE from "three";
-import { worldSurfaceY } from "../worldGeometry";
+import { BufferGeometry, Float32BufferAttribute, Vector3 } from "three";
+import {
+  edges,
+  nodes,
+  statueNormal,
+  isCampusLane,
+  footpaths,
+  roadHeight,
+  roadLength,
+  roadPoint,
+} from "../data/roadNetwork";
+import { atHeight, surface, WORLD_RADIUS } from "../worldGeometry";
 
-export interface RoadDefinition {
-  startX: number;
-  startZ: number;
-  endX: number;
-  endZ: number;
-  width: number;
-}
-
-export const CAMPUS_ROADS: RoadDefinition[] = [
-  // 1. South horizontal road (Kampus 1 & 2 cross-connector)
-  { startX: -46, startZ: 10, endX: 46, endZ: 10, width: 6 },
-  // 2. West vertical road (through Gerbang Kampus 1 past Bookstore, Gedung B, C, E)
-  { startX: -19, startZ: 42, endX: -19, endZ: -42, width: 5.5 },
-  // 3. East vertical road (Kampus 2 past Siti Walidah, Library, Lake, Masjid Sudalmiyah)
-  { startX: 19, startZ: 41, endX: 19, endZ: -43, width: 5.5 },
-  // 4. North horizontal road (past Edutorium)
-  { startX: -38, startZ: -23, endX: 38, endZ: -23, width: 5.5 },
-];
-
-export const ROAD_INTERSECTIONS: Array<[number, number]> = [
-  [-19, 10],
-  [19, 10],
-  [-19, -23],
-  [19, -23],
-];
-
-export function createCurvedRoadGeometry(
-  startX: number,
-  startZ: number,
-  endX: number,
-  endZ: number,
-  width: number,
-  stepLength = 0.75,
-  roadElevation = 0.08,
-  curbDepth = 0.4,
-) {
-  const dx = endX - startX;
-  const dz = endZ - startZ;
-  const totalLength = Math.hypot(dx, dz);
-  const dirX = dx / totalLength;
-  const dirZ = dz / totalLength;
-  const normX = -dirZ;
-  const normZ = dirX;
-
-  const segmentCount = Math.max(8, Math.ceil(totalLength / stepLength));
-  const positions: number[] = [];
-  const indices: number[] = [];
-
-  for (let i = 0; i <= segmentCount; i++) {
-    const t = i / segmentCount;
-    const cx = startX + dirX * totalLength * t;
-    const cz = startZ + dirZ * totalLength * t;
-
-    const lx = cx + normX * (width / 2);
-    const lz = cz + normZ * (width / 2);
-    const ly = worldSurfaceY(lx, lz) + roadElevation;
-    const lyBottom = worldSurfaceY(lx, lz) - curbDepth;
-
-    const rx = cx - normX * (width / 2);
-    const rz = cz - normZ * (width / 2);
-    const ry = worldSurfaceY(rx, rz) + roadElevation;
-    const ryBottom = worldSurfaceY(rx, rz) - curbDepth;
-
-    // 0: LT, 1: RT, 2: LB, 3: RB
-    positions.push(lx, ly, lz);
-    positions.push(rx, ry, rz);
-    positions.push(lx, lyBottom, lz);
-    positions.push(rx, ryBottom, rz);
-
-    if (i < segmentCount) {
-      const curr = i * 4;
-      const next = (i + 1) * 4;
-
-      // Top surface
-      indices.push(curr + 0, next + 0, curr + 1);
-      indices.push(curr + 1, next + 0, next + 1);
-
-      // Left skirt
-      indices.push(curr + 0, curr + 2, next + 0);
-      indices.push(next + 0, curr + 2, next + 2);
-
-      // Right skirt
-      indices.push(curr + 1, next + 1, curr + 3);
-      indices.push(next + 1, next + 3, curr + 3);
+type Path = (t: number) => Vector3;
+class Ribbon {
+  vertices: number[] = [];
+  uvs: number[] = [];
+  indices: number[] = [];
+  strip(
+    path: Path,
+    from: number,
+    to: number,
+    width: number,
+    height: number,
+    steps: number,
+  ) {
+    const base = this.vertices.length / 3;
+    // Subdivide across the width too: a 9.6 m chord would sink through
+    // the surface of the compact planet by more than 30 cm.
+    const columns = Math.ceil(width / 1.1);
+    let distance = 0;
+    const previous = path(from);
+    for (let i = 0; i <= steps; i++) {
+      const t = from + ((to - from) * i) / steps;
+      const up = path(t);
+      distance += previous.distanceTo(up) * WORLD_RADIUS;
+      previous.copy(up);
+      const side = path(t + 0.00001)
+        .sub(up)
+        .cross(up)
+        .normalize();
+      for (let k = 0; k <= columns; k++) {
+        const sign = (2 * k) / columns - 1;
+        const offset = up
+          .clone()
+          .addScaledVector(side, (sign * width) / (2 * WORLD_RADIUS))
+          .normalize();
+        this.uvs.push((sign * width) / 2 / 3, distance / 3);
+        this.vertices.push(...atHeight(offset, height).toArray());
+      }
+      if (i)
+        for (let k = 0; k < columns; k++) {
+          const j = base + i * (columns + 1) + k,
+            prev = j - columns - 1;
+          this.indices.push(prev, prev + 1, j, j, prev + 1, j + 1);
+        }
     }
   }
-
-  // Start cap
-  indices.push(0, 1, 2);
-  indices.push(1, 3, 2);
-  // End cap
-  const last = segmentCount * 4;
-  indices.push(last + 0, last + 2, last + 1);
-  indices.push(last + 1, last + 2, last + 3);
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
+  mesh() {
+    const g = new BufferGeometry();
+    g.setAttribute("position", new Float32BufferAttribute(this.vertices, 3));
+    g.setAttribute("uv", new Float32BufferAttribute(this.uvs, 2));
+    g.setIndex(this.indices);
+    g.computeVertexNormals();
+    return g;
+  }
 }
 
-export function createCurvedRoadMarkings(
-  startX: number,
-  startZ: number,
-  endX: number,
-  endZ: number,
-  roadElevation = 0.08,
-) {
-  const dx = endX - startX;
-  const dz = endZ - startZ;
-  const totalLength = Math.hypot(dx, dz);
-  const dirX = dx / totalLength;
-  const dirZ = dz / totalLength;
-  const normX = -dirZ;
-  const normZ = dirX;
-
-  const dashLength = 1.6;
-  const dashSpacing = 1.6;
-  const period = dashLength + dashSpacing;
-  const dashWidth = 0.18;
-
-  const positions: number[] = [];
-  const indices: number[] = [];
-  let vertOffset = 0;
-
-  for (let s = 1.2; s + dashLength <= totalLength - 1.0; s += period) {
-    const midT = (s + dashLength / 2) / totalLength;
-    const midX = startX + dirX * totalLength * midT;
-    const midZ = startZ + dirZ * totalLength * midT;
-
-    // Skip dashed markings inside road intersections
-    const inIntersection = ROAD_INTERSECTIONS.some(
-      ([ix, iz]) => Math.hypot(midX - ix, midZ - iz) < 3.8,
+export function roadGeometry(paths = footpaths) {
+  const pavement = new Ribbon(),
+    asphalt = new Ribbon(),
+    paint = new Ribbon();
+  // Paved circular apron around Slamet Riyadi, curved to the globe.
+  const circle: Path = (t) => {
+    const a = t * 2 * Math.PI;
+    const tangent = new Vector3(Math.cos(a), 0, 0).addScaledVector(
+      new Vector3(1, 0, 0).cross(statueNormal),
+      Math.sin(a),
     );
-    if (inIntersection) continue;
+    return statueNormal
+      .clone()
+      .addScaledVector(tangent, 3.14 / WORLD_RADIUS)
+      .normalize();
+  };
+  asphalt.strip(circle, 0, 1, 3.34, 0.133, 80);
 
-    // 2 segments for the dash to hug curvature cleanly
-    const dashSteps = 2;
-    for (let j = 0; j <= dashSteps; j++) {
-      const subT = (s + (dashLength * j) / dashSteps) / totalLength;
-      const cx = startX + dirX * totalLength * subT;
-      const cz = startZ + dirZ * totalLength * subT;
-      const y = worldSurfaceY(cx, cz) + roadElevation + 0.015;
-
-      const lx = cx + normX * (dashWidth / 2);
-      const lz = cz + normZ * (dashWidth / 2);
-      const rx = cx - normX * (dashWidth / 2);
-      const rz = cz - normZ * (dashWidth / 2);
-
-      positions.push(lx, y, lz);
-      positions.push(rx, y, rz);
+  for (const [a, b] of edges) {
+    const path: Path = (t) => roadPoint(a, b, t);
+    const length = roadLength(a, b);
+    const steps = Math.ceil(length / 0.8);
+    if (isCampusLane(a, b)) {
+      pavement.strip(path, -2.25 / length, 1 + 2.25 / length, 4.5, 0.07, steps);
+      asphalt.strip(path, -1.45 / length, 1 + 1.45 / length, 2.9, 0.096, steps);
+      continue;
     }
-
-    for (let j = 0; j < dashSteps; j++) {
-      const curr = vertOffset + j * 2;
-      const next = curr + 2;
-      indices.push(curr + 0, next + 0, curr + 1);
-      indices.push(curr + 1, next + 0, next + 1);
+    // Stop connecting streets at the ring centerline to keep its outer rim smooth.
+    const cross = nodes[a][0] !== nodes[b][0];
+    const onRim = (x: number) =>
+      x === nodes.leftGate[0] || x === nodes.south[0];
+    const start = cross && onRim(nodes[a][0]) ? 0 : -1 / length;
+    const end = cross && onRim(nodes[b][0]) ? 0 : 1 / length;
+    pavement.strip(path, 4.8 * start, 1 + 4.8 * end, 9.6, 0.06, steps);
+    asphalt.strip(path, 3 * start, 1 + 3 * end, 6, roadHeight, steps);
+    for (let s = 7; s < length - 8; s += 3.6)
+      paint.strip(path, s / length, (s + 1.7) / length, 0.16, 0.125, 2);
+    if (length < 15 || a === "facultyEntry" || b === "facultyEntry") continue;
+    for (const s of [5.5, length - 5.5]) {
+      for (let i = -3; i <= 3; i++) {
+        const stripe: Path = (t) => {
+          const n = path(t);
+          const side = path(t + 0.0001)
+            .sub(n)
+            .cross(n)
+            .normalize();
+          return n.addScaledVector(side, (i * 0.76) / WORLD_RADIUS).normalize();
+        };
+        paint.strip(
+          stripe,
+          (s - 0.85) / length,
+          (s + 0.85) / length,
+          0.4,
+          0.148,
+          2,
+        );
+      }
     }
-    vertOffset += (dashSteps + 1) * 2;
   }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
+  for (const { x, z, endX, endZ, solo } of paths) {
+    pavement.strip(
+      (t) => surface(x + (endX - x) * t, z + (endZ - z) * t, solo),
+      0,
+      1,
+      1.8,
+      0.052,
+      14,
+    );
+  }
+  return {
+    pavement: pavement.mesh(),
+    asphalt: asphalt.mesh(),
+    paint: paint.mesh(),
+  };
 }

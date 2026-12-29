@@ -1,0 +1,248 @@
+.ums-page {
+  height: 100dvh;
+  overflow: auto;
+  background: #f6f6ee;
+  color: #163854;
+  padding: clamp(14px, 3vw, 42px);
+}
+.ums-page > div {
+  max-width: 1080px;
+  margin: auto;
+}
+.ums-page header {
+  position: relative;
+  margin-bottom: 20px;
+}
+.ums-page small {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: #0c6961;
+  font-weight: 800;
+}
+.ums-page h1 {
+  font-size: clamp(26px, 4vw, 40px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+.ums-page header a {
+  position: absolute;
+  right: 0;
+  bottom: 8px;
+}
+.ums-page a,
+.ums-atlas a {
+  color: #24559a;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ums-tabs,
+.ums-key {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ums-tabs {
+  margin: 10px 0 16px;
+}
+.ums-tabs button,
+.ums-switch {
+  border: 1px solid #c4d2d4;
+  border-radius: 24px;
+  padding: 8px 14px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  background: #fff;
+}
+.ums-tabs button[aria-pressed="true"],
+.ums-switch {
+  background: #173950;
+  color: white;
+  border-color: #173950;
+}
+.ums-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 248px;
+  gap: 18px;
+}
+.ums-paper {
+  background: #ebe9df;
+  border: 1px solid #d3d9cf;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.ums-paper svg {
+  display: block;
+  width: 100%;
+  max-height: 57vh;
+}
+.ums-paper polygon {
+  stroke-linejoin: round;
+}
+.osm-campus,
+.osm-venue {
+  fill: #cde6c7;
+  stroke: #90b897;
+  stroke-width: 1.6;
+}
+.osm-field {
+  fill: #a3cf9f;
+}
+.osm-water {
+  fill: #77c4d9;
+}
+.ums-paper polyline {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.osm-river {
+  stroke: #77c4d9;
+  stroke-width: 8;
+}
+.osm-street {
+  stroke: #fff;
+  stroke-width: 4;
+}
+.osm-main {
+  stroke: #fff;
+  stroke-width: 10;
+}
+.osm-building {
+  fill: #a7b8c2;
+  stroke: #728898;
+  stroke-width: 1;
+}
+.osm-picked {
+  fill: #f9cd7c;
+  stroke: #b87b23;
+  stroke-width: 2;
+}
+.ums-context {
+  text-anchor: middle;
+  font-weight: 750;
+  fill: #385569;
+  paint-order: stroke;
+  stroke: #f7f7ee;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.ums-marker {
+  cursor: pointer;
+}
+.ums-marker:hover circle,
+.ums-marker:focus circle {
+  stroke: #ffda70;
+}
+.ums-key {
+  background: #ffffffeb;
+  padding: 10px 14px;
+  gap: 14px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ums-key span:before {
+  display: inline-block;
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #0c6961;
+  margin-right: 5px;
+}
+.ums-key span:nth-child(2):before {
+  background: #30559d;
+}
+.ums-key span:nth-child(3):before {
+  background: #a44720;
+}
+.ums-note {
+  font-size: 14px;
+  margin: 14px 0;
+}
+.ums-note strong {
+  font-size: 18px;
+}
+.ums-note p {
+  margin: 3px 0 6px;
+}
+.ums-index {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ums-index button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 650;
+  padding: 7px 10px;
+  line-height: 1.35;
+  border-radius: 8px;
+}
+.ums-index b {
+  font-variant-numeric: tabular-nums;
+  color: #597183;
+}
+.ums-index button:hover {
+  background: #e2e7df;
+}
+.ums-index [aria-pressed="true"],
+.ums-index [aria-pressed="true"]:hover {
+  background: #163854;
+  color: white;
+}
+.ums-index [aria-pressed="true"] b {
+  color: #ffdc91;
+}
+.ums-index .ums-more {
+  margin-top: 7px;
+  color: #0c6961;
+  border: 1px dashed #80a797;
+}
+.ums-atlas footer {
+  font-size: 12px;
+  color: #536878;
+  border-top: 1px solid #ccd5ca;
+  padding: 14px 0;
+}
+@media (max-width: 760px) {
+  .ums-page header a {
+    position: static;
+    font-size: 13px;
+  }
+  .ums-tabs button {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+  .ums-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .ums-index {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-bottom: 14px;
+  }
+  .ums-index button {
+    font-size: 12px;
+    gap: 5px;
+    padding: 9px 6px;
+  }
+  .ums-key {
+    font-size: 10px;
+    gap: 8px;
+    padding: 8px;
+  }
+  .ums-index .ums-more {
+    grid-column: 1/-1;
+  }
+  .map-dialog:has(.ums-atlas) {
+    padding: 14px;
+  }
+}

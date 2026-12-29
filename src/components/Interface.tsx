@@ -1,13 +1,24 @@
+import {Minimap} from "../minimap/Minimap";
+import {LocationModal, PassportModal, Sheet} from "./Passport";
+import {createAmbience} from "./planetAudio";
+import { UmsMap } from "./UmsMap";
+import {edges,nodes,soloLoop,isCampusLane} from "../data/roadNetwork";
+import ptiIcon from "../assets/pti-icon.png";
+import "@fontsource/fredoka/latin-700.css";
+import "@fontsource/plus-jakarta-sans/latin-700.css";
+import "./planet.css";
 import { FishingOverlay } from "../fishing/FishingOverlay";
 import { useFishing } from "../fishing/useFishing";
 import { SportsOverlay } from "../sports/SportsOverlay";
 import { useSports } from "../sports/useSports";
 import {
+  Play, ArrowsHorizontal, Sparkle, GameController, GraduationCap,
   ArrowCounterClockwise,
   ArrowsOutLineVertical,
   ArrowSquareOut,
   Buildings,
   Camera,
+  GlobeHemisphereEast,
   CheckCircle,
   Gauge,
   HandTap,
@@ -59,90 +70,106 @@ function Dialog({ title, onClose, children, className = "" }: { title: string; o
   );
 }
 
-function LandingCharacter() {
-  return (
-    <div className="landing-character-stage" aria-hidden="true">
-      <div className="landing-character-shadow" />
-      <div className="landing-character">
-        <div className="landing-character-head">
-          <div className="landing-character-hair" />
-          <div className="landing-character-cap"><span /></div>
-          <div className="landing-character-glasses"><i /><b /><i /></div>
-        </div>
-        <div className="landing-character-body">
-          <div className="landing-character-shirt" />
-          <div className="landing-character-arm arm-left"><span /></div>
-          <div className="landing-character-arm arm-right"><span /></div>
-        </div>
-        <div className="landing-character-legs">
-          <div className="landing-character-leg"><span /></div>
-          <div className="landing-character-leg"><span /></div>
-        </div>
-      </div>
-      <div className="landing-character-greeting">Hai! Yuk jelajah kampus <span>↗</span></div>
-    </div>
-  );
-}
-
 function StartScreen() {
-  const start = useExperience((state) => state.start);
-  const ready = useExperience((state) => state.assetsLoaded);
-  const statusText = ready ? "Kampus 3D siap!" : "Menyiapkan kampus 3D...";
-  const ptiTotal = locations.filter((location) => location.category === "pti_fkip").length;
-  const umsTotal = locations.filter((location) => location.category === "landmark_ums").length;
-
+  const ready = useExperience((s) => s.assetsLoaded);
+  const flying = useExperience((s) => s.flying);
+  const sound = useExperience((s) => s.soundEnabled);
+  const quality = useExperience((s) => s.quality);
+  const help = useExperience((s) => s.helpOpen);
+  const { launch, toggleSound, toggleQuality, setHelpOpen } =
+    useExperience.getState();
+  const rooms = locations.filter((l) => l.category === "pti_fkip").length;
   return (
-    <section className="start-screen" aria-labelledby="welcome-title">
-      <div className="start-panel">
-        <div className="brand-lockup">
-          <span className="brand-mark"><Buildings size={28} weight="fill" /></span>
-          <span>Jelajah PTI</span>
-          <small>UMS</small>
-        </div>
-        <div className="hero-copy">
-          <p className="eyebrow">Pendidikan Teknik Informatika</p>
-          <h1 id="welcome-title">Yuk jalan-jalan kenali Pendidikan Teknik Informatika UMS</h1>
-          <p>Jelajahi ruangan dan fasilitas UMS dalam miniatur kampus interaktif.</p>
-
-          <div className="asset-load-card" role="region" aria-label="Informasi pemuatan aset">
-            <div className="asset-load-header">
-              <span className="asset-load-label">
-                <span className={`asset-load-indicator ${ready ? "is-ready" : "is-loading"}`} />
-                {statusText}
-              </span>
-              <strong className="asset-load-percent">{ready ? "Siap" : "Memuat"}</strong>
-            </div>
-            <div className="asset-load-track" role="progressbar" aria-label="Kesiapan kampus 3D" aria-valuenow={ready ? 100 : undefined} aria-valuemin={0} aria-valuemax={100} aria-valuetext={statusText}>
-              <div className={`asset-load-fill ${ready ? "" : "is-loading"}`} style={{ width: ready ? "100%" : "35%" }} />
-            </div>
+    <>
+      <section
+        className={"planet" + (flying ? " departing" : "")}
+        inert={flying || help}
+        aria-labelledby="welcome-title"
+      >
+        <header>
+          <div className="planet-brand">
+            <img src={ptiIcon} alt="PTI UMS" />
+            <span>
+              Pendidikan Teknik Informatika
+              <small>Universitas Muhammadiyah Surakarta</small>
+            </span>
           </div>
-
-          <div className="hero-actions">
+          <nav aria-label="Pengaturan">
+            <IconButton
+              label={sound ? "Matikan suara" : "Aktifkan suara"}
+              onClick={toggleSound}
+            >
+              {sound ? (
+                <SpeakerHigh weight="fill" />
+              ) : (
+                <SpeakerSlash weight="fill" />
+              )}
+            </IconButton>
+            <IconButton
+              label={
+                quality === "detail" ? "Kualitas detail" : "Kualitas ringan"
+              }
+              active={quality === "detail"}
+              onClick={toggleQuality}
+            >
+              <Gauge weight="bold" />
+            </IconButton>
+          </nav>
+        </header>
+        <div className="planet-copy">
+          <h1 id="welcome-title">
+            <Sparkle weight="fill" />
+            Jelajah <strong>PTI UMS</strong>
+            <Sparkle weight="fill" />
+          </h1>
+          <p>Kenali kampus, temukan ceritamu.</p>
+          <div className="planet-actions">
             <button
-              className={`primary-button ${ready ? "is-ready" : "is-loading"}`}
-              type="button"
+              className={
+                "primary-button " + (ready ? "is-ready" : "is-loading")
+              }
               disabled={!ready}
-              onClick={start}
+              onClick={launch}
             >
               {ready ? (
                 <>
-                  <span>Mulai jelajah</span>
-                  <ArrowSquareOut size={20} weight="bold" />
+                  <Play weight="fill" />
+                  Mulai Jelajah
                 </>
               ) : (
-                <span>Menyiapkan kampus...</span>
+                <span role="status">Menyiapkan kampus…<span className="planet-track" aria-hidden="true"/></span>
               )}
+            </button>
+            <button className="planet-help" onClick={() => setHelpOpen(true)}>
+              <GameController weight="bold" />
+              Cara Bermain
             </button>
           </div>
         </div>
-        <div className="start-meta" aria-label="Ringkasan pengalaman">
-          <span><strong>{locations.length}</strong> lokasi</span>
-          <span><strong>{ptiTotal}</strong> ruang PTI</span>
-          <span><strong>{umsTotal}</strong> ikon UMS</span>
-        </div>
-      </div>
-      <LandingCharacter />
-    </section>
+        <div id="planet-preview" hidden />
+        {ready && (
+          <div className="planet-hint">
+            <ArrowsHorizontal weight="bold" />
+            Geser globe · Ketuk gedung
+          </div>
+        )}
+        <footer>
+          <span>
+            <MapPin weight="fill" />
+            {locations.length} Lokasi
+          </span>
+          <span>
+            <GraduationCap weight="fill" />
+            {rooms} Ruang PTI
+          </span>
+          <span>
+            <Buildings weight="fill" />
+            {locations.length - rooms} Ikon UMS
+          </span>
+        </footer>
+      </section>
+      <HelpModal />
+    </>
   );
 }
 
@@ -152,25 +179,43 @@ function BackgroundAudio() {
   const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.volume = 0.32;
-
-    if (started && soundEnabled) {
-      void audio.play().catch(() => {
-        // Browser dapat menolak audio sampai pengguna berinteraksi dengan halaman.
-      });
-    } else {
-      audio.pause();
+    const audio=audioRef.current;
+    if(!audio||!soundEnabled)return;
+    let ambience:ReturnType<typeof createAmbience>|undefined;
+    const sync=()=>{
+      if(document.hidden){
+        audio.pause();
+        ambience?.stop();
+        return;
+      }
+      if(started){
+        audio.volume=.32;
+        if(audio.paused)void audio.play().catch(()=>{});
+      }else if(window.AudioContext){
+        ambience??=createAmbience();
+        ambience.play();
+      }
     }
-  }, [started, soundEnabled]);
+    // A stored preference may need a new gesture to unlock browser audio.
+    if(started||navigator.userActivation?.hasBeenActive!==false) sync();
+    document.addEventListener("pointerdown",sync);
+    document.addEventListener("keydown",sync);
+    document.addEventListener("visibilitychange",sync);
+    return ()=>{
+      document.removeEventListener("pointerdown",sync);
+      document.removeEventListener("keydown",sync);
+      document.removeEventListener("visibilitychange",sync);
+      audio.pause();
+      ambience?.dispose();
+    };
+  },[started,soundEnabled]);
 
   return (
     <audio
       ref={audioRef}
       src={`${import.meta.env.BASE_URL}apple_cider.ogg`}
       loop
-      preload="auto"
+      preload="none"
     />
   );
 }
@@ -192,7 +237,7 @@ function Header() {
   return (
     <header className="app-header">
       <a className="compact-brand" href={import.meta.env.BASE_URL} aria-label="Jelajah PTI UMS, kembali ke awal">
-        <Buildings size={22} weight="fill" />
+        <img src={ptiIcon} alt="" />
         <span>jelajah<strong>PTI</strong></span>
       </a>
       <nav className="header-actions" aria-label="Kontrol pengalaman">
@@ -202,8 +247,8 @@ function Header() {
         <IconButton label={`Kualitas ${quality === "detail" ? "detail" : "ringan"}`} active={quality === "detail"} onClick={toggleQuality}>
           <Gauge size={21} />
         </IconButton>
-        <IconButton label={cameraMode === "follow" ? "Gunakan kamera overview" : "Ikuti karakter"} active={cameraMode === "overview"} onClick={toggleCamera}>
-          <Camera size={21} />
+        <IconButton label={cameraMode === "follow" ? "Lihat globe" : "Ikuti karakter"} active={cameraMode === "overview"} onClick={toggleCamera}>
+          {cameraMode === "follow" ? <GlobeHemisphereEast size={21} /> : <Camera size={21} />}
         </IconButton>
         <div className="camera-height-control">
           <IconButton
@@ -253,13 +298,14 @@ function ProgressPanel() {
   const umsTotal = locations.filter((location) => location.category === "landmark_ums").length;
 
   return (
-    <aside className="progress-panel" aria-label="Progres jelajah">
+    <button className="progress-panel" onClick={useExperience.getState().openPassport} aria-label={`Buka paspor, ${visited.length} dari ${locations.length} lokasi`}>
+      <b className="pass-label">Paspor Jelajah ›</b>
       <div className="progress-number"><strong>{visited.length}</strong><span>dari {locations.length} lokasi</span></div>
       <div className="progress-groups">
         <span>Ruang PTI <strong>{ptiCount}/{ptiTotal}</strong></span>
         <span>Ikon UMS <strong>{umsCount}/{umsTotal}</strong></span>
       </div>
-    </aside>
+    </button>
   );
 }
 
@@ -285,180 +331,101 @@ function NearbyPrompt() {
   );
 }
 
-function PhotoCarousel({ photos, title, category }: { photos: string[]; title: string; category: string }) {
-  const [current, setCurrent] = useState(0);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const resetTimer = () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    timerRef.current = setInterval(() => setCurrent((i) => (i + 1) % photos.length), 4000);
-  };
-
-  useEffect(() => {
-    resetTimer();
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [photos.length]);
-
-  const go = (idx: number) => { setCurrent((idx + photos.length) % photos.length); resetTimer(); };
-  const photoUrl = (src: string) => `${import.meta.env.BASE_URL}${src.replace(/^\//, "")}`;
-
-  return (
-    <div className="location-carousel" aria-label={`Foto ${title}`}>
-      <div className="location-carousel-track" style={{ transform: `translateX(-${current * 100}%)` }}>
-        {photos.map((src, i) => (
-          <img key={src} src={photoUrl(src)} alt={`${title} foto ${i + 1}`} loading={i === 0 ? "eager" : "lazy"} />
-        ))}
-      </div>
-      {photos.length > 1 && (
-        <>
-          <button className="carousel-arrow carousel-arrow-prev" onClick={() => go(current - 1)} aria-label="Foto sebelumnya">&#8249;</button>
-          <button className="carousel-arrow carousel-arrow-next" onClick={() => go(current + 1)} aria-label="Foto berikutnya">&#8250;</button>
-          <div className="carousel-dots">
-            {photos.map((_, i) => (
-              <button key={i} className={`carousel-dot ${i === current ? "is-active" : ""}`} onClick={() => go(i)} aria-label={`Foto ${i + 1}`} />
-            ))}
-          </div>
-        </>
-      )}
-      <span className="carousel-badge">{category === "pti_fkip" ? "Ruang PTI dan FKIP" : "Landmark UMS"}</span>
-    </div>
-  );
-}
-
-function LocationModal() {
-  const activeId = useExperience((state) => state.activeLocationId);
-  const closeLocation = useExperience((state) => state.closeLocation);
-  const location = getLocation(activeId);
-  if (!location) return null;
-
-  return (
-    <Dialog title={location.title} onClose={closeLocation} className="location-dialog">
-      {location.photos && location.photos.length > 0 ? (
-        <PhotoCarousel photos={location.photos} title={location.title} category={location.category} />
-      ) : (
-        <div className="location-art" style={{ "--location-accent": location.accent } as React.CSSProperties}>
-          <Buildings size={78} weight="duotone" aria-hidden="true" />
-          <span>{location.category === "pti_fkip" ? "Ruang PTI dan FKIP" : "Landmark UMS"}</span>
-        </div>
-      )}
-      <div className="location-content">
-        <div className="location-heading">
-          <span>{location.id}</span>
-          <h2>{location.title}</h2>
-        </div>
-        <p className="location-description">{location.shortDescription}</p>
-        <div className="fact-grid">
-          <div>
-            <span>Fungsi utama</span>
-            <p>{location.primaryFunction}</p>
-          </div>
-          <div>
-            <span>Fakta menarik</span>
-            <p>{location.interestingFact}</p>
-          </div>
-        </div>
-        <div className="visited-confirmation"><CheckCircle size={20} weight="fill" /> Lokasi tercatat dalam perjalananmu</div>
-        {location.links && location.links.length > 0 && (
-          <section className="location-resource-section" aria-label={`Informasi ${location.title}`}>
-            <h3>Informasi lebih lanjut</h3>
-            <div className="location-resource-links">
-              {location.links.map((item) => (
-                <a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer">
-                  <span>{item.label}</span>
-                  <ArrowSquareOut size={17} weight="bold" aria-hidden="true" />
-                </a>
-              ))}
-            </div>
-          </section>
-        )}
-        {location.link && (
-          <a
-            className="primary-button full-button location-link-button"
-            href={location.link}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <ArrowSquareOut size={18} weight="bold" />
-            {location.linkLabel ?? `Kunjungi ${location.title}`}
-          </a>
-        )}
-        <button className="primary-button full-button" type="button" onClick={closeLocation}>Tutup dan lanjut jelajah</button>
-      </div>
-    </Dialog>
-  );
-}
-
 function HelpModal() {
   const helpOpen = useExperience((state) => state.helpOpen);
   const setHelpOpen = useExperience((state) => state.setHelpOpen);
   if (!helpOpen) return null;
 
+  const close = () => setHelpOpen(false);
+  const tips = [
+    { icon: Keyboard, title: "Berjalan", text: "Gunakan WASD atau tombol panah di komputer. Di ponsel, tekan tombol arah di layar." },
+    { icon: HandTap, title: "Melihat sekeliling", text: "Seret layar untuk melihat sekitar. Berhenti di dekat pintu agar kamera menghadap gedung." },
+    { icon: MapPin, title: "Mengumpulkan stempel", text: "Tekan E atau ketuk tombol informasi di dekat gedung. Kunjunganmu masuk ke Paspor Jelajah." },
+    { icon: MapTrifold, title: "Mencari tujuan", text: "Tekan M atau ketuk minimap. Pilih lokasi, lalu ikuti garis oranye. Ketuk N untuk mengunci arah utara." },
+    { icon: GlobeHemisphereEast, title: "Menjelajahi globe", text: "Ketuk ikon globe, lalu seret untuk memutar. Cubit layar atau gulir untuk mengatur jarak." },
+    { icon: GameController, title: "Bermain di kampus", text: "Dekati lapangan untuk bermain basket atau sepak bola. Mau memancing? Cari dermaga di danau." },
+  ];
+
   return (
-    <Dialog title="Panduan jelajah" onClose={() => setHelpOpen(false)} className="help-dialog">
-      <p className="eyebrow">Panduan singkat</p>
-      <h2>Jalan santai, temukan kampusmu.</h2>
-      <p className="dialog-intro">Dekati penanda di depan gedung, lalu buka informasi untuk mencatat kunjungan.</p>
-      <div className="control-grid">
-        <div><Keyboard size={28} /><strong>WASD atau panah</strong><span>Berjalan di desktop</span></div>
-        <div><HandTap size={28} /><strong>Tombol arah</strong><span>Berjalan di ponsel</span></div>
-        <div><MapPin size={28} /><strong>E atau tombol</strong><span>Buka informasi lokasi</span></div>
-        <div><MapTrifold size={28} /><strong>Peta</strong><span>Lihat seluruh destinasi</span></div>
-        <div><HandTap size={28} /><strong>Basket & soccer</strong><span>Dekati lapangan untuk bermain mini game</span></div>
+    <Sheet name="Panduan jelajah" close={close}>
+      <div className="pass-book guide" tabIndex={0} role="region" aria-label="Cara bermain">
+        <div className="pass-meta"><GameController weight="fill" size={22}/> PANDUAN JELAJAH</div>
+        <h2>Yuk, kenali kampusmu!</h2>
+        <p>Kunjungi {locations.length} lokasi untuk melengkapi Paspor Jelajah.</p>
+        <ul>
+          {tips.map(({icon: Icon, title, text}) => (
+            <li key={title}>
+              <Icon size={28} weight="duotone" aria-hidden="true" />
+              <div><strong>{title}</strong>{text}</div>
+            </li>
+          ))}
+        </ul>
       </div>
-      <a
-        className="repository-link"
-        href="https://github.com/arifsetwn/jelajahptiyuk"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <span><strong>Repositori proyek</strong>github.com/arifsetwn/jelajahptiyuk</span>
-        <ArrowSquareOut size={20} weight="bold" aria-hidden="true" />
-      </a>
-      <button className="primary-button full-button" type="button" onClick={() => setHelpOpen(false)}>Siap menjelajah</button>
-    </Dialog>
+      <footer>
+        <a href="https://github.com/arifsetwn/jelajahptiyuk" target="_blank" rel="noopener noreferrer">
+          Repositori proyek <ArrowSquareOut size={18} aria-hidden="true" />
+        </a>
+        <button type="button" onClick={close}>Siap menjelajah <Play weight="fill" /></button>
+      </footer>
+    </Sheet>
   );
 }
 
 function CampusMap() {
+  const [geographic,setGeographic]=useState(false);
   const mapOpen = useExperience((state) => state.mapOpen);
   const setMapOpen = useExperience((state) => state.setMapOpen);
   const visited = useExperience((state) => state.visitedLocationIds);
+  const view = useExperience(s=>s.mapView);
+  const target = useExperience(s=>s.mapTarget);
+  const navigate = useExperience(s=>s.navigateTo);
+  useEffect(()=>{if(!mapOpen || target) setGeographic(false)},[mapOpen,target]);
   if (!mapOpen) return null;
+  if (view==="passport") return <PassportModal/>;
 
   return (
     <Dialog title="Peta kampus" onClose={() => setMapOpen(false)} className="map-dialog">
+      <button type="button" className="ums-switch" style={{marginBottom:12, maxWidth:"calc(100% - 56px)"}} onClick={()=>setGeographic(!geographic)}>{geographic?"← Kembali ke peta permainan":"Lihat denah geografis UMS"}</button>
+      {geographic?<UmsMap/>:<>
       <div className="map-heading">
         <div>
           <p className="eyebrow">Peta perjalanan</p>
           <h2>{locations.length} tempat untuk dikenali.</h2>
+          <small>Pilih pin atau nama lokasi untuk memulai navigasi. Ikuti Jl. Garuda Mas ke utara lewat Edutorium atau ke selatan lewat gerbang untuk menuju Solo.</small>
         </div>
-        <p>{visited.length} lokasi sudah dikunjungi.</p>
+        {target ? <button className="route-start" onClick={()=>navigate(target)}>Arahkan ke {getLocation(target)?.mapLabel} →</button> : <p>{visited.length} lokasi sudah dikunjungi.</p>}
+      </div>
+      <div className="mini-key" aria-label="Legenda minimap">
+        <b>Minimap</b><span>🟡 Belum dikunjungi</span><span>✅ Sudah dikunjungi</span>
+        <span><b style={{color:"#ad79fa"}}>★</b> Ikon Solo</span><span>🟠 Rute aktif</span>
       </div>
       <div className="map-layout">
         <div className="campus-map" aria-label="Peta skematik lokasi">
           <div className="map-zone map-zone-kampus-1"><span>Kampus 1</span></div>
           <div className="map-zone map-zone-kampus-2"><span>Kampus 2</span></div>
           <div className="map-zone map-zone-edutorium"><span>Edutorium</span></div>
-          <div className="map-road road-horizontal" />
-          <div className="map-road road-horizontal-north" />
-          <div className="map-road road-vertical-left" />
-          <div className="map-road road-vertical-right" />
+          <svg aria-hidden="true" viewBox="-45 -74 90 132" preserveAspectRatio="none" style={{position:'absolute',inset:0,width:'100%',height:'100%'}}>
+            {edges.filter(([a])=>!soloLoop.includes(a)).map(([a,b])=>
+              a === "leftGate" && b === "leftNorth" ?
+                <path key={a+b} d={`M${nodes[a][0]} ${nodes[a][1]} V58 M${nodes[b][0]} ${nodes[b][1]} V-74`} stroke="#fbf5dc" strokeWidth={4}/> :
+              <line key={a+b} x1={nodes[a][0]} y1={nodes[a][1]} x2={nodes[b][0]}
+                y2={soloLoop.includes(b)?Math.sign(nodes[a][1])*74:nodes[b][1]} stroke={isCampusLane(a,b)?"#869aa0":"#fbf5dc"} strokeWidth={isCampusLane(a,b)?2.3:4}/>)}
+          </svg>
           <div className="map-river" aria-hidden="true" />
           {locations.map((location) => {
-            const left = `${((location.position[0] + 48) / 96) * 100}%`;
-            const top = `${((location.position[2] + 48) / 96) * 100}%`;
+            const left = `${((location.position[0] + 45) / 90) * 100}%`;
+            const top = `${((location.position[2] + 74) / 132) * 100}%`;
             const isVisited = visited.includes(location.id);
             return (
-              <span
+              <button onClick={()=>navigate(location.id)}
                 key={location.id}
-                className={`map-pin ${isVisited ? "is-visited" : ""}`}
+                className={`map-pin ${target===location.id?"pass-target":""} ${isVisited ? "is-visited" : ""}`}
                 style={{ left, top, "--pin-color": location.accent } as React.CSSProperties}
-                role="img"
-                aria-label={`${location.title}${isVisited ? ", sudah dikunjungi" : ""}`}
+                aria-label={`Arahkan ke ${location.title}${isVisited ? ", sudah dikunjungi" : ""}`}
                 title={location.title}
               >
                 {isVisited ? <CheckCircle size={17} weight="fill" /> : location.id.replace("L", "")}
-              </span>
+              </button>
             );
           })}
         </div>
@@ -466,32 +433,33 @@ function CampusMap() {
           <section>
             <h3>Kampus 1</h3>
             {locations.filter((location) => location.campusArea === "kampus_1").sort((a, b) => a.id.localeCompare(b.id)).map((location) => (
-              <div key={location.id} className={visited.includes(location.id) ? "visited" : ""}>
+              <button onClick={()=>navigate(location.id)} key={location.id} className={target===location.id?"pass-target":visited.includes(location.id) ? "visited" : ""}>
                 <span>{visited.includes(location.id) ? <CheckCircle size={18} weight="fill" /> : location.id.replace("L", "")}</span>
                 {location.mapLabel}
-              </div>
+              </button>
             ))}
           </section>
           <section>
             <h3>Kampus 2</h3>
             {locations.filter((location) => location.campusArea === "kampus_2").sort((a, b) => a.id.localeCompare(b.id)).map((location) => (
-              <div key={location.id} className={visited.includes(location.id) ? "visited" : ""}>
+              <button onClick={()=>navigate(location.id)} key={location.id} className={target===location.id?"pass-target":visited.includes(location.id) ? "visited" : ""}>
                 <span>{visited.includes(location.id) ? <CheckCircle size={18} weight="fill" /> : location.id.replace("L", "")}</span>
                 {location.mapLabel}
-              </div>
+              </button>
             ))}
           </section>
           <section>
             <h3>Edutorium</h3>
             {locations.filter((location) => location.campusArea === "edutorium").map((location) => (
-              <div key={location.id} className={visited.includes(location.id) ? "visited" : ""}>
+              <button onClick={()=>navigate(location.id)} key={location.id} className={target===location.id?"pass-target":visited.includes(location.id) ? "visited" : ""}>
                 <span>{visited.includes(location.id) ? <CheckCircle size={18} weight="fill" /> : location.id.replace("L", "")}</span>
                 {location.mapLabel}
-              </div>
+              </button>
             ))}
           </section>
         </div>
       </div>
+      </>}
     </Dialog>
   );
 }
@@ -565,6 +533,7 @@ export function Interface() {
   const fishingActive = useFishing(s => s.session.phase !== "idle");
   const sportsActive = useSports(s => s.session.phase !== "idle");
   const started = useExperience((state) => state.started);
+  const overview=useExperience(s=>s.cameraMode==="overview");
   if (!started) return <><BackgroundAudio /><StartScreen /></>;
 
   return (
@@ -572,9 +541,12 @@ export function Interface() {
       <BackgroundAudio />
       <div className="interface-layer">
         <Header />
-        {!fishingActive && !sportsActive && <ProgressPanel />}
+        <Minimap hidden={!!(overview || sportsActive || fishingActive)} />
+        {!fishingActive && !sportsActive && !overview && <ProgressPanel />}
         <NearbyPrompt />
-        <TouchControls />
+        {overview ? <div className="globe-tip">Seret untuk memutar · Cubit atau gulir untuk zoom
+          <button onClick={()=>useExperience.getState().toggleCamera()}>Kembali ke karakter</button>
+        </div> : <TouchControls />}
         <FishingOverlay />
         <SportsOverlay />
         <LocationModal />

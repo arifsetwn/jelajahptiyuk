@@ -1,3 +1,4 @@
+import { benchmark } from "../data/visualMode";
 import { useFishing } from "../fishing/useFishing";
 import { useSports } from "../sports/useSports";
 import { create } from "zustand";
@@ -12,10 +13,18 @@ interface MoveInput {
 
 interface ExperienceState {
   started: boolean;
+  flying: boolean;
+  launch: () => void;
   activeLocationId: string | null;
   nearbyLocationId: string | null;
   visitedLocationIds: string[];
   mapOpen: boolean;
+  mapView: "map" | "passport";
+  mapTarget: string | null;
+  destination: string | null;
+  navigateTo: (id: string | null) => void;
+  discovery: boolean;
+  openPassport: () => void;
   helpOpen: boolean;
   completionOpen: boolean;
   soundEnabled: boolean;
@@ -29,7 +38,7 @@ interface ExperienceState {
   setNearbyLocation: (id: string | null) => void;
   openLocation: (id: string) => void;
   closeLocation: () => void;
-  setMapOpen: (open: boolean) => void;
+  setMapOpen: (open: boolean, target?: string) => void;
   setHelpOpen: (open: boolean) => void;
   setCompletionOpen: (open: boolean) => void;
   toggleSound: () => void;
@@ -40,43 +49,57 @@ interface ExperienceState {
   resetProgress: () => void;
 }
 
+export const campusPreview = typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).get("view") === "kampus1";
 export const useExperience = create<ExperienceState>()(
   persist(
     (set, get) => ({
-      started: false,
+      started: campusPreview,
+      flying: false,
+      launch: () => {
+        if (get().assetsLoaded && !get().started && !get().flying)
+          set({ flying: true, helpOpen: false });
+      },
       activeLocationId: null,
       nearbyLocationId: null,
       visitedLocationIds: [],
       mapOpen: false,
+      mapView: "map",
+      mapTarget: null,
+      destination: null,
+      navigateTo: (id) => set({destination:id, mapTarget:null, mapOpen:false, cameraMode:"follow"}),
+      discovery: false,
+      openPassport: () => set({ mapOpen: true, mapView: "passport", mapTarget: null }),
       helpOpen: false,
       completionOpen: false,
       soundEnabled: false,
       quality: "detail",
-      cameraMode: "follow",
+      cameraMode: campusPreview?"overview":"follow",
       cameraHeight: 18,
       moveInput: { x: 0, z: 0 },
       assetsLoaded: false,
       setAssetsLoaded: (loaded) => set({ assetsLoaded: loaded }),
       start: () => {
-        if (get().assetsLoaded) set({ started: true, helpOpen: true });
+        if (get().assetsLoaded) set({ started: true, flying: false, helpOpen: false });
       },
       setNearbyLocation: (id) => {
         if (get().nearbyLocationId !== id) set({ nearbyLocationId: id });
       },
       openLocation: (id) => {
         if (useFishing.getState().session.phase !== "idle" || useSports.getState().session.phase !== "idle") return;
+        if (get().activeLocationId === id || get().mapOpen || !locations.some(l => l.id === id)) return;
         const visited = get().visitedLocationIds;
         set({
-          activeLocationId: id,
+          activeLocationId: id, discovery: !visited.includes(id),
           mapOpen: false,
           visitedLocationIds: visited.includes(id) ? visited : [...visited, id],
         });
       },
       closeLocation: () => {
         const complete = get().visitedLocationIds.length === locations.length;
-        set({ activeLocationId: null, completionOpen: complete });
+        set({ activeLocationId: null, completionOpen: complete && get().discovery, discovery: false });
       },
-      setMapOpen: (open) => { if (open) { useFishing.getState().close(); useSports.getState().close(); } set({ mapOpen: open, helpOpen: false }); },
+      setMapOpen: (open, target) => { if (open) { useFishing.getState().close(); useSports.getState().close(); } set({ mapOpen: open, mapView: "map", mapTarget: target ?? get().destination, helpOpen: false }); },
       setHelpOpen: (open) => { if (open) { useFishing.getState().close(); useSports.getState().close(); } set({ helpOpen: open, mapOpen: false }); },
       setCompletionOpen: (open) => set({ completionOpen: open }),
       toggleSound: () => set((state) => ({ soundEnabled: !state.soundEnabled })),
@@ -86,10 +109,10 @@ export const useExperience = create<ExperienceState>()(
         set((state) => ({ cameraMode: state.cameraMode === "follow" ? "overview" : "follow" })),
       setCameraHeight: (height) => set({ cameraHeight: Math.min(30, Math.max(12, height)) }),
       setMoveInput: (input) => set({ moveInput: input }),
-      resetProgress: () => set({ visitedLocationIds: [], completionOpen: false }),
+      resetProgress: () => set({ visitedLocationIds: [], completionOpen: false, destination:null }),
     }),
     {
-      name: "jelajah-pti-ums-progress-v2",
+      name: benchmark ? "jelajah-pti-visual-test" : "jelajah-pti-ums-progress-v2",
       partialize: (state) => ({
         visitedLocationIds: state.visitedLocationIds,
         soundEnabled: state.soundEnabled,

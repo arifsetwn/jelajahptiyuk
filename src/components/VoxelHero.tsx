@@ -1,7 +1,7 @@
 import { useMemo, type RefObject } from "react";
 import * as THREE from "three";
 import {
-  ARM, ARM_PIVOT_X, ARM_PIVOT_Y, CAP, HEAD, LEG, LEG_PIVOT_X, LEG_PIVOT_Y, LOGO, TORSO, type Part,
+  ARM, ARM_PIVOT_X, ARM_PIVOT_Y, BACKPACK, CAP, HEAD, LEG, LEG_PIVOT_X, LEG_PIVOT_Y, LOGO, TORSO, type Part,
 } from "./voxelHeroParts";
 import logoUrl from "../assets/ums-logo.png";
 
@@ -34,7 +34,7 @@ export interface VoxelHeroRefs {
   rightLeg: RefObject<THREE.Group | null>;
 }
 
-/** Blocky UMS hero: teal baseball cap and teal hoodie with a small UMS chest logo. Limb refs are animated by Player. */
+/** Blocky UMS hero: teal baseball cap and teal hoodie with a small UMS chest logo, and a student backpack. Limb refs are animated by Player. */
 export function VoxelHero({ leftArm, rightArm, leftLeg, rightLeg }: VoxelHeroRefs) {
   // Loaded lazily so importing this module never touches the DOM (tests, SSR).
   const logoTexture = useMemo(() => {
@@ -48,6 +48,7 @@ export function VoxelHero({ leftArm, rightArm, leftLeg, rightLeg }: VoxelHeroRef
       <Parts parts={HEAD} />
       <Parts parts={CAP} />
       <Parts parts={TORSO} />
+      <Parts parts={BACKPACK} />
       <mesh position={LOGO.p}>
         <planeGeometry args={[LOGO.width, LOGO.width / LOGO.aspect]} />
         <meshStandardMaterial map={logoTexture} transparent roughness={0.9} polygonOffset polygonOffsetFactor={-2} />

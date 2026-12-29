@@ -1,0 +1,276 @@
+{
+  "type": "FeatureCollection",
+  "attribution": "© OpenStreetMap contributors · ODbL 1.0",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "L01",
+      "properties": {
+        "id": "L01",
+        "title": "Bookstore UMS",
+        "source": "OSM",
+        "way": 1544803408,
+        "note": "UMS Store di sisi timur laut Kampus 1."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          110.76929905056633,
+          -7.557124094306201
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "L02",
+      "properties": {
+        "id": "L02",
+        "title": "Laboratorium Komputer Gedung B",
+        "source": "Denah UMS",
+        "way": 665270907,
+        "note": "Gedung B di utara auditorium. Tapak tanpa nama dicocokkan dengan denah."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          110.76877349306763,
+          -7.557937881672605
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "L03",
+      "properties": {
+        "id": "L03",
+        "title": "Lingkungan FKIP dan Tata Usaha",
+        "source": "Denah UMS",
+        "way": 665270908,
+        "note": "Blok FKIP yang memanjang di barat auditorium. Huruf C mengikuti denah."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          110.7681391995347,
+          -7.558326691192108
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "L04",
+      "properties": {
+        "id": "L04",
+        "title": "Ruang Kuliah Gedung E",
+        "source": "Denah UMS",
+        "way": null,
+        "note": "Perkiraan Gedung E di barat daya Kampus 1, dekat aliran sungai."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          110.76749584466559,
+          -7.559068141903721
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "L05",
+      "properties": {
+        "id": "L05",
+        "title": "Auditorium M. Djazman",
+        "source": "OSM",
+        "way": 665270906,
+        "note": "Auditorium di antara Gedung C dan kompleks masjid."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          110.76853789832683,
+          -7.558362859519504
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "L06",
+      "properties": {
+        "id": "L06",
+        "title": "Masjid Fadhlurrahman",
+        "source": "OSM",
+        "way": 590942097,
+        "note": "Masjid di sisi timur auditorium. Nama OSM menggunakan ejaan Fadlurrahman."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          110.76901814914461,
+          -7.558417112010598
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "L07",
+      "properties": {
+        "id": "L07",
+        "title": "Perpustakaan Pusat UMS",
+        "source": "OSM",
+        "way": 375650292,
+        "note": "Perpustakaan di sisi utara masjid Kampus 2."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          110.77065825099403,
+          -7.556020960320633
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "L08",
+      "properties": {
+        "id": "L08",
+        "title": "Danau UMS dan Kantin Tepi Danau",
+        "source": "OSM",
+        "way": 1150499897,
+        "note": "Titik merujuk ke danau di sebelah timur Siti Walidah. Kantin belum dipetakan terpisah."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          110.77247051823096,
+          -7.557657577135288
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "L09",
+      "properties": {
+        "id": "L09",
+        "title": "Masjid Hj. Sudalmiyah Rais",
+        "source": "Denah UMS",
+        "way": 579797734,
+        "note": "OSM menyebut Mushola Kampus 2. Penempatan mengikuti masjid nomor 11 pada denah."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          110.77053139228744,
+          -7.556409769840136
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "L10",
+      "properties": {
+        "id": "L10",
+        "title": "Gedung Induk Siti Walidah",
+        "source": "OSM",
+        "way": 839533953,
+        "note": "Pusat kotak pembatas Gedung Induk Siti Walidah menjadi acuan seluruh koordinat."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          110.77173655,
+          -7.55797405
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "L11",
+      "properties": {
+        "id": "L11",
+        "title": "Edutorium KH Ahmad Dahlan",
+        "source": "OSM",
+        "way": 332095140,
+        "note": "Poligon OSM mencakup kawasan Edutorium. Bentuk gedung utama belum dipisahkan."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          110.77173655,
+          -7.54637305898783
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "L12",
+      "properties": {
+        "id": "L12",
+        "title": "RS UMS AR Fachruddin",
+        "source": "Arahan prodi",
+        "way": null,
+        "note": "RS UMS di sebelah timur Edutorium. Titik mewakili area, bukan pintu rumah sakit."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          110.7727332969803,
+          -7.546427311478923
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "L13",
+      "properties": {
+        "id": "L13",
+        "title": "Kantor Program Studi Pendidikan Teknik Informatika",
+        "source": "Arahan prodi",
+        "way": null,
+        "note": "Kantor PTI ditempatkan di area FKIP dekat Masjid Fadhlurrahman."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          110.76882786108473,
+          -7.55822722829177
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "L14",
+      "properties": {
+        "id": "L14",
+        "title": "MMC (Muhammadiyah Medical Centre)",
+        "source": "Arahan prodi",
+        "way": null,
+        "note": "MMC di sisi barat Kampus 2, dekat Fakultas Teknik dan Jalan Garuda Mas."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          110.76983366940122,
+          -7.55562310871928
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "L15",
+      "properties": {
+        "id": "L15",
+        "title": "Griya Mahasiswa UMS",
+        "source": "Denah UMS",
+        "way": null,
+        "note": "Griya Mahasiswa di timur Gedung E, dekat sungai."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          110.76779486875968,
+          -7.559068141903721
+        ]
+      }
+    }
+  ]
+}

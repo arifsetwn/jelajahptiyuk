@@ -9,7 +9,7 @@ export const locations: CampusLocation[] = [
     category: "pti_fkip",
     campusArea: "kampus_1",
     kind: "bookstore",
-    position: [-28, 0, 18],
+    position: [-10, 0, -19.6],
     rotation: 0.08,
     accent: "#f3c84b",
     shortDescription:
@@ -32,8 +32,8 @@ export const locations: CampusLocation[] = [
     category: "pti_fkip",
     campusArea: "kampus_1",
     kind: "academic-blue",
-    position: [-28, 0, -18],
-    rotation: -0.04,
+    position: [-26, 0, 26.3],
+    rotation: Math.PI / 2,
     accent: "#3f72d8",
     shortDescription:
       "Gedung E menjadi salah satu lokasi kegiatan perkuliahan. Ruang kelasnya mendukung pembelajaran, presentasi, dan diskusi mahasiswa PTI.",
@@ -54,8 +54,8 @@ export const locations: CampusLocation[] = [
     category: "landmark_ums",
     campusArea: "kampus_1",
     kind: "student-center",
-    position: [-28, 0, -32],
-    rotation: -0.04,
+    position: [-10, 0, 19.4],
+    rotation: Math.PI / 2,
     accent: "#9d2738",
     shortDescription:
       "GM (Griya Mahasiswa) merupakan pusat kegiatan organisasi kemahasiswaan di Universitas Muhammadiyah Surakarta (UMS).",
@@ -75,8 +75,8 @@ export const locations: CampusLocation[] = [
     category: "pti_fkip",
     campusArea: "kampus_1",
     kind: "academic-yellow",
-    position: [-28, 0, 0],
-    rotation: 0.04,
+    position: [-24, 0, -23],
+    rotation: 0,
     accent: "#e7a93d",
     shortDescription:
       "Laboratorium komputer mendukung praktikum mahasiswa PTI, mulai dari pemrograman, multimedia, jaringan komputer, hingga media pembelajaran.",
@@ -98,8 +98,8 @@ export const locations: CampusLocation[] = [
     category: "pti_fkip",
     campusArea: "kampus_1",
     kind: "academic-red",
-    position: [-10, 0, -18],
-    rotation: -0.08,
+    position: [-26, 0, 1.2],
+    rotation: Math.PI / 2,
     accent: "#d45755",
     shortDescription:
       "Area Gedung C memiliki landmark I Love FKIP dan ruang Tata Usaha yang membantu berbagai kebutuhan administrasi akademik mahasiswa.",
@@ -122,8 +122,8 @@ export const locations: CampusLocation[] = [
     category: "pti_fkip",
     campusArea: "kampus_1",
     kind: "pti-office",
-    position: [-2, 0, 0],
-    rotation: -0.08,
+    position: [-10, 0, 1],
+    rotation: Math.PI / 2,
     accent: "#126bd2",
     shortDescription:
       "Kantor Program Studi Pendidikan Teknik Informatika menjadi pusat layanan akademik, konsultasi, dan koordinasi kegiatan mahasiswa PTI.",
@@ -156,7 +156,7 @@ export const locations: CampusLocation[] = [
     category: "landmark_ums",
     campusArea: "kampus_2",
     kind: "siti-walidah",
-    position: [10, 0, 20],
+    position: [12, 0, 15],
     accent: "#315dbd",
     shortDescription:
       "Gedung Induk Siti Walidah merupakan pusat administrasi dan pelayanan terpadu Universitas Muhammadiyah Surakarta.",
@@ -177,7 +177,7 @@ export const locations: CampusLocation[] = [
     category: "landmark_ums",
     campusArea: "edutorium",
     kind: "edutorium",
-    position: [24, 0, -28],
+    position: [-14, 0, -49],
     rotation: -0.15,
     accent: "#e2aa3c",
     shortDescription:
@@ -201,7 +201,7 @@ export const locations: CampusLocation[] = [
     category: "landmark_ums",
     campusArea: "edutorium",
     kind: "hospital",
-    position: [6, 0, -34],
+    position: [12, 0, -49],
     rotation: 0.04,
     accent: "#2f858c",
     shortDescription:
@@ -225,7 +225,7 @@ export const locations: CampusLocation[] = [
     category: "landmark_ums",
     campusArea: "kampus_2",
     kind: "mosque-modern",
-    position: [28, 0, 0],
+    position: [12, 0, -15],
     rotation: 0.04,
     accent: "#3f8b72",
     shortDescription:
@@ -248,7 +248,7 @@ export const locations: CampusLocation[] = [
     category: "landmark_ums",
     campusArea: "kampus_2",
     kind: "medical-center",
-    position: [28, 0, -9],
+    position: [8.6, 0, -24.5],
     rotation: 0.04,
     accent: "#23886f",
     shortDescription: "Layanan kesehatan gratis bagi mahasiswa UMS.",
@@ -269,7 +269,7 @@ export const locations: CampusLocation[] = [
     category: "landmark_ums",
     campusArea: "kampus_2",
     kind: "library",
-    position: [10, 0, 0],
+    position: [17.6, 0, -24.5],
     rotation: -0.06,
     accent: "#6b62b9",
     shortDescription:
@@ -293,7 +293,7 @@ export const locations: CampusLocation[] = [
     category: "landmark_ums",
     campusArea: "kampus_2",
     kind: "lakeside",
-    position: [28, 0, 20],
+    position: [26, 0, 10],
     accent: "#24939a",
     shortDescription:
       "Area danau dan kantin menjadi tempat mahasiswa beristirahat, makan, bertemu, serta berdiskusi dalam suasana ruang terbuka.",
@@ -315,8 +315,8 @@ export const locations: CampusLocation[] = [
     category: "landmark_ums",
     campusArea: "kampus_1",
     kind: "auditorium",
-    position: [-10, 0, 18],
-    rotation: 0.08,
+    position: [-28.7, 0, 13.75],
+    rotation: Math.PI / 2,
     accent: "#c66949",
     shortDescription:
       "Auditorium M. Djazman digunakan untuk seminar, pertemuan, presentasi, dan berbagai kegiatan kemahasiswaan di Kampus 1.",
@@ -338,8 +338,8 @@ export const locations: CampusLocation[] = [
     category: "landmark_ums",
     campusArea: "kampus_1",
     kind: "mosque-classic",
-    position: [-10, 0, 0],
-    rotation: -0.08,
+    position: [-10, 0, 9.4],
+    rotation: Math.PI / 2,
     accent: "#388269",
     shortDescription:
       "Masjid Fadhlurrahman menjadi salah satu pusat kegiatan ibadah dan pembinaan keislaman bagi sivitas akademika UMS di Kampus 1.",

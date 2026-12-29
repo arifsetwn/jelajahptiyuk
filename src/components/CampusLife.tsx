@@ -1,30 +1,28 @@
+import {live} from "../minimap/live";
+import {Resident} from "../crowd/Crowd";
+import {courtOrigin,courtRotation} from "../sports/geometry";
+import { Detailed } from "@react-three/drei";
+import { waterLevel } from "./riverGeometry";
 import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody, type RapierRigidBody } from "@react-three/rapier";
-import { useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { worldSurfaceNormal, worldSurfaceTilt, worldSurfaceY } from "../worldGeometry";
+import { worldSurfaceTilt, worldPoint } from "../worldGeometry";
 import { useSports } from '../sports/useSports';
+import { PolyforkModel } from "./PolyforkModel";
 
-const vehicleUp = new THREE.Vector3();
-const vehicleForward = new THREE.Vector3();
-const vehicleRight = new THREE.Vector3();
-const vehicleBasis = new THREE.Matrix4();
+import { busStop, riverZ, roadHeight, busLoop, campusLoop, routeSegments, tour, vehiclePose } from '../data/roadNetwork';
+import { atHeight } from '../worldGeometry';
 
-function setVehicleSurfaceRotation(
-  target: THREE.Quaternion,
-  x: number,
-  z: number,
-  directionX: number,
-  directionZ: number,
-) {
-  const [normalX, normalY, normalZ] = worldSurfaceNormal(x, z);
-  vehicleUp.set(normalX, normalY, normalZ);
-  vehicleForward.set(directionX, 0, directionZ).normalize();
-  vehicleForward.addScaledVector(vehicleUp, -vehicleForward.dot(vehicleUp)).normalize();
-  vehicleRight.crossVectors(vehicleUp, vehicleForward).normalize();
-  vehicleForward.crossVectors(vehicleRight, vehicleUp).normalize();
-  vehicleBasis.makeBasis(vehicleRight, vehicleUp, vehicleForward);
-  target.setFromRotationMatrix(vehicleBasis);
+const busRoute=routeSegments(busLoop);
+const localRoute=routeSegments(campusLoop);
+const soloRoute=routeSegments(tour);
+
+function drive(route:typeof busRoute, distance:number) {
+  const {normal,forward}=vehiclePose(route,distance);
+  const right=normal.clone().cross(forward).normalize();
+  const rotation=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,normal,forward));
+  return {position:atHeight(normal,roadHeight),rotation};
 }
 
 function Bird({ radius, height, speed, phase }: { radius: number; height: number; speed: number; phase: number }) {
@@ -63,123 +61,82 @@ function Bird({ radius, height, speed, phase }: { radius: number; height: number
   );
 }
 
+const AIRPLANE_HEADING = Math.atan2(144, 18);
+
 function Airplane() {
   const plane = useRef<THREE.Group>(null);
+  const propeller = useRef<THREE.Object3D | null>(null);
 
-  useFrame(({ clock }) => {
+  const onSceneReady = useCallback((scene: THREE.Object3D) => {
+    propeller.current = scene.getObjectByName("propeller") ?? null;
+    const gearNose = scene.getObjectByName("gear-nose");
+    if (gearNose) gearNose.rotation.x = Math.PI / 2;
+    const gearMainL = scene.getObjectByName("gear-main-l");
+    if (gearMainL) gearMainL.rotation.z = -1.48;
+    const gearMainR = scene.getObjectByName("gear-main-r");
+    if (gearMainR) gearMainR.rotation.z = 1.48;
+  }, []);
+
+  useFrame(({ clock }, delta) => {
     if (!plane.current) return;
     const progress = (clock.elapsedTime % 36) / 36;
     plane.current.position.set(-72 + progress * 144, 14 + Math.sin(progress * Math.PI) * 1.8, -25 + progress * 18);
     plane.current.rotation.z = Math.sin(progress * Math.PI * 2) * 0.04;
+    if (propeller.current) propeller.current.rotation.z += delta * 24;
   });
 
   return (
-    <group ref={plane} scale={0.72} rotation={[0, -0.12, 0]}>
-      <mesh rotation={[0, 0, -Math.PI / 2]} castShadow>
-        <cylinderGeometry args={[0.34, 0.45, 4.2, 10]} />
-        <meshStandardMaterial color="#f2f3ef" flatShading />
-      </mesh>
-      <mesh position={[2.28, 0, 0]} rotation={[0, 0, -Math.PI / 2]} castShadow>
-        <coneGeometry args={[0.34, 0.9, 10]} />
-        <meshStandardMaterial color="#e45145" flatShading />
-      </mesh>
-      <mesh position={[-0.15, 0, 0]} castShadow>
-        <boxGeometry args={[1.15, 0.12, 4.2]} />
-        <meshStandardMaterial color="#2f72bd" flatShading />
-      </mesh>
-      <mesh position={[-1.65, 0.62, 0]} rotation={[0, 0, -0.35]} castShadow>
-        <boxGeometry args={[0.85, 0.1, 1.55]} />
-        <meshStandardMaterial color="#e45145" flatShading />
-      </mesh>
+    <group ref={plane} rotation={[0, AIRPLANE_HEADING, 0]}>
+      <PolyforkModel
+        id="single-engine-light-aircraft-24478f"
+        receiveShadow={false}
+        onSceneReady={onSceneReady}
+      />
     </group>
   );
 }
 
-function CampusBus({ color = "#d92f32", phase = 0 }: { color?: string; phase?: number }) {
+const BUS_LIVERIES: Record<"red" | "blue", Record<string, string>> = {
+  red: {
+    "#efeae3": "#d92f32",
+    "#eae2dc": "#e5484a",
+    "#697544": "#9b1c22",
+  },
+  blue: {
+    "#efeae3": "#2e70bd",
+    "#eae2dc": "#4689d6",
+    "#697544": "#1c4a82",
+  },
+};
+
+function CampusBus({ variant = "red", phase = 0 }: { variant?: "red" | "blue"; phase?: number }) {
   const bus = useRef<RapierRigidBody>(null);
-  const wheelGroups = useRef<Array<THREE.Group | null>>([]);
-  const surfaceRotation = useMemo(() => new THREE.Quaternion(), []);
-  const route = useMemo(
-    () => new THREE.CatmullRomCurve3(
-      [
-        new THREE.Vector3(-19, 0, -17),
-        new THREE.Vector3(-14, 0, -22),
-        new THREE.Vector3(13, 0, -22),
-        new THREE.Vector3(18, 0, -17),
-        new THREE.Vector3(18, 0, 4),
-        new THREE.Vector3(13, 0, 9),
-        new THREE.Vector3(-14, 0, 9),
-        new THREE.Vector3(-19, 0, 4),
-      ],
-      true,
-      "centripetal",
-      0.35,
-    ),
-    [],
-  );
+  const wheelGroups = useRef<THREE.Object3D[]>([]);
+  const onSceneReady = useCallback((scene: THREE.Object3D) => {
+    wheelGroups.current = ["wheel-fl", "wheel-fr", "wheel-rl", "wheel-rr"]
+      .map((name) => scene.getObjectByName(name))
+      .filter((node): node is THREE.Object3D => Boolean(node));
+  }, []);
 
   useFrame(({ clock }, delta) => {
     if (!bus.current) return;
-    const progress = (clock.elapsedTime * 0.031 + phase) % 1;
-    const routePoint = route.getPointAt(progress);
-    const tangent = route.getTangentAt(progress);
-    const x = routePoint.x;
-    const z = routePoint.z;
-    bus.current.setNextKinematicTranslation({ x, y: worldSurfaceY(x, z) + 0.09, z });
-    setVehicleSurfaceRotation(surfaceRotation, x, z, tangent.x, tangent.z);
-    bus.current.setNextKinematicRotation(surfaceRotation);
+    const pose=drive(busRoute,clock.elapsedTime*5 + phase*122);
+    live[phase ? "blueBus" : "bus"].copy(pose.position);
+    bus.current.setNextKinematicTranslation(pose.position);
+    bus.current.setNextKinematicRotation(pose.rotation);
     wheelGroups.current.forEach((wheel) => {
-      if (wheel) wheel.rotation.x -= delta * 8;
+      wheel.rotation.x += delta * 8;
     });
   });
 
   return (
     <RigidBody ref={bus} type="kinematicPosition" colliders={false} position={[-19, 0, -17]}>
-      <CuboidCollider args={[0.78, 1.05, 1.72]} position={[0, 1.12, 0]} />
-      <group scale={0.82}>
-      <mesh position={[0, 1.35, 0]} castShadow>
-        <boxGeometry args={[1.8, 2.35, 4.2]} />
-        <meshStandardMaterial color={color} flatShading roughness={0.72} />
-      </mesh>
-      <mesh position={[0, 2.18, 0]} castShadow>
-        <boxGeometry args={[1.86, 0.18, 4.28]} />
-        <meshStandardMaterial color={color} />
-      </mesh>
-      {[-0.92, 0.92].map((x) => (
-        <group key={`bus-side-${x}`}>
-          {[-1.25, -0.42, 0.42, 1.25].map((z) => (
-            <mesh key={z} position={[x, 1.72, z]} castShadow>
-              <boxGeometry args={[0.05, 0.68, 0.66]} />
-              <meshStandardMaterial color="#263e49" roughness={0.32} />
-            </mesh>
-          ))}
-        </group>
-      ))}
-      <mesh position={[0, 1.62, 2.13]} castShadow>
-        <boxGeometry args={[1.5, 0.82, 0.06]} />
-        <meshStandardMaterial color="#243b46" roughness={0.3} />
-      </mesh>
-      <mesh position={[0, 0.92, 2.18]} castShadow>
-        <boxGeometry args={[1.55, 0.24, 0.08]} />
-        <meshStandardMaterial color="#f0bf35" />
-      </mesh>
-      {[[-0.96, -1.35], [0.96, -1.35], [-0.96, 1.35], [0.96, 1.35]].map(([x, z], index) => (
-        <group
-          key={`${x}-${z}`}
-          ref={(wheel) => { wheelGroups.current[index] = wheel; }}
-          position={[x, 0.4, z]}
-        >
-          <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
-            <cylinderGeometry args={[0.39, 0.39, 0.24, 14]} />
-            <meshStandardMaterial color="#20272b" roughness={0.92} />
-          </mesh>
-          <mesh position={[x < 0 ? -0.13 : 0.13, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.16, 0.16, 0.03, 12]} />
-            <meshStandardMaterial color="#9da5a5" metalness={0.35} roughness={0.55} />
-          </mesh>
-        </group>
-      ))}
-      </group>
+      <CuboidCollider args={[1.37, 1.5, 4]} position={[0, 1.5, 0]} />
+      <PolyforkModel
+        id="campus-shuttle-bus-27dcaa"
+        recolorMap={BUS_LIVERIES[variant]}
+        onSceneReady={onSceneReady}
+      />
     </RigidBody>
   );
 }
@@ -203,28 +160,16 @@ export function CampusBusStop() {
     texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
   }, []);
-  const x = 0;
-  const z = 14.5;
+  const { x, z } = busStop;
 
   return (
-    <group position={[x, worldSurfaceY(x, z), z]} rotation={worldSurfaceTilt(x, z)}>
-      <mesh position={[0, 2.35, 0]} castShadow>
-        <boxGeometry args={[3.5, 0.22, 1.55]} />
-        <meshStandardMaterial color="#d73539" flatShading />
-      </mesh>
-      {[-1.48, 1.48].map((postX) => (
-        <mesh key={postX} position={[postX, 1.18, -0.5]} castShadow>
-          <boxGeometry args={[0.12, 2.35, 0.12]} />
-          <meshStandardMaterial color="#32464e" />
-        </mesh>
-      ))}
-      <mesh position={[0, 0.72, -0.28]} castShadow>
-        <boxGeometry args={[2.35, 0.18, 0.58]} />
-        <meshStandardMaterial color="#d5a245" roughness={0.85} />
-      </mesh>
-      <mesh position={[0, 1.7, -0.58]} castShadow>
-        <planeGeometry args={[2.45, 0.78]} />
-        <meshBasicMaterial map={signTexture} toneMapped={false} />
+    <group position={worldPoint(x,z)} rotation={worldSurfaceTilt(x, z)}>
+      <PolyforkModel id="bus-shelter-f786b4" />
+      <group position={[0.45, 0.02, 0.9]}><Resident role="pupil" pose="arms-folded" yaw={-0.4} /></group>
+      <group position={[-0.55, 0.02, 1.12]}><Resident role="visitor" pose="Idle" yaw={-0.6} /></group>
+      <mesh position={[0, 3.1, 0.2]} castShadow>
+        <planeGeometry args={[2.35, 0.72]} />
+        <meshBasicMaterial map={signTexture} toneMapped={false} side={THREE.DoubleSide} />
       </mesh>
     </group>
   );
@@ -250,152 +195,64 @@ function Cloud({ base, speed, scale = 1 }: { base: [number, number, number]; spe
 
 function GojekMotor() {
   const motor = useRef<THREE.Group>(null);
-  const surfaceRotation = useMemo(() => new THREE.Quaternion(), []);
+  const wheelGroups = useRef<THREE.Object3D[]>([]);
 
-  useFrame(({ clock }) => {
+  const onSceneReady = useCallback((scene: THREE.Object3D) => {
+    wheelGroups.current = ["wheel-front", "wheel-rear"]
+      .map((name) => scene.getObjectByName(name))
+      .filter((node): node is THREE.Object3D => Boolean(node));
+  }, []);
+
+  useFrame(({ clock }, delta) => {
     if (!motor.current) return;
-    const progress = (clock.elapsedTime * 0.055) % 1;
-    const x = -45 + progress * 90;
-    const z = 11.25;
-    motor.current.position.set(x, worldSurfaceY(x, z) + 0.145, z);
-    setVehicleSurfaceRotation(surfaceRotation, x, z, 1, 0);
-    motor.current.quaternion.copy(surfaceRotation);
+    const pose=drive(localRoute,clock.elapsedTime*6);
+    live.motor.copy(pose.position);
+    motor.current.position.copy(pose.position);
+    motor.current.quaternion.copy(pose.rotation);
+    wheelGroups.current.forEach((wheel) => {
+      wheel.rotation.x += delta * 12;
+    });
   });
 
   return (
-    <group ref={motor} scale={0.82}>
-      {[-0.72, 0.72].map((z) => (
-        <mesh key={z} position={[-0.22, 0.38, z]} rotation={[0, 0, Math.PI / 2]} castShadow>
-          <cylinderGeometry args={[0.31, 0.31, 0.17, 12]} />
-          <meshStandardMaterial color="#253137" roughness={0.9} />
+    <group ref={motor}>
+      <PolyforkModel
+        id="rental-scooter-031ee2"
+        tint="#d8f5e5"
+        onSceneReady={onSceneReady}
+      />
+      <group position={[0, 0.18, -0.05]} scale={0.78}>
+        <mesh position={[0, 1.1, 0]} castShadow>
+          <boxGeometry args={[0.48, 0.68, 0.36]} />
+          <meshStandardMaterial color="#159c66" flatShading />
         </mesh>
-      ))}
-      <mesh position={[-0.22, 0.65, 0]} castShadow>
-        <boxGeometry args={[0.22, 0.2, 1.25]} />
-        <meshStandardMaterial color="#26363b" />
-      </mesh>
-      <mesh position={[-0.22, 0.88, 0.32]} rotation={[0.18, 0, 0]} castShadow>
-        <boxGeometry args={[0.48, 0.55, 0.62]} />
-        <meshStandardMaterial color="#18a86b" flatShading />
-      </mesh>
-      <mesh position={[-0.22, 1.04, -0.22]} castShadow>
-        <boxGeometry args={[0.46, 0.13, 0.62]} />
-        <meshStandardMaterial color="#30383b" />
-      </mesh>
-
-      <mesh position={[-0.22, 1.48, -0.15]} castShadow>
-        <boxGeometry args={[0.5, 0.72, 0.38]} />
-        <meshStandardMaterial color="#159c66" flatShading />
-      </mesh>
-      <mesh position={[-0.22, 1.96, -0.12]} castShadow>
-        <sphereGeometry args={[0.27, 10, 7]} />
-        <meshStandardMaterial color="#c78d68" flatShading />
-      </mesh>
-      <mesh position={[-0.22, 2.09, -0.12]} scale={[1.12, 0.62, 1.05]} castShadow>
-        <sphereGeometry args={[0.3, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshStandardMaterial color="#17a66c" flatShading />
-      </mesh>
-
-      {[-0.48, 0.04].map((x) => (
-        <mesh key={`gojek-arm-${x}`} position={[x, 1.42, 0.35]} rotation={[0.7, 0, x < 0 ? -0.15 : 0.15]} castShadow>
-          <boxGeometry args={[0.14, 0.68, 0.14]} />
+        <mesh position={[0, 1.56, 0.03]} castShadow>
+          <sphereGeometry args={[0.25, 10, 7]} />
           <meshStandardMaterial color="#c78d68" flatShading />
         </mesh>
-      ))}
-      <mesh position={[-0.22, 1.18, 0.76]} castShadow>
-        <boxGeometry args={[0.78, 0.08, 0.08]} />
-        <meshStandardMaterial color="#34484d" />
-      </mesh>
-      <mesh position={[-0.22, 0.97, 0.78]} castShadow>
-        <sphereGeometry args={[0.13, 8, 6]} />
-        <meshStandardMaterial color="#f5d25b" emissive="#d79d28" emissiveIntensity={0.25} />
-      </mesh>
-
-      <mesh position={[0.55, 0.42, 0.12]} rotation={[0, 0, Math.PI / 2]} castShadow>
-        <cylinderGeometry args={[0.24, 0.24, 0.13, 12]} />
-        <meshStandardMaterial color="#253137" roughness={0.9} />
-      </mesh>
-      <mesh position={[0.52, 0.82, 0.02]} castShadow>
-        <boxGeometry args={[0.78, 0.72, 1.05]} />
-        <meshStandardMaterial color="#d4a73e" flatShading />
-      </mesh>
-      <mesh position={[0.52, 1.2, 0.02]} castShadow>
-        <boxGeometry args={[0.84, 0.1, 1.1]} />
-        <meshStandardMaterial color="#f0c453" flatShading />
-      </mesh>
-      <mesh position={[0.52, 0.98, 0.57]} castShadow>
-        <boxGeometry args={[0.5, 0.2, 0.04]} />
-        <meshStandardMaterial color="#138e5a" />
-      </mesh>
-    </group>
-  );
-}
-
-function WalkingNpc({ start, end, speed, phase, shirt }: { start: [number, number]; end: [number, number]; speed: number; phase: number; shirt: string }) {
-  const npc = useRef<THREE.Group>(null);
-  const leftArm = useRef<THREE.Group>(null);
-  const rightArm = useRef<THREE.Group>(null);
-  const leftLeg = useRef<THREE.Group>(null);
-  const rightLeg = useRef<THREE.Group>(null);
-
-  useFrame(({ clock }) => {
-    if (!npc.current) return;
-    const cycle = (clock.elapsedTime * speed + phase) % 2;
-    const forward = cycle <= 1;
-    const progress = forward ? cycle : 2 - cycle;
-    const x = THREE.MathUtils.lerp(start[0], end[0], progress);
-    const z = THREE.MathUtils.lerp(start[1], end[1], progress);
-    npc.current.position.set(x, worldSurfaceY(x, z), z);
-    const dx = (end[0] - start[0]) * (forward ? 1 : -1);
-    const dz = (end[1] - start[1]) * (forward ? 1 : -1);
-    const tilt = worldSurfaceTilt(x, z);
-    npc.current.rotation.set(tilt[0], Math.atan2(dx, dz), tilt[2]);
-    const swing = Math.sin(clock.elapsedTime * 8 + phase * 3) * 0.55;
-    if (leftArm.current) leftArm.current.rotation.x = swing;
-    if (rightArm.current) rightArm.current.rotation.x = -swing;
-    if (leftLeg.current) leftLeg.current.rotation.x = -swing;
-    if (rightLeg.current) rightLeg.current.rotation.x = swing;
-  });
-
-  const limbMaterial = <meshStandardMaterial color="#d9d4c8" flatShading />;
-  return (
-    <group ref={npc} scale={0.72}>
-      <mesh position={[0, 1.72, 0]} castShadow>
-        <sphereGeometry args={[0.28, 10, 7]} />
-        <meshStandardMaterial color="#bd835e" flatShading />
-      </mesh>
-      <mesh position={[0, 1.05, 0]} castShadow>
-        <boxGeometry args={[0.72, 0.92, 0.42]} />
-        <meshStandardMaterial color={shirt} flatShading />
-      </mesh>
-      <group ref={leftArm} position={[-0.48, 1.34, 0]}><mesh position={[0, -0.38, 0]} castShadow><boxGeometry args={[0.2, 0.76, 0.2]} />{limbMaterial}</mesh></group>
-      <group ref={rightArm} position={[0.48, 1.34, 0]}><mesh position={[0, -0.38, 0]} castShadow><boxGeometry args={[0.2, 0.76, 0.2]} />{limbMaterial}</mesh></group>
-      <group ref={leftLeg} position={[-0.2, 0.64, 0]}><mesh position={[0, -0.38, 0]} castShadow><boxGeometry args={[0.25, 0.76, 0.28]} /><meshStandardMaterial color="#344e68" /></mesh></group>
-      <group ref={rightLeg} position={[0.2, 0.64, 0]}><mesh position={[0, -0.38, 0]} castShadow><boxGeometry args={[0.25, 0.76, 0.28]} /><meshStandardMaterial color="#344e68" /></mesh></group>
-    </group>
-  );
-}
-
-function SimpleStudent({ shirt, seated = false }: { shirt: string; seated?: boolean }) {
-  return (
-    <group scale={0.68}>
-      <mesh position={[0, seated ? 1.35 : 1.72, 0]} castShadow><sphereGeometry args={[0.28, 10, 7]} /><meshStandardMaterial color="#bd835e" flatShading /></mesh>
-      <mesh position={[0, seated ? 0.78 : 1.05, 0]} castShadow><boxGeometry args={[0.7, 0.84, 0.4]} /><meshStandardMaterial color={shirt} flatShading /></mesh>
-      {[-0.42, 0.42].map((x) => <mesh key={`arm-${x}`} position={[x, seated ? 0.72 : 1.02, 0.15]} rotation={[seated ? -0.75 : 0, 0, x < 0 ? -0.12 : 0.12]} castShadow><boxGeometry args={[0.18, 0.7, 0.18]} /><meshStandardMaterial color="#d9d4c8" flatShading /></mesh>)}
-      {[-0.2, 0.2].map((x) => <mesh key={`leg-${x}`} position={[x, seated ? 0.34 : 0.3, seated ? 0.34 : 0]} rotation={[seated ? -Math.PI / 2 : 0, 0, 0]} castShadow><boxGeometry args={[0.23, 0.72, 0.25]} /><meshStandardMaterial color="#344e68" flatShading /></mesh>)}
+        <mesh position={[0, 1.68, 0.03]} scale={[1.12, 0.62, 1.05]} castShadow>
+          <sphereGeometry args={[0.28, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial color="#17a66c" flatShading />
+        </mesh>
+        {[-0.24, 0.24].map((x) => (
+          <mesh key={`gojek-arm-${x}`} position={[x, 1.04, 0.34]} rotation={[0.75, 0, x < 0 ? -0.12 : 0.12]} castShadow>
+            <boxGeometry args={[0.13, 0.62, 0.13]} />
+            <meshStandardMaterial color="#159c66" flatShading />
+          </mesh>
+        ))}
+      </group>
     </group>
   );
 }
 
 function GardenStudents() {
-  const x = -8;
-  const z = 23;
+  const x = 10;
+  const z = -42;
   return (
-    <group position={[x, worldSurfaceY(x, z), z]} rotation={worldSurfaceTilt(x, z)}>
-      <mesh position={[0, 0.36, 0]} castShadow><boxGeometry args={[3.2, 0.24, 0.62]} /><meshStandardMaterial color="#9a6847" roughness={0.9} /></mesh>
-      {[-1.35, 1.35].map((postX) => <mesh key={postX} position={[postX, 0.18, 0]} castShadow><boxGeometry args={[0.16, 0.36, 0.52]} /><meshStandardMaterial color="#72503b" /></mesh>)}
-      <group position={[-0.7, 0.5, -0.05]} rotation={[0, 0.2, 0]}><SimpleStudent seated shirt="#397eb6" /></group>
-      <group position={[0.7, 0.5, -0.05]} rotation={[0, -0.2, 0]}><SimpleStudent seated shirt="#d45f59" /></group>
+    <group position={worldPoint(x,z)} rotation={worldSurfaceTilt(x, z)}>
+      <PolyforkModel id="campus-bench-0d6036" />
+      <group position={[-0.65, 0.42, -0.02]} rotation={[0, 0.2, 0]}><Resident role="hoodie" pose="sitting-talking" /></group>
+      <group position={[0.65, 0.42, -0.02]} rotation={[0, -0.2, 0]}><Resident role="scarf" /></group>
     </group>
   );
 }
@@ -406,17 +263,16 @@ function StudentBoat() {
   useFrame(({ clock }) => {
     if (!boat.current) return;
     const cycle = (Math.sin(clock.elapsedTime * 0.22) + 1) / 2;
-    const x = THREE.MathUtils.lerp(-13, 13, cycle);
-    const z = 33 + Math.sin(x * 0.085) * 1.55;
-    boat.current.position.set(x, worldSurfaceY(x, z) + 0.24 + Math.sin(clock.elapsedTime * 1.7) * 0.035, z);
-    boat.current.rotation.y = Math.cos(clock.elapsedTime * 0.22) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+    const x = THREE.MathUtils.lerp(8, 24, cycle);
+    const z=riverZ(x);
+    boat.current.position.copy(worldPoint(x,z,waterLevel+.01+Math.sin(clock.elapsedTime*1.7)*.035));
+    boat.current.rotation.set(...worldSurfaceTilt(x,z)); boat.current.rotateY(Math.cos(clock.elapsedTime*.22)>=0?Math.PI/2:-Math.PI/2);
     if (paddles.current) paddles.current.rotation.z = Math.sin(clock.elapsedTime * 2.3) * 0.48;
   });
   return (
-    <group ref={boat} scale={0.72}>
-      <mesh castShadow scale={[1, 0.55, 1]}><cylinderGeometry args={[0.78, 0.46, 3.7, 4]} /><meshStandardMaterial color="#c8733d" flatShading /></mesh>
-      <mesh position={[0, 0.33, 0]} castShadow><boxGeometry args={[1.08, 0.18, 2.35]} /><meshStandardMaterial color="#704535" /></mesh>
-      <group position={[0, 0.34, -0.35]}><SimpleStudent seated shirt="#2d8b74" /></group>
+    <group ref={boat}>
+      <PolyforkModel id="wooden-rowboat-916981" />
+      <group position={[0, 0.34, -0.25]}><Resident role="visitor" /></group>
       <group ref={paddles} position={[0, 0.85, 0.05]}>
         <mesh rotation={[0, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[0.035, 0.035, 3.2, 7]} /><meshStandardMaterial color="#dfc38a" /></mesh>
         {[-1.62, 1.62].map((x) => <mesh key={x} position={[x, 0, 0]} castShadow><boxGeometry args={[0.5, 0.12, 0.28]} /><meshStandardMaterial color="#d7a24c" /></mesh>)}
@@ -427,47 +283,71 @@ function StudentBoat() {
 
 function SoccerPlayers() {
   const sportsActive = useSports(s => s.session.kind === 'soccer' && s.session.phase !== 'idle');
-  const ball = useRef<THREE.Mesh>(null);
+  const ball = useRef<THREE.Group>(null);
   const runnerA = useRef<THREE.Group>(null);
   const runnerB = useRef<THREE.Group>(null);
-  const x = 3.8;
-  const z = -12;
   useFrame(({ clock }) => {
     const sway = Math.sin(clock.elapsedTime * 1.35);
-    if (ball.current) ball.current.position.set(sway * 1.7, 0.3 + Math.abs(Math.sin(clock.elapsedTime * 2.7)) * 0.16, 0.8);
+    if (ball.current) {
+      ball.current.position.set(sway * 1.7, 0.3 + Math.abs(Math.sin(clock.elapsedTime * 2.7)) * 0.16, 0.8);
+      ball.current.rotation.z = -sway * 2.4;
+    }
     if (runnerA.current) runnerA.current.position.x = sway * 0.8 - 1.25;
     if (runnerB.current) runnerB.current.position.x = sway * 0.8 + 1.25;
   });
   if (sportsActive) return null;
   return (
-    <group position={[x, worldSurfaceY(x, z) + 0.13, z]} rotation={worldSurfaceTilt(x, z)}>
-      <group ref={runnerA} position={[-1.25, 0, 0]} rotation={[0, 0.3, 0]}><SimpleStudent shirt="#f0c63e" /></group>
-      <group ref={runnerB} position={[1.25, 0, 1.45]} rotation={[0, -2.7, 0]}><SimpleStudent shirt="#316fba" /></group>
-      <mesh ref={ball} position={[0, 0.3, 0.8]} castShadow><sphereGeometry args={[0.22, 10, 7]} /><meshStandardMaterial color="#f7f4e7" flatShading /></mesh>
+    <group position={courtOrigin("soccer")} quaternion={courtRotation("soccer")}>
+      <group ref={runnerA} position={[-1.25, 0, 0.8]} rotation={[0, 1.57, 0]}><Resident role="runner" pose="Idle" /></group>
+      <group ref={runnerB} position={[1.25, 0, 0.8]} rotation={[0, -1.57, 0]}><Resident role="student" pose="Idle" /></group>
+      <group ref={ball} position={[0, 0.3, 0.8]}>
+        <PolyforkModel id="match-ball-0e675d" position={[0, -0.11, 0]} />
+      </group>
     </group>
   );
 }
 
 function CampusCar() {
   const car = useRef<RapierRigidBody>(null);
-  const surfaceRotation = useMemo(() => new THREE.Quaternion(), []);
-  useFrame(({ clock }) => {
+  const wheelGroups = useRef<THREE.Object3D[]>([]);
+
+  const onSceneReady = useCallback((scene: THREE.Object3D) => {
+    wheelGroups.current = ["wheel-fl", "wheel-fr", "wheel-rl", "wheel-rr"]
+      .map((name) => scene.getObjectByName(name))
+      .filter((node): node is THREE.Object3D => Boolean(node));
+  }, []);
+
+  useFrame(({ clock }, delta) => {
     if (!car.current) return;
-    const progress = (clock.elapsedTime * 0.035 + 0.38) % 1;
-    const x = 43 - progress * 86;
-    const z = 8.4;
-    car.current.setNextKinematicTranslation({ x, y: worldSurfaceY(x, z) + 0.145, z });
-    setVehicleSurfaceRotation(surfaceRotation, x, z, -1, 0);
-    car.current.setNextKinematicRotation(surfaceRotation);
+    const pose=drive(soloRoute,clock.elapsedTime*9+15);
+    live.car.copy(pose.position);
+    car.current.setNextKinematicTranslation(pose.position);
+    car.current.setNextKinematicRotation(pose.rotation);
+    wheelGroups.current.forEach((wheel) => {
+      wheel.rotation.x += delta * (9 / .264);
+    });
   });
   return (
     <RigidBody ref={car} type="kinematicPosition" colliders={false} position={[0, 0, 8.4]}>
-      <CuboidCollider args={[0.68, 0.58, 1.2]} position={[0, 0.78, 0]} />
-      <group scale={0.72}>
-      <mesh position={[0, 0.72, 0]} castShadow><boxGeometry args={[1.75, 0.65, 3.25]} /><meshStandardMaterial color="#efefe8" flatShading /></mesh>
-      <mesh position={[0, 1.2, -0.22]} castShadow><boxGeometry args={[1.5, 0.72, 1.65]} /><meshStandardMaterial color="#4c82a2" flatShading /></mesh>
-      {[[-0.92, -1.05], [0.92, -1.05], [-0.92, 1.05], [0.92, 1.05]].map(([wheelX, wheelZ]) => <mesh key={`${wheelX}-${wheelZ}`} position={[wheelX, 0.42, wheelZ]} rotation={[0, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[0.34, 0.34, 0.2, 12]} /><meshStandardMaterial color="#222a2e" /></mesh>)}
-      </group>
+      <CuboidCollider args={[0.87, 0.66, 2.2]} position={[0, 0.66, 0]} />
+      <Detailed distances={[0, 28]} hysteresis={.12}>
+        <group>
+          <PolyforkModel id="town-car-56eeb6" onSceneReady={onSceneReady} />
+          {[-1,1].map(s => <group key={s}>
+            <mesh position={[s*.56,.48,2.185]}>
+              <boxGeometry args={[.29,.081,.042]}/>
+              <meshStandardMaterial color="#fff4d2" emissive="#efd099" emissiveIntensity={.65}/>
+            </mesh>
+            <mesh position={[s*.56,.53,-2.185]}>
+              <boxGeometry args={[.29,.092,.042]}/><meshStandardMaterial color="#ae2926"/>
+            </mesh>
+          </group>)}
+        </group>
+        <group>
+          <mesh position-y={.47}><boxGeometry args={[1.7,.69,4.4]}/><meshLambertMaterial color="#8d9ba5"/></mesh>
+          <mesh position-y={1.02}><boxGeometry args={[1.53,.53,2.45]}/><meshLambertMaterial color="#32495a"/></mesh>
+        </group>
+      </Detailed>
     </RigidBody>
   );
 }
@@ -489,15 +369,12 @@ function BecakWheel({ position, radius = 0.72 }: { position: [number, number, nu
 
 function Becak() {
   const becak = useRef<RapierRigidBody>(null);
-  const surfaceRotation = useMemo(() => new THREE.Quaternion(), []);
   useFrame(({ clock }) => {
     if (!becak.current) return;
-    const progress = (clock.elapsedTime * 0.027 + 0.7) % 1;
-    const x = -42 + progress * 84;
-    const z = 11.7;
-    becak.current.setNextKinematicTranslation({ x, y: worldSurfaceY(x, z) + 0.09, z });
-    setVehicleSurfaceRotation(surfaceRotation, x, z, 1, 0);
-    becak.current.setNextKinematicRotation(surfaceRotation);
+    const pose=drive(localRoute,clock.elapsedTime*3+82);
+    live.becak.copy(pose.position);
+    becak.current.setNextKinematicTranslation(pose.position);
+    becak.current.setNextKinematicRotation(pose.rotation);
   });
   return (
     <RigidBody ref={becak} type="kinematicPosition" colliders={false} position={[0, 0, 11.7]}>
@@ -524,7 +401,7 @@ function Becak() {
       <mesh position={[0, 1.18, -1.17]} rotation={[0.25, 0, 0]} castShadow><boxGeometry args={[0.54, 0.12, 0.3]} /><meshStandardMaterial color="#4a352d" /></mesh>
       <mesh position={[0, 0.62, -0.92]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.18, 0.035, 7, 16]} /><meshStandardMaterial color="#d5b148" /></mesh>
       {[-0.32, 0.32].map((pedalX) => <mesh key={pedalX} position={[pedalX, 0.62, -0.92]} castShadow><boxGeometry args={[0.36, 0.06, 0.12]} /><meshStandardMaterial color="#5a6264" /></mesh>)}
-      <group position={[0, 0.54, -0.96]} rotation={[0, 0, 0]}><SimpleStudent seated shirt="#236b98" /></group>
+      <group position={[0, 0.54, -0.96]} rotation={[0, 0, 0]}><Resident role="vendor" /></group>
       </group>
     </RigidBody>
   );
@@ -542,18 +419,17 @@ export function CampusLife() {
       <Cloud base={[4, 10.5, -38]} speed={0.28} scale={0.9} />
       <Cloud base={[34, 13, -18]} speed={0.34} scale={1.1} />
       <Cloud base={[-18, 11.5, 22]} speed={0.24} scale={0.78} />
-      <CampusBus />
-      <CampusBus color="#2e70bd" phase={0.5} />
+      <CampusBus variant="red" />
+      <CampusBus variant="blue" phase={0.5} />
       <GojekMotor />
       <CampusCar />
       <Becak />
       <GardenStudents />
       <StudentBoat />
       <SoccerPlayers />
-      <WalkingNpc start={[-39, 6]} end={[-25, 6]} speed={0.055} phase={0.2} shirt="#d66559" />
-      <WalkingNpc start={[-14, 14.5]} end={[3, 14.5]} speed={0.045} phase={0.9} shirt="#695fa9" />
-      <WalkingNpc start={[23, -16]} end={[23, 2]} speed={0.05} phase={1.4} shirt="#e1aa3d" />
-      <WalkingNpc start={[31, 14.5]} end={[42, 14.5]} speed={0.06} phase={0.55} shirt="#367fb8" />
+      <group position={worldPoint(5.7,29.25)} rotation={worldSurfaceTilt(5.7,29.25)}>
+        <Resident role="guard" pose="arms-folded" yaw={-1} />
+      </group>
     </group>
   );
 }

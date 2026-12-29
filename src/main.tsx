@@ -1,10 +1,19 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App";
 import "./styles.css";
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+async function start() {
+  const Page = ["1", "2", "3", "4"].includes(
+    new URLSearchParams(location.search).get("batch") ?? "",
+  )
+    ? (await import("./components/BatchPreview")).BatchPreview
+    : new URLSearchParams(location.search).get("map") === "ums"
+      ? (await import("./components/UmsMap")).UmsMapPage
+      : (await import("./App")).default;
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <Page />
+    </StrictMode>,
+  );
+}
+void start();

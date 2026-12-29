@@ -46,9 +46,13 @@ it("blocks starting during Suspense and until a world frame has rendered, then r
 
     act(() => { frames.forEach((frame) => frame()); });
     expect(useExperience.getState().assetsLoaded).toBe(true);
+    useExperience.getState().launch();
+    expect(useExperience.getState().flying).toBe(true);
+    expect(useExperience.getState().started).toBe(false);
     useExperience.getState().start();
     expect(useExperience.getState().started).toBe(true);
-    expect(useExperience.getState().helpOpen).toBe(true);
+    expect(useExperience.getState().flying).toBe(false);
+    expect(useExperience.getState().helpOpen).toBe(false);
   } finally {
     await act(async () => root.unmount());
   }

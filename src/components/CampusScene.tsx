@@ -1,69 +1,126 @@
+import {Crowd} from "../crowd/Crowd";
+import { lakeFence } from "../lake";
+import { BuildingMaterials, SurfaceMaterial } from "./SurfaceMaterial";
+import { MorningLight } from "./MorningLight";
+import { ContactShadows } from "./ContactShadows";
+import { benchmark, legacySurfaces } from "../data/visualMode";
+import { VisualRoute } from "./VisualRoute";
+import { BataraKresna } from "./BataraKresna";
+
+import { locationModels } from "./landmarkGeometry";
+import { Landmark } from "./Landmark";
 import { useFishing } from "../fishing/useFishing";
 import { FishingSpot } from "../fishing/FishingSpot";
 import { SportsScene } from "../sports/SportsScene";
 import { useSports } from "../sports/useSports";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { CuboidCollider, CylinderCollider, Physics, RigidBody } from "@react-three/rapier";
-import { Suspense, useMemo, useRef } from "react";
+import {
+  CuboidCollider,
+  TrimeshCollider,
+  Physics,
+  RigidBody,
+} from "@react-three/rapier";
+import { Suspense, useMemo, useRef, useEffect, useState } from "react";
 import * as THREE from "three";
 import { locations } from "../data/locations";
 import { useExperience } from "../store/useExperience";
-import { WORLD_CENTER_Y, WORLD_RADIUS, WORLD_VERTICAL_RADIUS, worldSurfaceTilt, worldSurfaceY } from "../worldGeometry";
-import { CAMPUS_ROADS, createCurvedRoadGeometry, createCurvedRoadMarkings } from "./curvedRoad";
-import { CampusBuilding, CampusOneGate, CampusSportsCourts, CampusStreetStalls, CampusTrees, STREET_STALLS } from "./CampusBuildings";
+import {
+  worldSurfaceTilt,
+  worldPoint,
+  CENTER,
+  surface,
+  WORLD_RADIUS,
+} from "../worldGeometry";
+import { roadGeometry } from "./curvedRoad";
+import { Terrain } from "./Terrain";
+import { GlobeDistrict } from "./GlobeDistrict";
+import {
+  busStop,
+  canteen,
+  gateZ,
+  footprints,
+  entrances,
+  riverZ,
+} from "../data/roadNetwork";
+import {
+  CampusBuilding,
+  CampusOneGate,
+  CampusSportsCourts,
+  CampusStreetStalls,
+  CampusTrees,
+  STREET_STALLS,
+} from "./CampusBuildings";
 import { CampusBusStop, CampusLife } from "./CampusLife";
 import { CampusRiver } from "./CampusRiver";
 import { Player } from "./Player";
 import { SceneReady } from "./SceneReady";
 
 function CampusRoads() {
-  const roadData = useMemo(() => {
-    return CAMPUS_ROADS.map((road) => ({
-      roadGeometry: createCurvedRoadGeometry(road.startX, road.startZ, road.endX, road.endZ, road.width),
-      markingGeometry: createCurvedRoadMarkings(road.startX, road.startZ, road.endX, road.endZ),
-    }));
-  }, []);
-
+  const roads = useMemo(roadGeometry, []);
   return (
-    <group>
-      {roadData.map(({ roadGeometry, markingGeometry }, index) => (
-        <group key={`campus-road-${index}`}>
-          <mesh geometry={roadGeometry} receiveShadow castShadow>
-            <meshStandardMaterial color="#657079" roughness={0.92} flatShading side={THREE.DoubleSide} />
-          </mesh>
-          <mesh geometry={markingGeometry}>
-            <meshBasicMaterial color="#f3d263" side={THREE.DoubleSide} />
-          </mesh>
-        </group>
-      ))}
-    </group>
+    <>
+      <mesh geometry={roads.pavement} renderOrder={-1} receiveShadow>
+        {legacySurfaces ? (
+          <meshStandardMaterial color="#dfcfad" side={THREE.DoubleSide} />
+        ) : (
+          <SurfaceMaterial kind="paving" color="#e4daca" />
+        )}
+      </mesh>
+      <mesh geometry={roads.asphalt} renderOrder={-2} receiveShadow>
+        {legacySurfaces ? (
+          <meshStandardMaterial color="#626b78" side={THREE.DoubleSide} />
+        ) : (
+          <SurfaceMaterial kind="asphalt" color="#747982" />
+        )}
+      </mesh>
+      <mesh geometry={roads.paint}>
+        <meshBasicMaterial color="#fff2bc" side={THREE.DoubleSide} />
+      </mesh>
+    </>
   );
 }
 
+const originalLighting =
+  benchmark &&
+  new URLSearchParams(location.search).get("lighting") === "original";
 function GradientSky() {
-  const uniforms = useMemo(() => ({
-    horizonColor: { value: new THREE.Color("#c7ebf4") },
-    middleColor: { value: new THREE.Color("#86cbed") },
-    zenithColor: { value: new THREE.Color("#3b9dde") },
-  }), []);
+  const uniforms = useMemo(
+    () => ({
+      intro: {value: useExperience.getState().started ? 0 : 1},
+      horizonColor: {
+        value: new THREE.Color(originalLighting ? "#c7ebf4" : "#e6efeb"),
+      },
+      middleColor: {
+        value: new THREE.Color(originalLighting ? "#86cbed" : "#b1d6eb"),
+      },
+      zenithColor: {
+        value: new THREE.Color(originalLighting ? "#3b9dde" : "#699fd0"),
+      },
+    }),
+    [],
+  );
 
+  useFrame((_,dt)=>{
+    const s=useExperience.getState();
+    uniforms.intro.value=Math.max(0,uniforms.intro.value-(s.started||s.flying?dt:0));
+  });
   return (
-    <mesh scale={175} renderOrder={-1000}>
-      <sphereGeometry args={[1, 48, 24]} />
+    <mesh frustumCulled={false} renderOrder={1000}>
+      <planeGeometry args={[2, 2]} />
       <shaderMaterial
-        side={THREE.BackSide}
         depthWrite={false}
         fog={false}
         uniforms={uniforms}
         vertexShader={`
           varying vec3 vDirection;
           void main() {
-            vDirection = normalize(position);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            vDirection = position;
+            gl_Position = vec4(position.xy, 1.0, 1.0);
           }
         `}
         fragmentShader={`
+          uniform float intro;
           uniform vec3 horizonColor;
           uniform vec3 middleColor;
           uniform vec3 zenithColor;
@@ -72,7 +129,9 @@ function GradientSky() {
             float height = clamp(vDirection.y * 0.5 + 0.5, 0.0, 1.0);
             vec3 lowerSky = mix(horizonColor, middleColor, smoothstep(0.38, 0.68, height));
             vec3 sky = mix(lowerSky, zenithColor, smoothstep(0.62, 1.0, height));
-            gl_FragColor = vec4(sky, 1.0);
+            vec3 morning = mix(vec3(.88,.975,1.),vec3(.12,.52,.96),smoothstep(.02,1.1,height));
+            gl_FragColor = vec4(mix(sky,morning,intro), 1.0);
+            ${originalLighting ? "" : "#include <colorspace_fragment>"}
           }
         `}
       />
@@ -80,42 +139,22 @@ function GradientSky() {
   );
 }
 
-const riverCenterZ = (x: number) => 33 + Math.sin(x * 0.085) * 1.55;
-
 function RiverBankColliders() {
-  const segments = useMemo(() => {
-    const ranges: Array<[number, number]> = [[-40, -22.5], [-15.5, 15.5], [22.5, 40]];
-    return ranges.flatMap(([start, end]) => {
-      const length = end - start;
-      const count = Math.ceil(length / 4);
-      return Array.from({ length: count }, (_, index) => {
-        const x0 = start + (length * index) / count;
-        const x1 = start + (length * (index + 1)) / count;
-        const x = (x0 + x1) / 2;
-        return { x, halfLength: (x1 - x0) / 2 + 0.08, z: riverCenterZ(x) };
-      });
-    });
-  }, []);
-
   return (
     <>
-      {segments.flatMap(({ x, halfLength, z }, index) => [-1, 1].map((side) => {
-        const bankZ = z + side * 1.88;
-        return (
-          <CuboidCollider
-            key={`river-bank-${index}-${side}`}
-            args={[halfLength, 0.82, 0.16]}
-            position={[x, worldSurfaceY(x, bankZ) + 0.82, bankZ]}
-          />
-        );
-      }))}
-      {[-40, 40].map((x) => (
-        <CuboidCollider
-          key={`river-end-${x}`}
-          args={[0.16, 0.82, 1.9]}
-          position={[x, worldSurfaceY(x, riverCenterZ(x)) + 0.82, riverCenterZ(x)]}
-        />
-      ))}
+      {[-1, 1].flatMap((side) =>
+        Array.from({ length: 10 }, (_, i) => {
+          const x = side * (6.25 + i * 2.5);
+          return (
+            <CuboidCollider
+              key={x}
+              args={[1.3, 0.8, 1.55 * Math.cos(x / WORLD_RADIUS)]}
+              position={worldPoint(x, riverZ(x), 0.7)}
+              rotation={worldSurfaceTilt(x, riverZ(x))}
+            />
+          );
+        }),
+      )}
     </>
   );
 }
@@ -125,148 +164,248 @@ function LocationMarker({
   position,
   accent,
   label,
-  offsetZ = 4.2,
 }: {
   id: string;
   position: [number, number, number];
   accent: string;
   label: string;
-  offsetZ?: number;
 }) {
-  const fishingActive = useFishing(s => s.session.phase !== "idle");
-  const sportsActive = useSports(s => s.session.phase !== "idle");
+  const fishingActive = useFishing((s) => s.session.phase !== "idle");
+  const sportsActive = useSports((s) => s.session.phase !== "idle");
+  const active = useExperience((s) => s.nearbyLocationId === id);
   const marker = useRef<THREE.Group>(null);
-  const visited = useExperience((state) => state.visitedLocationIds.includes(id));
-  const markerZ = position[2] + offsetZ;
-  const markerBase: [number, number, number] = [position[0], worldSurfaceY(position[0], markerZ), markerZ];
-
-  useFrame(({ clock }) => {
-    if (marker.current) marker.current.position.y = 1.9 + Math.sin(clock.elapsedTime * 2 + position[0]) * 0.18;
+  const visited = useExperience((state) =>
+    state.visitedLocationIds.includes(id),
+  );
+  const markerZ = position[2];
+  const markerBase = worldPoint(position[0], markerZ);
+  const labelRef = useRef<HTMLDivElement>(null);
+  useFrame(({ clock, camera }) => {
+    const facing =
+      camera.position.clone().sub(CENTER).dot(surface(position[0], markerZ)) >
+      WORLD_RADIUS;
+    if (labelRef.current)
+      labelRef.current.style.display =
+        facing && camera.position.distanceTo(markerBase) < 36 ? "" : "none";
+    if (marker.current)
+      marker.current.position.y =
+        1.9 + Math.sin(clock.elapsedTime * 2 + position[0]) * 0.18;
   });
 
+  if (active) return null;
   return (
-    <group position={markerBase} visible={!fishingActive && !sportsActive}>
+    <group
+      position={markerBase}
+      rotation={worldSurfaceTilt(position[0], markerZ)}
+      visible={!fishingActive && !sportsActive}
+    >
       <group ref={marker} position={[0, 1.9, 0]}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.58, 0.13, 8, 20]} />
-          <meshStandardMaterial color={visited ? "#4e9b72" : accent} emissive={visited ? "#214b36" : accent} emissiveIntensity={0.18} />
+          <meshStandardMaterial
+            color={visited ? "#4e9b72" : accent}
+            emissive={visited ? "#214b36" : accent}
+            emissiveIntensity={0.18}
+          />
         </mesh>
         <mesh position={[0, -0.72, 0]} rotation={[0, 0, Math.PI]}>
           <coneGeometry args={[0.23, 0.52, 8]} />
           <meshStandardMaterial color={visited ? "#4e9b72" : accent} />
         </mesh>
-        {!fishingActive && !sportsActive && <Html center distanceFactor={13} position={[0, 0.85, 0]} style={{ pointerEvents: "none" }}>
-          <div className={`world-label ${visited ? "is-visited" : ""}`}>
-            <span>{visited ? "✓" : id.replace("L", "")}</span>
-            {label}
-          </div>
-        </Html>}
+        {!fishingActive && !sportsActive && (
+          <Html
+            center
+            distanceFactor={13}
+            position={[0, 0.85, 0]}
+            style={{ pointerEvents: "none" }}
+          >
+            <div
+              ref={labelRef}
+              className={`world-label ${visited ? "is-visited" : ""}`}
+            >
+              <span>{visited ? "✓" : id.replace("L", "")}</span>
+              {label}
+            </div>
+          </Html>
+        )}
       </group>
     </group>
   );
 }
 
-function CampusAreaLabel({ position, title }: { position: [number, number, number]; title: string }) {
-  const curvedPosition: [number, number, number] = [position[0], worldSurfaceY(position[0], position[2]) + position[1], position[2]];
+function BuildingLOD({ location }: { location: (typeof locations)[number] }) {
+  const detail = useRef<THREE.Group>(null);
+  const distant = useRef<THREE.Group>(null);
+  const [x, , z] = location.position;
+  const model = locationModels[location.kind];
+  const half = footprints.find((f) => f.id === location.id)?.half;
+  const center = useMemo(() => worldPoint(x, z), [x, z]);
+  useFrame(({ camera }) => {
+    if (!detail.current || !distant.current) return;
+    const { started, cameraMode, quality } = useExperience.getState();
+    const distance = camera.position.distanceToSquared(center);
+    const simplified = !started && quality === "light" && !!model && distance > 55 ** 2;
+    const near = (!started && !simplified) || cameraMode === "overview" ||
+      distance < (detail.current.visible ? 33**2 : 30**2);
+    detail.current.visible = near;
+    distant.current.visible = !near && (simplified || distance < 62**2);
+  });
+  if (!half) return <CampusBuilding location={location} />;
   return (
-    <Html center position={curvedPosition} distanceFactor={18} style={{ pointerEvents: "none" }}>
-      <div className="campus-area-label">{title}</div>
-    </Html>
+    <>
+      <group ref={detail}>
+        <CampusBuilding location={location} />
+      </group>
+      <group ref={distant} position={center} rotation={worldSurfaceTilt(x, z)}>
+        <group rotation={[0, location.rotation ?? 0, 0]}>
+          {model ? (
+            <Landmark id={model} far />
+          ) : (
+            <>
+              {" "}
+              <mesh
+                position={[0, half[1] - 0.12, 0]}
+                scale={[2 * half[0], 2 * half[1] + 0.24, 2 * half[2]]}
+              >
+                <boxGeometry />
+                <meshStandardMaterial color="#f7e9cb" />
+              </mesh>
+              <mesh
+                position={[0, 2 * half[1], 0]}
+                scale={[2 * half[0] + 0.3, 0.55, 2 * half[2] + 0.3]}
+              >
+                <boxGeometry />
+                <meshStandardMaterial color={location.accent} />
+              </mesh>
+            </>
+          )}
+        </group>
+      </group>
+    </>
   );
 }
 
 function World() {
+  const overview = useExperience((s) => s.cameraMode === "overview");
+  const labels = useExperience(s=>s.started) && !overview;
+  const light = useExperience((s) => s.quality === "light");
   return (
     <>
       <color attach="background" args={["#b9def0"]} />
       <GradientSky />
-      <fog attach="fog" args={["#b9def0", 94, 170]} />
-      <ambientLight intensity={1.65} />
-      <directionalLight
-        position={[-18, 28, 16]}
-        intensity={2.5}
-        color="#fff1c7"
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-56}
-        shadow-camera-right={56}
-        shadow-camera-top={56}
-        shadow-camera-bottom={-56}
-      />
-      <hemisphereLight args={["#cfeeff", "#6c8e62", 1.1]} />
-
+      {labels && (
+        <fog
+          attach="fog"
+          args={originalLighting ? ["#b9def0", 35, 62] : ["#d6e7ec", 22, 58]}
+        />
+      )}
+      {originalLighting ? (
+        <>
+          <ambientLight intensity={1.65} />
+          <directionalLight
+            position={[-18, 28, 16]}
+            intensity={2.5}
+            color="#fff1c7"
+            castShadow={!overview}
+            shadow-mapSize={[1024, 1024]}
+            shadow-camera-left={-56}
+            shadow-camera-right={56}
+            shadow-camera-top={56}
+            shadow-camera-bottom={-56}
+          />
+          <hemisphereLight args={["#cfeeff", "#6c8e62", 1.1]} />
+        </>
+      ) : (
+        light && <ContactShadows />
+      )}
       <RigidBody type="fixed" colliders={false}>
-        <mesh position={[0, WORLD_CENTER_Y, 0]} scale={[1, WORLD_VERTICAL_RADIUS / WORLD_RADIUS, 1]} receiveShadow castShadow>
-          <sphereGeometry args={[WORLD_RADIUS, 64, 32]} />
-          <meshStandardMaterial color="#aac982" roughness={1} flatShading />
-        </mesh>
-
+        <Terrain />
         <CampusRoads />
+        <GlobeDistrict />
         <CampusRiver />
         <RiverBankColliders />
 
-        <CuboidCollider args={[1.18, 1.55, 1.3]} position={[-23.45, worldSurfaceY(-23.45, 26.85) + 1.55, 26.85]} />
-        <CuboidCollider args={[1.18, 1.55, 1.3]} position={[-14.55, worldSurfaceY(-14.55, 26.85) + 1.55, 26.85]} />
-        <CuboidCollider args={[1.75, 1.2, 0.78]} position={[0, worldSurfaceY(0, 14.5) + 1.2, 14.5]} rotation={worldSurfaceTilt(0, 14.5)} />
-
+        <group
+          position={worldPoint(0, gateZ)}
+          rotation={worldSurfaceTilt(0, gateZ)}
+        >
+          {[-4.45, 4.45].map((x) => (
+            <CuboidCollider
+              key={x}
+              args={[1.18, 1.55, 1.3]}
+              position={[x, 1.55, 0]}
+            />
+          ))}
+        </group>
         <CuboidCollider
-          args={[3.8, 0.9, 0.35]}
-          position={[-10.28, worldSurfaceY(-10.28, -14.51) + 0.9, -14.51]}
-          rotation={[0, -0.08, 0]}
+          args={[1.75, 1.2, 0.78]}
+          position={worldPoint(busStop.x, busStop.z, 1.2)}
+          rotation={worldSurfaceTilt(busStop.x, busStop.z)}
         />
-
-        {[-5.8, -1.8].map((x) => (
+        <group
+          position={worldPoint(canteen.x, canteen.z)}
+          rotation={worldSurfaceTilt(canteen.x, canteen.z)}
+        >
           <CuboidCollider
-            key={`coworking-table-${x}`}
-            args={[1.35, 0.5, 0.52]}
-            position={[x, worldSurfaceY(x, -10.25) + 0.5, -10.25]}
-            rotation={[0, -0.08, 0]}
+            args={[3.6, 1.4, 2.6]}
+            position={[0, 1.4, 0]}
+            rotation={[0, canteen.yaw, 0]}
           />
-        ))}
-
-        <CylinderCollider
-          args={[0.9, 6.85]}
-          position={[28, worldSurfaceY(28, 20) + 0.72, 20]}
-          rotation={worldSurfaceTilt(28, 20)}
+        </group>
+        <CuboidCollider
+          args={[3.4, 0.6, 1.4]}
+          position={worldPoint(24, -48, 0.6)}
+          rotation={worldSurfaceTilt(24, -48)}
         />
-
+        <TrimeshCollider
+          args={lakeFence}
+          position={worldPoint(26, 10)}
+          rotation={worldSurfaceTilt(26, 10)}
+        />
         {STREET_STALLS.map((stall) => {
           const [x, , z] = stall.position;
           return (
-            <CuboidCollider
-              key={`stall-collider-${stall.kind}`}
-              args={[1.08, 1.3, 0.69]}
-              position={[x, worldSurfaceY(x, z) + 1.3, z]}
-              rotation={[0, stall.rotation, 0]}
-            />
+            <group
+              key={stall.kind}
+              position={worldPoint(x, z)}
+              rotation={worldSurfaceTilt(x, z)}
+            >
+              <CuboidCollider
+                args={[1.08, 1.3, 0.69]}
+                position={[0, 1.3, 0]}
+                rotation={[0, stall.rotation, 0]}
+              />
+            </group>
           );
         })}
 
-        {locations.filter((location) => location.kind !== "lakeside").map((location) => {
-          const wide = location.kind === "edutorium" || location.kind === "siti-walidah";
-          const isSitiWalidah = location.kind === "siti-walidah";
-          const isEdutorium = location.kind === "edutorium";
-          const isHospital = location.kind === "hospital";
-          const isPtiOffice = location.kind === "pti-office";
-          const isMedicalCenter = location.kind === "medical-center";
-          const isStudentCenter = location.kind === "student-center";
-          return (
+        {footprints.map(({ id, half, rotation, position: [x, , z] }) => (
+          <group
+            key={id}
+            position={worldPoint(x, z)}
+            rotation={worldSurfaceTilt(x, z)}
+          >
+            <mesh
+              position={[0, -0.61, 0]}
+              rotation={[0, rotation ?? 0, 0]}
+              receiveShadow
+            >
+              <boxGeometry
+                args={[half[0] * 2 + 0.5, 1.24, half[2] * 2 + 0.5]}
+              />
+              <meshStandardMaterial color="#bcaa90" />
+            </mesh>
             <CuboidCollider
-              key={`collider-${location.id}`}
-              args={[isSitiWalidah ? 6 : isEdutorium ? 6.6 : isHospital ? 4.8 : isStudentCenter ? 4.3 : isPtiOffice || isMedicalCenter ? 2.6 : wide ? 4.7 : 3.5, isSitiWalidah ? 3.7 : isEdutorium ? 3.1 : isHospital ? 3.6 : isStudentCenter ? 3.35 : isPtiOffice || isMedicalCenter ? 1.65 : 2.6, isSitiWalidah ? 5.9 : isEdutorium ? 5.1 : isHospital ? 3 : isStudentCenter ? 2.5 : isPtiOffice || isMedicalCenter ? 1.9 : wide ? 3.25 : 2.3]}
-              position={[
-                location.position[0],
-                worldSurfaceY(location.position[0], location.position[2]) + (isSitiWalidah ? 3.7 : isEdutorium ? 3.1 : isHospital ? 3.6 : isStudentCenter ? 3.35 : isPtiOffice || isMedicalCenter ? 1.65 : 2.2),
-                location.position[2],
-              ]}
-              rotation={[0, location.rotation ?? 0, 0]}
+              args={half}
+              position={[0, half[1], 0]}
+              rotation={[0, rotation ?? 0, 0]}
             />
-          );
-        })}
+          </group>
+        ))}
       </RigidBody>
 
       {locations.map((location) => (
-        <CampusBuilding key={location.id} location={location} />
+        <BuildingLOD key={location.id} location={location} />
       ))}
       <CampusOneGate />
       <CampusStreetStalls />
@@ -275,21 +414,24 @@ function World() {
       <CampusTrees />
       <CampusBusStop />
       <CampusLife />
-      <CampusAreaLabel position={[-37, 0.3, 28]} title="Kampus 1" />
-      <CampusAreaLabel position={[20, 0.3, 32]} title="Kampus 2" />
-      <CampusAreaLabel position={[24, 0.3, -37]} title="Edutorium" />
-      {locations.map((location) => (
-        <LocationMarker
-          key={`marker-${location.id}`}
-          id={location.id}
-          position={location.position}
-          accent={location.accent}
-          label={location.mapLabel}
-          offsetZ={location.kind === "edutorium" ? 7.8 : location.kind === "lakeside" ? 8 : location.kind === "siti-walidah" ? 9.4 : location.kind === "hospital" ? 4.7 : location.kind === "pti-office" || location.kind === "medical-center" ? 3 : 4.2}
-        />
-      ))}
-      <FishingSpot />
+      <BataraKresna />
+      {labels && (
+        <>
+          {locations.map((location, index) => (
+            <LocationMarker
+              key={`marker-${location.id}`}
+              id={location.id}
+              position={[entrances[index].x, 0, entrances[index].z]}
+              accent={location.accent}
+              label={location.mapLabel}
+            />
+          ))}
+        </>
+      )}
+      <FishingSpot showLabel={labels} />
       <Player />
+      {benchmark && <VisualRoute />}
+      {!originalLighting && <MorningLight />}
     </>
   );
 }
@@ -306,18 +448,36 @@ function SceneLoader() {
 }
 
 export function CampusScene() {
+  const started=useExperience(s=>s.started);
+  const [hidden,setHidden]=useState(document.hidden);
+  const [compact,setCompact]=useState(window.innerWidth<800);
+  useEffect(()=>{
+    const visibility=()=>setHidden(document.hidden);
+    const resize=()=>setCompact(window.innerWidth<800);
+    document.addEventListener("visibilitychange",visibility);
+    window.addEventListener("resize",resize);
+    return ()=>{
+      document.removeEventListener("visibilitychange",visibility);
+      window.removeEventListener("resize",resize);
+    }
+  },[]);
   const quality = useExperience((state) => state.quality);
 
   return (
     <Canvas
-      shadows={quality === "detail"}
-      dpr={quality === "detail" ? [1, 1.5] : 1}
-      camera={{ position: [-14, 7, 59], fov: 44, near: 0.1, far: 190 }}
-      gl={{ antialias: quality === "detail", powerPreference: "high-performance" }}
+      shadows={quality === "detail" ? "percentage" : false}
+      frameloop={hidden&&!benchmark?"never":"always"}
+      dpr={quality==="detail"?[1,started?1.5:compact?1.2:1.35]:1}
+      camera={{ position: [-14, 7, 59], fov: 44, near: 0.1, far: 5500 }}
+      gl={{
+        // MSAA is fixed at context creation. Keep quality switches on the same context.
+        antialias: false,
+        powerPreference: "high-performance",
+      }}
     >
-      <Suspense fallback={<SceneLoader />}>
-        <Physics gravity={[0, -28, 0]} timeStep="vary">
-          <World />
+      <Suspense fallback={started?<SceneLoader />:null}>
+        <Physics gravity={[0, 0, 0]} timeStep={1 / 60}>
+          <BuildingMaterials><Crowd><World /></Crowd></BuildingMaterials>
           <SceneReady />
         </Physics>
       </Suspense>

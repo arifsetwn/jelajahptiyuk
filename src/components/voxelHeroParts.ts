@@ -24,6 +24,9 @@ export const PALETTE = {
   pants: "#2b3550",
   shoe: "#f3f1ea",
   sole: "#0b8092",
+  pack: "#27324f",
+  packLight: "#3b4a73",
+  packTrim: "#13a9b7",
 } as const;
 
 const { skin, skinShade, hair, cheek, mouth, eyeWhite, pupil } = PALETTE;
@@ -74,6 +77,21 @@ export const TORSO: Part[] = [
   ...([-1, 1] as const).map((x): Part => ({ p: [x * 0.1, 1.16, 0.226], s: [0.03, 0.2, 0.02], c: PALETTE.string })),
 ];
 
+/** Student backpack: body, lid, front pocket, side bottle pocket, handle, and shoulder straps. */
+export const BACKPACK: Part[] = [
+  { p: [0, 1.0, -0.38], s: [0.64, 0.66, 0.28], c: PALETTE.pack },
+  { p: [0, 1.34, -0.38], s: [0.66, 0.08, 0.3], c: PALETTE.packLight }, // lid
+  { p: [0, 0.86, -0.54], s: [0.5, 0.28, 0.06], c: PALETTE.packLight }, // front pocket
+  { p: [0, 0.99, -0.572], s: [0.5, 0.02, 0.012], c: PALETTE.packTrim }, // zipper line
+  { p: [0.35, 0.8, -0.38], s: [0.08, 0.3, 0.2], c: PALETTE.packLight }, // bottle pocket
+  { p: [0, 1.41, -0.38], s: [0.14, 0.05, 0.05], c: PALETTE.packTrim }, // handle
+  ...([-1, 1] as const).flatMap((x): Part[] => [
+    { p: [x * 0.355, 1.37, -0.02], s: [0.07, 0.04, 0.5], c: PALETTE.pack }, // over the shoulder
+    { p: [x * 0.355, 1.1, 0.228], s: [0.07, 0.5, 0.02], c: PALETTE.pack }, // down the chest
+    { p: [x * 0.355, 0.9, 0.232], s: [0.05, 0.04, 0.012], c: PALETTE.packTrim }, // strap buckle
+  ]),
+];
+
 /** Arm pivots at the shoulder; mirror x for the left arm. */
 export const ARM: Part[] = [
   { p: [0, -0.285, 0], s: [0.27, 0.67, 0.27], c: PALETTE.hoodie }, // long sleeve
@@ -94,4 +112,4 @@ export const LEG_PIVOT_X = 0.2;
 export const LEG_PIVOT_Y = 0.68;
 
 /** Small UMS logo on the left chest (viewer's left when facing the character). */
-export const LOGO = { p: [-0.26, 1.22, 0.23] as Vec3, width: 0.22, aspect: 320 / 110 };
+export const LOGO = { p: [-0.22, 1.22, 0.23] as Vec3, width: 0.2, aspect: 320 / 110 };

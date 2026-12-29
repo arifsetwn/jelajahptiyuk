@@ -1,9 +1,14 @@
+import { benchmark } from "./data/visualMode";
+import { useExperience } from "./store/useExperience";
+
+import { Calibration } from "./components/Calibration";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Buildings, WarningCircle } from "@phosphor-icons/react";
 import { CampusScene } from "./components/CampusScene";
 import { Interface } from "./components/Interface";
 import { locations } from "./data/locations";
 
+if (benchmark) useExperience.setState({ quality: benchmark, started: true, cameraMode: "follow" });
 function supportsWebGL() {
   try {
     const canvas = document.createElement("canvas");
@@ -57,15 +62,16 @@ class SceneErrorBoundary extends Component<{ children: ReactNode }, BoundaryStat
 }
 
 export default function App() {
+  const calibrating = new URLSearchParams(location.search).has("scale");
   if (!supportsWebGL()) return <StaticFallback />;
 
   return (
     <SceneErrorBoundary>
       <main className="app-shell">
         <div className="canvas-layer" aria-label="Miniatur kampus UMS tiga dimensi">
-          <CampusScene />
+          {calibrating ? <Calibration /> : <CampusScene />}
         </div>
-        <Interface />
+        {!calibrating && !benchmark && <Interface />}
       </main>
     </SceneErrorBoundary>
   );

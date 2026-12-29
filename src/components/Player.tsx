@@ -1,19 +1,54 @@
+import {live} from "../minimap/live";
+import {PlanetPreview} from "./planetSites";
+import { PlanetCamera } from "./planetCamera";
+import {playerFeet} from "../crowd/routes";
+import { LAKE_ROTATION } from "../fishing/geometry";
+import { courtRotation } from "../sports/geometry";
 import { useFishing } from "../fishing/useFishing";
-import { FISHING_STAND, FISHING_FLOAT, FISHING_ROTATION, FISHING_BODY } from "../fishing/geometry";
-import { useSports } from '../sports/useSports';
-import { courtOrigin, sportBody, sportPrompt, sportRotation } from '../sports/geometry';
-import { CapsuleCollider, RigidBody, useBeforePhysicsStep, type RapierRigidBody } from "@react-three/rapier";
+import {
+  FISHING_STAND,
+  FISHING_FLOAT,
+  FISHING_ROTATION,
+  FISHING_BODY,
+} from "../fishing/geometry";
+import { useSports } from "../sports/useSports";
+import {
+  courtOrigin,
+  sportBody,
+  sportPrompt,
+  sportRotation,
+} from "../sports/geometry";
+import {
+  CapsuleCollider,
+  RigidBody,
+  useBeforePhysicsStep,
+  type RapierRigidBody,
+} from "@react-three/rapier";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { locations } from "../data/locations";
-import { useExperience } from "../store/useExperience";
-import { worldSurfaceY } from "../worldGeometry";
+import { campusPreview, useExperience } from "../store/useExperience";
+import {
+  advance,
+  atHeight,
+  surface,
+  surfaceFrame,
+  CENTER,
+  UP,
+  WORLD_RADIUS,
+} from "../worldGeometry";
+import { BODY_HEIGHT, HERO_OFFSET, HERO_SCALE } from "../data/assetMetrics";
+import { entrances, roadHeight } from "../data/roadNetwork";
+import { useGlobeCamera } from "./useGlobeCamera";
 import { VoxelHero } from "./VoxelHero";
 
-const MOVE_SPEED = 7.4;
-const SITI_WALIDAH_ID = locations.find((location) => location.kind === "siti-walidah")?.id;
-const PLAYER_SPAWN = { x: -19, y: worldSurfaceY(-19, 42) + 1.2, z: 42 };
+const MOVE_SPEED = 4.8;
+const SITI_WALIDAH_ID = locations.find(
+  (location) => location.kind === "siti-walidah",
+)?.id;
+const startFrame = surfaceFrame(surface(0, 42));
+const PLAYER_SPAWN = atHeight(surface(0, 42), BODY_HEIGHT + 0.11);
 
 export function Player() {
   const body = useRef<RapierRigidBody>(null);
@@ -30,40 +65,154 @@ export function Player() {
   const keys = useRef<Record<string, boolean>>({});
   const lastNearby = useRef<string | null>(null);
   const cameraInitialized = useRef(false);
-  const { camera, size } = useThree();
+  const { camera, size, gl } = useThree();
+  const focusCampus = useRef(campusPreview);
+  const preview=useMemo(()=>new PlanetPreview(),[]);
+  const planet = useMemo(() => new PlanetCamera(), []);
+  const reduced = useMemo(
+    () => window.matchMedia?.("(prefers-reduced-motion: reduce)"),
+    [],
+  );
+  useEffect(() => {
+    const canvas = gl?.domElement;
+    if (!canvas) return;
+    let id: number | undefined,
+      x = 0,
+      y = 0;
+    const down = (e: PointerEvent) => {
+      const s = useExperience.getState();
+      if (
+        s.started ||
+        s.flying ||
+        s.helpOpen ||
+        id !== undefined ||
+        e.button !== 0
+      )
+        return;
+      canvas.setPointerCapture(e.pointerId);
+      id = e.pointerId;
+      x = e.clientX;
+      y = e.clientY;
+      planet.dragging = true;
+      planet.interrupt();
+      preview.point(x,y);
+    };
+    const move = (e: PointerEvent) => {
+      const state=useExperience.getState();
+      if(state.started||state.flying||state.helpOpen)return;
+      if(id===undefined&&e.pointerType==="mouse"){
+        preview.point(e.clientX,e.clientY);
+        return;
+      }
+      if (e.pointerId !== id || Math.hypot(e.clientX-x, e.clientY-y) < 3) return;
+      preview.clear();
+      planet.drag(
+        e.clientX - x,
+        e.clientY - y,
+        Math.min(canvas.clientWidth, canvas.clientHeight),
+      );
+      x = e.clientX;
+      y = e.clientY;
+    };
+    const up = (e: PointerEvent) => {
+      if (e.pointerId === id) {
+        id = undefined;
+        planet.dragging = false;
+      }
+    };
+    canvas.addEventListener("pointerdown", down);
+    canvas.addEventListener("pointermove", move);
+    canvas.addEventListener("lostpointercapture", up);
+    return () => {
+      canvas.removeEventListener("pointerdown", down);
+      canvas.removeEventListener("pointermove", move);
+      canvas.removeEventListener("lostpointercapture", up);
+    };
+  }, [gl, planet, preview]);
+
+  const globe = useGlobeCamera(gl?.domElement);
+  const frame = useRef(startFrame.clone());
+  const heading = useRef(Math.PI);
   const cameraTarget = useMemo(() => new THREE.Vector3(), []);
   const lookTarget = useMemo(() => new THREE.Vector3(), []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code === "Space" && event.target instanceof HTMLButtonElement) return;
       keys.current[event.code] = true;
-      if (useExperience.getState().started && ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"].includes(event.code)) {
+      if (
+        useExperience.getState().started &&
+        [
+          "KeyW",
+          "KeyA",
+          "KeyS",
+          "KeyD",
+          "ArrowUp",
+          "ArrowLeft",
+          "ArrowDown",
+          "ArrowRight",
+        ].includes(event.code)
+      ) {
         event.preventDefault();
       }
       if ((event.code === "KeyE" || event.code === "Space") && !event.repeat) {
         const state = useExperience.getState();
-        if (useFishing.getState().session.phase !== "idle" || useSports.getState().session.phase !== "idle") return;
+        if (
+          useFishing.getState().session.phase !== "idle" ||
+          useSports.getState().session.phase !== "idle"
+        )
+          return;
         const sport = useSports.getState().nearby;
-        if (state.started && sport && !state.activeLocationId && !state.mapOpen && !state.helpOpen && !state.completionOpen) {
-          event.preventDefault(); keys.current = {}; state.setMoveInput({ x: 0, z: 0 }); useSports.getState().start(sport); return;
+        if (
+          state.started &&
+          sport &&
+          !state.activeLocationId &&
+          !state.mapOpen &&
+          !state.helpOpen &&
+          !state.completionOpen
+        ) {
+          event.preventDefault();
+          keys.current = {};
+          state.setMoveInput({ x: 0, z: 0 });
+          useSports.getState().start(sport);
+          return;
         }
-        if (state.started && useFishing.getState().nearby && !state.activeLocationId && !state.mapOpen && !state.helpOpen && !state.completionOpen) {
-          event.preventDefault(); keys.current = {}; state.setMoveInput({ x: 0, z: 0 }); useFishing.getState().start(); return;
+        if (
+          state.started &&
+          useFishing.getState().nearby &&
+          !state.activeLocationId &&
+          !state.mapOpen &&
+          !state.helpOpen &&
+          !state.completionOpen
+        ) {
+          event.preventDefault();
+          keys.current = {};
+          state.setMoveInput({ x: 0, z: 0 });
+          useFishing.getState().start();
+          return;
         }
-        if (state.nearbyLocationId && !state.activeLocationId && !state.mapOpen && !state.helpOpen) {
+        if (
+          state.nearbyLocationId &&
+          !state.activeLocationId &&
+          !state.mapOpen &&
+          !state.helpOpen
+        ) {
           event.preventDefault();
           state.openLocation(state.nearbyLocationId);
         }
       }
       if (event.code === "KeyM" && !event.repeat) {
         const state = useExperience.getState();
-        if (state.started && !state.activeLocationId) state.setMapOpen(!state.mapOpen);
+        if (state.started && !state.activeLocationId)
+          state.setMapOpen(!state.mapOpen);
       }
     };
     const onKeyUp = (event: KeyboardEvent) => {
       keys.current[event.code] = false;
     };
-    const clearKeys = () => { keys.current = {}; };
+    const clearKeys = () => {
+      keys.current = {};
+    };
     window.addEventListener("blur", clearKeys);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
@@ -82,58 +231,104 @@ export function Player() {
     const state = useExperience.getState();
     const position = rigidBody.translation();
     const sportSession = useSports.getState().session;
-    if (useFishing.getState().session.phase !== "idle" || (sportSession.phase !== 'idle' && sportSession.kind)) {
+    if (
+      useFishing.getState().session.phase !== "idle" ||
+      (sportSession.phase !== "idle" && sportSession.kind)
+    ) {
       if (!wasActivity.current) {
-        returnPosition.current = new THREE.Vector3(position.x, position.y, position.z);
+        returnPosition.current = new THREE.Vector3(
+          position.x,
+          position.y,
+          position.z,
+        );
         returnRotation.current.copy(rigidBody.rotation());
       }
       wasActivity.current = true;
       keys.current = {};
       isMoving.current = false;
-      rigidBody.setTranslation(sportSession.kind && sportSession.phase !== 'idle' ? sportBody(sportSession.kind, sportSession.attempt) : FISHING_BODY, true);
-      rigidBody.setRotation(sportSession.kind && sportSession.phase !== 'idle' ? sportRotation(sportSession.kind) : FISHING_ROTATION, true);
+      rigidBody.setTranslation(
+        sportSession.kind && sportSession.phase !== "idle"
+          ? sportBody(sportSession.kind, sportSession.attempt)
+          : FISHING_BODY,
+        true,
+      );
+      rigidBody.setRotation(
+        sportSession.kind && sportSession.phase !== "idle"
+          ? sportRotation(sportSession.kind)
+          : FISHING_ROTATION,
+        true,
+      );
       rigidBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
       return;
     }
     if (wasActivity.current) {
-      wasActivity.current = false; keys.current = {};
+      wasActivity.current = false;
+      keys.current = {};
       state.setMoveInput({ x: 0, z: 0 });
-      if (returnPosition.current) rigidBody.setTranslation(returnPosition.current, true);
+      if (returnPosition.current)
+        rigidBody.setTranslation(returnPosition.current, true);
       rigidBody.setRotation(returnRotation.current, true);
       rigidBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
       return;
     }
-    const paused = !state.started || Boolean(state.activeLocationId || state.mapOpen || state.helpOpen || state.completionOpen);
+    const paused =
+      state.cameraMode === "overview" ||
+      !state.started ||
+      Boolean(
+        state.activeLocationId ||
+        state.mapOpen ||
+        state.helpOpen ||
+        state.completionOpen,
+      );
 
     let x = 0;
     let z = 0;
     if (!paused) {
-      x = Number(Boolean(keys.current.KeyD || keys.current.ArrowRight)) - Number(Boolean(keys.current.KeyA || keys.current.ArrowLeft));
-      z = Number(Boolean(keys.current.KeyS || keys.current.ArrowDown)) - Number(Boolean(keys.current.KeyW || keys.current.ArrowUp));
+      x =
+        Number(Boolean(keys.current.KeyD || keys.current.ArrowRight)) -
+        Number(Boolean(keys.current.KeyA || keys.current.ArrowLeft));
+      z =
+        Number(Boolean(keys.current.KeyS || keys.current.ArrowDown)) -
+        Number(Boolean(keys.current.KeyW || keys.current.ArrowUp));
       x += state.moveInput.x;
       z += state.moveInput.z;
     }
 
     const length = Math.hypot(x, z);
     isMoving.current = length > 0.08;
-    if (length > 0.08) {
-      x /= Math.max(1, length);
-      z /= Math.max(1, length);
-      rigidBody.setLinvel({ x: x * MOVE_SPEED, y: 0, z: z * MOVE_SPEED }, true);
-      rigidBody.setRotation({ x: 0, y: Math.sin(Math.atan2(x, z) / 2), z: 0, w: Math.cos(Math.atan2(x, z) / 2) }, true);
-    } else {
-      rigidBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    // Reproject the actual post-collision position. Parallel transport avoids
+    // a heading flip at either pole and preserves sliding along Rapier walls.
+    const normal = new THREE.Vector3().copy(position).sub(CENTER).normalize();
+    const previous = UP.clone().applyQuaternion(frame.current);
+    frame.current
+      .premultiply(new THREE.Quaternion().setFromUnitVectors(previous, normal))
+      .normalize();
+    // Along the through road, keep "forward" parallel to the lane. Blend
+    // gently so entering the road from elsewhere never snaps the camera.
+    if (isMoving.current && Math.abs(normal.x * WORLD_RADIUS) < 5) {
+      const aligned = surfaceFrame(normal);
+      frame.current.rotateTowards(aligned, 0.004);
     }
-
-    const surfaceY = worldSurfaceY(position.x, position.z) + 1.2;
-    if (Math.abs(position.y - surfaceY) > 0.015) {
-      rigidBody.setTranslation({ x: position.x, y: surfaceY, z: position.z }, true);
-    }
-
-    if (Math.hypot(position.x, position.z) > 48.5 || position.y < -26) {
-      rigidBody.setTranslation(PLAYER_SPAWN, true);
-      rigidBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
-    }
+    const base = atHeight(normal, BODY_HEIGHT + roadHeight);
+    rigidBody.setTranslation(base, true);
+    if (isMoving.current) {
+      heading.current = Math.atan2(x, z);
+      const next = advance(frame.current, x, z, 1);
+      const direction = UP.clone()
+        .applyQuaternion(next)
+        .projectOnPlane(normal)
+        .normalize();
+      rigidBody.setLinvel(
+        direction.multiplyScalar(MOVE_SPEED * Math.min(1, length)),
+        true,
+      );
+    } else rigidBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    rigidBody.setRotation(
+      frame.current
+        .clone()
+        .multiply(new THREE.Quaternion().setFromAxisAngle(UP, heading.current)),
+      true,
+    );
   });
 
   useFrame((_, delta) => {
@@ -141,26 +336,63 @@ export function Player() {
     if (!rigidBody) return;
     const state = useExperience.getState();
     const position = rigidBody.translation();
+    playerFeet.set(position.x,position.y,position.z);
+    live.facing.set(Math.sin(heading.current),0,Math.cos(heading.current)).applyQuaternion(frame.current);
+    camera.getWorldDirection(live.camera);
 
     const animationSpeed = 1 - Math.pow(0.0001, delta);
-    if (isMoving.current) walkPhase.current += delta * 9;
+    if (isMoving.current) walkPhase.current += delta * 12;
     const swing = isMoving.current ? Math.sin(walkPhase.current) * 0.62 : 0;
     const oppositeSwing = -swing;
     const fishingPhase = useFishing.getState().session.phase;
     const fishing = fishingPhase !== "idle";
     const sportSession = useSports.getState().session;
-    const sportsActive = sportSession.phase !== 'idle' && sportSession.kind;
-    const shooting = sportSession.phase === 'shooting';
-    if (leftArm.current) leftArm.current.rotation.x = THREE.MathUtils.lerp(leftArm.current.rotation.x, oppositeSwing, animationSpeed);
+    const sportsActive = sportSession.phase !== "idle" && sportSession.kind;
+    const shooting = sportSession.phase === "shooting";
+    if (leftArm.current)
+      leftArm.current.rotation.x = THREE.MathUtils.lerp(
+        leftArm.current.rotation.x,
+        oppositeSwing,
+        animationSpeed,
+      );
     if (rightArm.current) {
-      const reelPull = fishingPhase === "reeling" ? Math.sin(performance.now() * 0.014) * 0.16 : 0;
-      rightArm.current.rotation.x = THREE.MathUtils.lerp(rightArm.current.rotation.x, fishing ? -1.05 + reelPull : sportsActive && sportSession.kind === 'basket' ? shooting ? -2 : -.5 : swing, animationSpeed);
+      const reelPull =
+        fishingPhase === "reeling"
+          ? Math.sin(performance.now() * 0.014) * 0.16
+          : 0;
+      rightArm.current.rotation.x = THREE.MathUtils.lerp(
+        rightArm.current.rotation.x,
+        fishing
+          ? -1.05 + reelPull
+          : sportsActive && sportSession.kind === "basket"
+            ? shooting
+              ? -2
+              : -0.5
+            : swing,
+        animationSpeed,
+      );
     }
-    if (leftLeg.current) leftLeg.current.rotation.x = THREE.MathUtils.lerp(leftLeg.current.rotation.x, swing, animationSpeed);
-    if (rightLeg.current) rightLeg.current.rotation.x = THREE.MathUtils.lerp(rightLeg.current.rotation.x, shooting && sportSession.kind === 'soccer' ? -.8 : oppositeSwing, animationSpeed);
+    if (leftLeg.current)
+      leftLeg.current.rotation.x = THREE.MathUtils.lerp(
+        leftLeg.current.rotation.x,
+        swing,
+        animationSpeed,
+      );
+    if (rightLeg.current)
+      rightLeg.current.rotation.x = THREE.MathUtils.lerp(
+        rightLeg.current.rotation.x,
+        shooting && sportSession.kind === "soccer" ? -0.8 : oppositeSwing,
+        animationSpeed,
+      );
     if (character.current) {
-      const bob = isMoving.current ? Math.abs(Math.sin(walkPhase.current * 2)) * 0.045 : 0;
-      character.current.position.y = THREE.MathUtils.lerp(character.current.position.y, -0.5 + bob, animationSpeed);
+      const bob = isMoving.current
+        ? Math.abs(Math.sin(walkPhase.current * 2)) * 0.045
+        : 0;
+      character.current.position.y = THREE.MathUtils.lerp(
+        character.current.position.y,
+        HERO_OFFSET + bob,
+        animationSpeed,
+      );
       character.current.rotation.z = THREE.MathUtils.lerp(
         character.current.rotation.z,
         isMoving.current ? Math.sin(walkPhase.current) * 0.025 : 0,
@@ -168,21 +400,29 @@ export function Player() {
       );
     }
 
-    useFishing.getState().setNearby(Math.hypot(position.x - FISHING_STAND.x, position.z - FISHING_STAND.z) < 3);
-    let nearestSport: 'basket' | 'soccer' | null = null;
+    const onCampus = state.cameraMode === "follow";
+    const here = new THREE.Vector3().copy(position);
+    useFishing
+      .getState()
+      .setNearby(onCampus && here.distanceTo(FISHING_STAND) < 3);
+    let nearestSport: "basket" | "soccer" | null = null;
     let nearestSportDistance = 3.8;
-    for (const kind of ['basket', 'soccer'] as const) {
+    for (const kind of ["basket", "soccer"] as const) {
       const prompt = sportPrompt(kind);
-      const distance = Math.hypot(position.x - prompt.x, position.z - prompt.z);
-      if (distance < nearestSportDistance) { nearestSportDistance = distance; nearestSport = kind; }
+      const distance = here.distanceTo(prompt);
+      if (onCampus && distance < nearestSportDistance) {
+        nearestSportDistance = distance;
+        nearestSport = kind;
+      }
     }
     // Keep the approach spot selected while the player is placed on the court.
     if (!sportsActive) useSports.getState().setNearby(nearestSport);
     let nearestId: string | null = null;
-    let nearestDistance = 5.5;
-    for (const location of locations) {
-      const interactionZ = location.position[2] + (location.kind === "edutorium" ? 7.8 : location.kind === "lakeside" ? 8 : location.kind === "siti-walidah" ? 9.4 : location.kind === "hospital" ? 4.7 : location.kind === "pti-office" ? 3 : location.kind === "medical-center" ? 3 : 0);
-      const distance = Math.hypot(position.x - location.position[0], position.z - interactionZ);
+    let nearestDistance = 3.8;
+    for (const location of onCampus ? entrances : []) {
+      const distance = here.distanceTo(
+        atHeight(surface(location.x, location.z), BODY_HEIGHT),
+      );
       if (distance < nearestDistance) {
         nearestDistance = distance;
         nearestId = location.id;
@@ -193,44 +433,134 @@ export function Player() {
       state.setNearbyLocation(nearestId);
     }
 
+    const view = globe.current;
+    const globalView =
+      state.cameraMode === "overview" && !sportsActive && !fishing;
+    const far = globalView || !state.started ? 5500 : 65;
+    // Keep the layered roads separable at globe scale, even on mobile depth buffers.
+    const near = !state.started && planet.elapsed < 2.3 ? 4 : 0.1;
+    if (camera.far !== far || camera.near !== near) {
+      camera.near = near;
+      camera.far = far;
+      camera.updateProjectionMatrix();
+    }
+    if (globalView) {
+      if (!view.active) {
+        view.rotation
+          .copy(
+            surfaceFrame(
+              focusCampus.current ? surface(-20, 11) : surface(0, -56),
+            ),
+          )
+          .multiply(
+            new THREE.Quaternion().setFromAxisAngle(
+              new THREE.Vector3(1, 0, 0),
+              -Math.PI / 2,
+            ),
+          );
+        view.active = true;
+        view.zoom = focusCampus.current ? 0.64 : 1;
+        focusCampus.current = false;
+      }
+      const halfAngle = Math.atan(
+        Math.tan((22 * Math.PI) / 180) * Math.min(1, size.width / size.height),
+      );
+      const distance = Math.max(
+        WORLD_RADIUS + 13,
+        ((WORLD_RADIUS + 14) * view.zoom) / Math.sin(halfAngle),
+      );
+      camera.position
+        .set(0, 0, distance)
+        .applyQuaternion(view.rotation)
+        .add(CENTER);
+      camera.quaternion.copy(view.rotation);
+      cameraInitialized.current = false;
+      return;
+    }
+    view.active = false;
+    camera.up.copy(UP).applyQuaternion(frame.current);
     if (sportsActive) {
       const origin = courtOrigin(sportSession.kind!);
-      const portrait = size.width / size.height < .82;
-      cameraTarget.set(origin.x + (portrait ? 3 : 8), origin.y + (portrait ? 8 : 9), origin.z + (portrait ? 15 : 11));
-      lookTarget.set(origin.x, origin.y + 1.2, origin.z - 1.8);
+      const portrait = size.width / size.height < 0.82;
+      const rotation = courtRotation(sportSession.kind!);
+      camera.up.copy(UP).applyQuaternion(rotation);
+      cameraTarget
+        .set(portrait ? 3 : 8, portrait ? 8 : 9, portrait ? 15 : 11)
+        .applyQuaternion(rotation)
+        .add(origin);
+      lookTarget.set(0, 1.2, -1.8).applyQuaternion(rotation).add(origin);
     } else if (fishing) {
-      cameraTarget.set(FISHING_STAND.x - 8, FISHING_STAND.y + 10, FISHING_STAND.z + 11);
-      lookTarget.copy(FISHING_FLOAT).lerp(FISHING_STAND, .45);
-      lookTarget.y += size.width < 600 ? -.5 : 1.5;
-      // Leave room for the bottom panel in portrait and the right panel in landscape.
-      if (size.height < 500 && size.width > size.height) {
-        lookTarget.x += 3;
-        lookTarget.z += 2.2;
-      }
-    } else if (state.cameraMode === "overview") {
-      cameraTarget.set(0, 78, 76);
-      lookTarget.set(0, -6, 0);
+      camera.up.copy(UP).applyQuaternion(LAKE_ROTATION);
+      cameraTarget
+        .set(-8, 10, 11)
+        .applyQuaternion(LAKE_ROTATION)
+        .add(FISHING_STAND);
+      lookTarget
+        .copy(FISHING_FLOAT)
+        .lerp(FISHING_STAND, 0.45)
+        .addScaledVector(camera.up, size.width < 600 ? -0.5 : 1.5);
+      if (size.height < 500 && size.width > size.height)
+        lookTarget.add(
+          new THREE.Vector3(3, 0, 2.2).applyQuaternion(LAKE_ROTATION),
+        );
     } else {
-      const framingTallLandmark = nearestId === SITI_WALIDAH_ID;
-      const narrowViewport = size.width / size.height < 0.82;
-      const heightOffset = state.cameraHeight + (narrowViewport ? 3 : 0) + (framingTallLandmark ? 4 : 0);
-      const distanceZ = narrowViewport
-        ? (framingTallLandmark ? 25 : 21)
-        : (framingTallLandmark ? 21 : 17);
-      const offsetX = narrowViewport
-        ? (framingTallLandmark ? 4 : 2)
-        : (framingTallLandmark ? 7 : 5);
+      const portrait = size.width / size.height < 0.82;
+      const height =
+        state.cameraHeight * 0.64 +
+        (portrait ? 2 : 0) +
+        (nearestId === SITI_WALIDAH_ID ? 3 : 0);
+      const orbit = view.follow;
+      if (
+        state.started &&
+        !state.mapOpen &&
+        !state.helpOpen &&
+        !state.activeLocationId &&
+        !state.completionOpen
+      )
+        orbit.update(
+          delta,
+          isMoving.current,
+          view.dragging,
+          here,
+          frame.current,
+        );
+      const radius = (portrait ? 16 : 12) + orbit.framing;
+      const dx = Math.sin(orbit.yaw),
+        dz = Math.cos(orbit.yaw);
+      cameraTarget
+        .set(
+          dx * radius,
+          Math.max(4, height + orbit.lift - 3.5 * orbit.focus + orbit.framing * 0.85),
+          dz * radius,
+        )
+        .applyQuaternion(frame.current)
+        .add(position);
+      lookTarget
+        .set(-3 * dx, orbit.focus, -3 * dz)
+        .applyQuaternion(frame.current)
+        .add(position);
+    }
 
-      cameraTarget.set(
-        position.x + offsetX,
-        position.y + heightOffset,
-        position.z + distanceZ,
+    if (!state.started) {
+      const arrived = planet.update(
+        camera as THREE.PerspectiveCamera,
+        size.width,
+        size.height,
+        delta,
+        state.flying,
+        state.helpOpen,
+        !!reduced?.matches,
+        cameraTarget,
+        lookTarget,
+        camera.up,
       );
-      lookTarget.set(
-        position.x,
-        position.y + (framingTallLandmark ? 2.8 : 1.3),
-        position.z - (narrowViewport ? 2 : 3.5),
-      );
+      if(state.flying||state.helpOpen||!state.assetsLoaded) preview.clear();
+      else if(preview.update(camera,size.width,size.height,delta,planet.highlight))planet.interrupt();
+      if (arrived) {
+        cameraInitialized.current = true;
+        state.start();
+      }
+      return;
     }
 
     if (!cameraInitialized.current) {
@@ -249,15 +579,21 @@ export function Player() {
       position={[PLAYER_SPAWN.x, PLAYER_SPAWN.y, PLAYER_SPAWN.z]}
       rotation={[0, Math.PI, 0]}
       colliders={false}
-      enabledRotations={[false, true, false]}
+      lockRotations
+      ccd
       linearDamping={8}
       angularDamping={8}
       canSleep={false}
       gravityScale={0}
     >
-      <CapsuleCollider args={[0.42, 0.38]} position={[0, 0.12, 0]} />
-      <group ref={character} position={[0, -0.5, 0]}>
-        <VoxelHero leftArm={leftArm} rightArm={rightArm} leftLeg={leftLeg} rightLeg={rightLeg} />
+      <CapsuleCollider args={[0.51, 0.34]} />
+      <group ref={character} position={[0, HERO_OFFSET, 0]} scale={HERO_SCALE}>
+        <VoxelHero
+          leftArm={leftArm}
+          rightArm={rightArm}
+          leftLeg={leftLeg}
+          rightLeg={rightLeg}
+        />
       </group>
     </RigidBody>
   );

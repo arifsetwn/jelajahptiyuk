@@ -10,6 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource/fredoka": "^6.0.0",
+    "@fontsource/plus-jakarta-sans": "^6.0.1",
     "@phosphor-icons/react": "latest",
     "@react-three/drei": "latest",
     "@react-three/fiber": "latest",
