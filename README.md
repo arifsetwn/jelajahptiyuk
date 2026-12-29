@@ -1,77 +1,118 @@
-# Jelajah PTI-UMS
+# Jelajah PTI UMS
 
-MVP website eksplorasi kampus 3D untuk promosi Program Studi Pendidikan Teknik Informatika Universitas Muhammadiyah Surakarta.
+Jelajahi kampus Universitas Muhammadiyah Surakarta (UMS) dan Kota Solo dalam satu globe 3D. Mulai dari gerbang kampus, cari laboratorium Pendidikan Teknik Informatika (PTI), lalu kumpulkan **15 stempel** untuk melengkapi Paspor Jelajah.
 
-![Banner Jelajah PTI UMS](./public/promo/jelajah-pti-ums-footer.png)
+![Pemain di depan gerbang UMS dengan rute menuju Bookstore pada minimap](docs/visual/minimap/mini-wide.jpg)
 
-## Informasi Website
+[Panduan bermain](#cara-bermain) · [Menjalankan proyek](#menjalankan-proyek) · [Deployment Dokploy](DOKPLOY.md) · [Kontribusi](cara_kontribusi.md)
 
-- Website: <https://ptiums.id/jelajah/>
-- Repositori: <https://github.com/arifsetwn/jelajahptiyuk>
-- Panduan kontribusi: [cara_kontribusi.md](./cara_kontribusi.md)
-- Panduan deployment Docker dan Dokploy tersedia di [DOKPLOY.md](./DOKPLOY.md).
+## Cara bermain
 
+1. Pilih **Mulai Jelajah**. Gunakan tombol arah di layar ponsel atau tekan **WASD** di komputer.
+2. Ketuk minimap di kanan atas, lalu pilih pin atau nama lokasi. Ikuti garis oranye sampai ke pintu masuk.
+3. Berhenti di dekat pintu agar kamera menghadap fasad. Tekan **E** atau ketuk tombol informasi untuk memperoleh stempel. Tiba di lokasi saja belum mencatat kunjungan.
+4. Lihat foto, fungsi gedung, dan fakta menarik. Pilih rekomendasi berikutnya untuk melihat tujuan di peta, lalu tekan **Arahkan ke** untuk memulai rute.
+5. Buka **Paspor Jelajah** di kiri bawah untuk melihat pencapaian atau membuka kembali informasi tempat yang sudah dikunjungi.
 
-## Tech Stack
+### Kontrol dan navigasi
 
-- **Framework**: React with Vite (TypeScript)
-- **3D Engine**: Three.js via @react-three/fiber and @react-three/drei
-- **Physics**: @react-three/rapier
-- **State Management**: Zustand
-- **Styling**: Tailwind CSS (via @tailwindcss/vite) and custom CSS
-- **Testing**: Vitest & jsdom
-- **Build Tool**: Vite
+| Aksi | Kontrol |
+| --- | --- |
+| Berjalan | WASD, tombol panah, atau tombol arah di layar |
+| Melihat sekeliling | Seret layar |
+| Berinteraksi di dekat lokasi | E, Space, atau tombol yang muncul |
+| Membuka atau menutup peta | M atau ikon peta |
+| Mengubah skala minimap | Tombol + dan − |
+| Mengunci utara atau kembali mengikuti kamera | Tombol N pada minimap |
+| Mengecilkan minimap | Ketuk panah di sudut minimap |
+| Membatalkan rute | Ketuk × di samping nama tujuan |
+| Meninjau globe | Ketuk ikon globe, seret untuk memutar, lalu cubit atau gulir untuk memperbesar |
+| Menelusuri galeri | Geser foto, gunakan panah kiri dan kanan, atau pilih gambar mini |
 
+**Minimap** menampilkan pemain, kendaraan, dan aktivitas di sekitar. Lingkaran kuning menandai lokasi yang belum dikunjungi, centang hijau menandai kunjungan, dan bintang ungu menunjukkan ikon Solo. Jarak mengikuti rute di dunia permainan. Untuk melihat letak kampus di dunia nyata, pilih **Lihat denah geografis UMS** dari peta atau buka Google Maps dari informasi lokasi.
 
-## Fitur
+## Paspor Jelajah
 
-- Diorama kampus low-poly yang dibuat secara procedural tanpa Blender.
-- Lima belas lokasi: lima ruang PTI/FKIP dan sepuluh landmark UMS.
-- Karakter yang dapat dikendalikan dengan keyboard atau tombol arah sentuh.
-- Kamera follow dan overview.
-- Collision karakter dengan gedung.
-- Penanda lokasi dan pop-up informasi.
-- Peta skematik dan progres kunjungan.
-- Mini game mancing, basket, dan mini soccer dengan rekor lokal.
-- Penyimpanan progres serta preferensi di browser.
-- Mode grafis ringan dan detail.
-- Tampilan responsif untuk desktop dan mobile.
-- Fallback HTML untuk perangkat tanpa WebGL.
-- CTA akhir menuju website PTI UMS.
+Lima lokasi PTI dan FKIP serta sepuluh ikon UMS membentuk koleksi paspor. Galeri memuat 50 foto yang bisa dibuka dalam layar penuh. Membuka kembali stempel tidak menambah jumlah kunjungan.
+
+| Stempel unik | Pencapaian |
+| ---: | --- |
+| 1 | Langkah pertama |
+| 5 | Penjelajah muda |
+| 10 | Pemandu kampus |
+| 15 | Ahli UMS |
+
+<p align="center">
+  <img src="docs/visual/minimap/mini-phone.jpg" width="29%" alt="Navigasi ke Bookstore UMS di ponsel" />
+  <img src="docs/visual/paspor/pass-phone.jpg" width="29%" alt="Galeri foto dan informasi Griya Mahasiswa" />
+  <img src="docs/visual/paspor/pass-book.jpg" width="29%" alt="Koleksi stempel dan pencapaian Paspor Jelajah" />
+</p>
+
+Progres, rekor permainan, dan preferensi tersimpan di browser pada perangkat dan alamat situs yang sama. Jika berpindah perangkat atau domain, progres tidak ikut berpindah.
+
+## Dari kampus ke Solo
+
+Susuri jalan utama untuk melihat kereta Batara Kresna di sisi jalan. Di kawasan Solo, temukan Pasar Gede, Keraton Surakarta, Pura Mangkunegaran, Masjid Agung Surakarta, Loji Gandrung, Stadion Manahan, dan Patung Slamet Riyadi. Ketujuh ikon ini dapat dijelajahi di luar koleksi 15 stempel kampus.
+
+### Permainan di kampus
+
+| Lokasi | Cara bermain |
+| --- | --- |
+| Dermaga danau | Pilih **Mancing**, lalu **Lempar umpan**. Setelah ikan menyambar, tekan **Tarik!** saat indikator masuk zona hijau. Kumpulkan nila, mujair, lele, patin, dan gurame. |
+| Lapangan basket | Pilih **Main** lalu **Siap lempar**. Tekan **Lempar!** di zona hijau. Lima lemparan memberi maksimal 10 poin. |
+| Lapangan sepak bola | Pilih arah tendangan, perhatikan kiper, lalu tekan **Siap tendang** dan **Tendang!** di zona hijau. Lima tendangan memberi maksimal 5 poin. |
+
+Di komputer, gunakan **Space** untuk menarik ikan, melempar, atau menendang. Tekan **Esc** untuk mengakhiri sesi. Membuka peta atau panduan juga mengakhiri permainan yang sedang berlangsung.
 
 ## Menjalankan proyek
 
-Persyaratan: Node.js versi yang didukung oleh Vite dan npm.
+Gunakan Node.js 22 versi terbaru dan npm. Untuk pengalaman 3D, buka di browser dengan WebGL aktif. Pilih kualitas grafis **Ringan** jika gerakan terasa tersendat.
 
 ```bash
-npm install
+git clone https://github.com/arifsetwn/jelajahptiyuk.git
+cd jelajahptiyuk
+npm ci
 npm run dev
 ```
 
-Buka URL lokal yang ditampilkan Vite.
+Buka alamat yang ditampilkan Vite. Jika port bawaan tersedia, gunakan [game lokal](http://localhost:5173/jelajah/) atau [denah UMS](http://localhost:5173/jelajah/?map=ums).
 
-## Build produksi
+### Pengujian dan build
 
 ```bash
+npm test
 npm run build
 npm run preview
 ```
 
-Hasil build tersedia di direktori `dist`.
+Vite menghasilkan berkas statis di `dist/` dengan jalur bawaan `/jelajah/`. Tes mencakup jaringan jalan lintas globe, navigasi ke pintu masuk, pencatatan stempel, dan permainan.
 
-## Pengujian
+### Docker dan Dokploy
 
 ```bash
-npm test
+docker build -t jelajah-pti:dokploy .
+docker run --rm -p 127.0.0.1:18080:8080 jelajah-pti:dokploy
 ```
 
-## Kontrol
+Buka [game dalam kontainer](http://127.0.0.1:18080/) dan periksa [health check](http://127.0.0.1:18080/healthz). Image Docker menggunakan jalur `/` secara bawaan.
 
-- `WASD` atau tombol panah: berjalan.
-- `E` atau `Space`: membuka informasi lokasi terdekat.
-- `E` di tepi lapangan: mulai mini game basket atau mini soccer.
-- `M`: membuka atau menutup peta.
-- Tombol arah pada layar: kontrol mobile.
+Untuk produksi di Dokploy, pilih cabang `main`, berkas `./Dockerfile`, konteks `.`, dan port internal `8080`. GitHub Actions menjalankan tes dan build image. Pengaturan domain, HTTPS, serta opsi subpath tersedia di [panduan Dokploy](DOKPLOY.md).
+
+## Struktur proyek
+
+Antarmuka memakai React, TypeScript, dan Vite. Three.js, React Three Fiber, Drei, dan Rapier menangani dunia 3D serta fisika. Zustand menyimpan status permainan. Minimap memakai Canvas 2D dan algoritma A* untuk mencari rute.
+
+| Modul | Fungsi |
+| --- | --- |
+| [src/components](src/components/) | Adegan 3D, karakter, kamera, antarmuka, dan paspor |
+| [src/data/locations.ts](src/data/locations.ts) | Informasi gedung, foto, dan koordinat |
+| [src/data/roadNetwork.ts](src/data/roadNetwork.ts) | Jalan, simpang, jalur kendaraan, dan pintu masuk |
+| [src/minimap](src/minimap/) | Proyeksi globe, posisi pemain, dan navigasi |
+| [src/crowd](src/crowd/) | Rute dan aktivitas pejalan kaki |
+| [src/fishing](src/fishing/) dan [src/sports](src/sports/) | Permainan, skor, dan koleksi |
+| [src/store](src/store/) | Progres kunjungan dan pengaturan pemain |
+
+Lihat [catatan data OpenStreetMap](docs/OSM-UMS.md) untuk sumber denah geografis kampus.
 
 ## Aset promosi
 
@@ -86,39 +127,6 @@ npm test
 ### Footer website
 
 ![Banner footer website Jelajah PTI UMS](./public/promo/jelajah-pti-ums-footer.png)
-
-## Struktur utama
-
-```text
-src/
-├── components/
-│   ├── CampusBuildings.tsx
-│   ├── CampusScene.tsx
-│   ├── Interface.tsx
-│   └── Player.tsx
-├── data/
-│   └── locations.ts
-├── store/
-│   └── useExperience.ts
-├── App.tsx
-├── styles.css
-└── types.ts
-```
-
-
-## Mini game mancing
-
-Dekati penanda **Spot mancing** di dermaga Kantin Tepi Danau. Tekan **E** atau tombol **Mancing**, lalu **Lempar umpan**. Setelah ikan menyambar, tekan **Space** atau **Tarik!** ketika garis berada dalam zona hijau. Ikan kemudian ditarik dari danau menuju pemancing; progress penarikan selesai sebelum hasil tangkapan ditampilkan. Tombol **Selesai** atau **Escape** mengembalikan karakter ke posisi sebelum mancing.
-
-Koleksi berisi nila, mujair, lele, patin, dan gurame, dengan jumlah tangkapan dan rekor panjang. Data tersimpan lokal di browser (`jelajah-pti-fishing-v1`), terpisah dari progres kunjungan. Data tidak tersinkron antarperangkat. Jika penyimpanan browser tidak tersedia, koleksi hanya bertahan selama sesi. Ukuran ikan adalah atribut permainan.
-
-Membuka peta/panduan mengakhiri sesi; berpindah tab membatalkan percobaan tanpa penalti. Suara sambaran dan hasil mengikuti tombol sound. Implementasi berada di `src/fishing/`; tidak memerlukan backend atau perubahan konfigurasi hosting `/jelajah/`.
-
-## Mini game basket dan mini soccer
-
-Dekati tepi lapangan basket atau mini soccer, lalu tekan **E** atau tombol **Main**. Setiap sesi berisi lima percobaan. Pada basket, tekan **Siap lempar** lalu **Space** atau **Lempar!** saat indikator berada di zona hijau. Pada mini soccer, pilih arah **Kiri**, **Tengah**, atau **Kanan**, tekan **Siap tendang**, lalu **Space** atau **Tendang!** pada zona hijau sambil memperhatikan gerak kiper. Pemain mobile memakai tombol yang sama di layar.
-
-Basket memberi dua poin per bola masuk (maksimal 10), sedangkan mini soccer memberi satu poin per gol (maksimal 5). Medali dan rekor terbaik disimpan di browser dengan kunci `jelajah-pti-sports-v1`, terpisah dari progres kunjungan dan koleksi ikan. Jika penyimpanan gagal, hasil tetap tersedia selama sesi. **Escape** atau tombol tutup mengakhiri sesi; membuka peta/panduan juga mengembalikan kontrol karakter. Implementasi berada di `src/sports/` dan tidak memerlukan backend.
 
 ## Atribusi Aset 3D Pihak Ketiga
 
