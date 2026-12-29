@@ -1,11 +1,11 @@
 # Jelajah PTI UMS di Dokploy
 
-Gunakan aplikasi berbasis Dockerfile. Cabang ini bisa diterbitkan terpisah dari situs Hostinger. Push ke main masih menjalankan workflow Hostinger.
+Gunakan cabang `main` untuk produksi. GitHub Actions menjalankan tes dan build Docker. Dokploy menangani deployment dari GitHub. Jika aplikasi sudah terhubung ke cabang fitur, ubah sumbernya ke `main`.
 
 | Pengaturan | Nilai |
 | --- | --- |
 | Repositori GitHub | https://github.com/arifsetwn/jelajahptiyuk |
-| Cabang | feature/globe-ums-solo |
+| Cabang | main |
 | Build | Dockerfile |
 | Lokasi Dockerfile | ./Dockerfile |
 | Konteks build | . |
@@ -17,7 +17,7 @@ Hubungkan domain atau subdomain yang DNS-nya sudah mengarah ke server Dokploy. P
 
 ## Pilihan alamat
 
-Untuk subdomain khusus, gunakan pengaturan bawaan. Untuk pemasangan di subpath /jelajah/, tetapkan argumen build `BASE_PATH=/jelajah/`, pilih path /jelajah/ pada domain dan pertahankan awalan path saat meneruskan permintaan. Bangun ulang setelah mengubah argumen. Perintah npm run build di luar Docker tetap memakai /jelajah/ untuk Hostinger.
+Untuk subdomain khusus, gunakan pengaturan bawaan. Untuk pemasangan di subpath /jelajah/, tetapkan argumen build `BASE_PATH=/jelajah/`, pilih path /jelajah/ pada domain dan pertahankan awalan path saat meneruskan permintaan. Bangun ulang setelah mengubah argumen.
 
 ## Pemeriksaan lokal
 
