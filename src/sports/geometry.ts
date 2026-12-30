@@ -4,7 +4,7 @@ import { worldSurfaceTilt, worldPoint } from "../worldGeometry";
 import { BASKET_DISTANCE, BASKET_OFFSETS, type SportKind } from "./game";
 
 export const courtSite = (kind: SportKind): [number, number] =>
-  kind === "basket" ? [-27, -49] : [16, -76];
+  kind === "basket" ? [-32, 73] : [16, -76];
 export const courtOrigin = (kind: SportKind) =>
   worldPoint(...courtSite(kind), 0.08);
 export const courtRotation = (kind: SportKind) =>
@@ -32,4 +32,5 @@ export const sportRotation = (kind: SportKind) =>
   courtRotation(kind).multiply(
     new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI),
   );
-export const sportPrompt = (kind: SportKind) => courtPoint(kind, 0, 0.1, 6);
+export const sportPrompt = (kind: SportKind) =>
+  kind === "basket" ? courtPoint(kind, -4.2, 0.1, 0) : courtPoint(kind, 0, 0.1, 6);

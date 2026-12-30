@@ -1,77 +1,209 @@
-import { useFrame } from '@react-three/fiber';
-import { useRef } from 'react';
-import * as THREE from 'three';
-import { PolyforkModel } from '../components/PolyforkModel';
-import { BASKET_DISTANCE, BASKET_OFFSETS, keeperAt, type Lane, type SportKind } from './game';
-import { courtOrigin, courtRotation } from './geometry';
-import { useSports } from './useSports';
+import { useFrame } from "@react-three/fiber";
+import { useGLTF } from "@react-three/drei";
+import { useEffect, useMemo, useRef } from "react";
+import * as T from "three";
+import { PolyforkModel } from "../components/PolyforkModel";
+import { Resident } from "../crowd/Crowd";
+import { roles } from "../crowd/routes";
+import { useExperience } from "../store/useExperience";
+import { gameNow } from "../minigames/time";
+import { courtOrigin, courtRotation } from "./geometry";
+import { useSports } from "./useSports";
+import { lanes, charge, targetPower, tolerance } from "./game";
+import { laneX, trajectory, contact } from "./flight";
+import { actor } from "../events/assets";
 
-const laneX = (lane: Lane) => lane === 'left' ? -1.25 : lane === 'right' ? 1.25 : 0;
-
-function ActiveCourt({ kind }: { kind: SportKind }) {
-  const ball = useRef<THREE.Group>(null);
-  const keeper = useRef<THREE.Group>(null);
-  const net = useRef<THREE.Group>(null);
-  const group = useRef<THREE.Group>(null);
-  const active = useSports(s => s.session.kind === kind && s.session.phase !== 'idle');
+const urls = roles.map(
+  (id) => import.meta.env.BASE_URL + "models/crowd/" + id + ".glb",
+);
+function Keeper() {
+  const models = useGLTF(urls);
+  const source = models[roles.indexOf("runner")];
+  const keeper = useMemo(() => {
+    const rig = actor(source, "Idle");
+    const geo = (rig.mesh.geometry = rig.mesh.geometry.clone());
+    const { color, position } = geo.attributes;
+    const shirt = new T.Color("#ffb920"),
+      shorts = new T.Color("#173659");
+    for (let i = 0; i < position.count; i++) {
+      const y = position.getY(i);
+      if (y < 0.51 || y > 1.35) continue;
+      const c = y < 0.82 ? shorts : shirt;
+      color.setXYZ(i, c.r, c.g, c.b);
+    }
+    for (const side of ["Left", "Right"]) {
+      const glove = new T.Mesh(
+        new T.SphereGeometry(0.087, 9, 7),
+        new T.MeshStandardMaterial({ color: "#fff5d1" }),
+      );
+      glove.name = "glove";
+      rig.mesh.skeleton.getBoneByName(side + "Hand")!.add(glove);
+    }
+    return rig;
+  }, [source]);
+  useEffect(
+    () => () => {
+      keeper.mixer.stopAllAction();
+      keeper.mesh.skeleton.dispose();
+      keeper.mesh.geometry.dispose();
+      (keeper.mesh.material as T.Material).dispose();
+      keeper.scene.traverse((n) => {
+        if (n.name === "glove" && n instanceof T.Mesh) {
+          n.geometry.dispose();
+          n.material.dispose();
+        }
+      });
+    },
+    [keeper],
+  );
+  const ref = useRef<T.Group>(null);
   useFrame(() => {
-    const session = useSports.getState().session;
-    if (!ball.current || !group.current || session.kind !== kind || session.phase === 'idle') return;
-    const attempt = session.attempt;
-    const startX = kind === 'basket' ? BASKET_OFFSETS[attempt] ?? 0 : 0;
-    const startZ = kind === 'basket' ? BASKET_DISTANCE[attempt] ?? 1.9 : 1.8;
-    let x: number = startX, y = kind === 'basket' ? 1.35 : .28, z = startZ - .65;
-    if (session.phase === 'shooting' && session.outcome) {
-      const duration = kind === 'basket' ? 1200 : 900;
-      const t = THREE.MathUtils.clamp((performance.now() - session.shotStartedAt) / duration, 0, 1);
-      const outcome = session.outcome;
-      const targetX = kind === 'basket' ? (outcome.scored ? 0 : (startX < 0 ? -1.2 : 1.2)) : outcome.message.includes('melebar') ? laneX(outcome.lane) * 2.1 : laneX(outcome.lane);
-      const targetZ = kind === 'basket' ? -4.37 : -5.22;
-      x = THREE.MathUtils.lerp(startX, targetX, t);
-      z = THREE.MathUtils.lerp(startZ - .65, targetZ, t);
-      y = kind === 'basket' ? THREE.MathUtils.lerp(1.35, outcome.scored ? 2.14 : outcome.power < .5 ? 1.4 : 2.9, t) + Math.sin(t * Math.PI) * 1.45 : .25 + Math.sin(t * Math.PI) * .55;
-      if (kind === 'soccer' && !outcome.scored && !outcome.message.includes('melebar') && t > .78) {
-        z = THREE.MathUtils.lerp(z, -4.25, (t - .78) / .22);
-        y += (t - .78) * 1.4;
-      }
-    } else if (session.phase === 'feedback' || session.phase === 'summary') {
-      ball.current.visible = false;
-    }
-    if (session.phase !== 'feedback' && session.phase !== 'summary') ball.current.visible = true;
-    ball.current.position.set(x, y, z);
-    ball.current.rotation.x += .025;
-    if (keeper.current) {
-      const lane = session.phase === 'shooting' || session.phase === 'feedback' ? session.outcome?.keeper ?? 'center' : keeperAt(performance.now());
-      keeper.current.position.x = THREE.MathUtils.lerp(keeper.current.position.x, laneX(lane), .12);
-      keeper.current.rotation.z = session.phase === 'shooting' && session.outcome && !session.outcome.scored ? Math.sin(performance.now() * .02) * .16 : 0;
-    }
-    if (net.current) net.current.scale.z = session.phase === 'feedback' && session.outcome?.scored ? 1.08 : 1;
+    const s = useSports.getState().session;
+    const now = gameNow(),
+      dir = laneX(s.keeper);
+    const lunge =
+      s.phase === "shooting"
+        ? Math.sin(
+            Math.PI *
+              Math.min(
+                1,
+                Math.max(0, ((now - s.shotStartedAt) / 900 - 0.36) / 0.7),
+              ),
+          )
+        : 0;
+    const lean = T.MathUtils.clamp((now - s.meterStartedAt - 250) / 450, 0, 1);
+    const obj = ref.current!;
+    obj.position.set(
+      dir * (0.31 * lean + 0.48 * lunge),
+      0.11 + Math.abs(dir) * 0.19 * lunge,
+      -4.86,
+    );
+    obj.rotation.z = -dir * (0.1 * lean + 0.65 * lunge);
+    keeper.mixer.setTime(now / 1000);
+    for (const side of [-1, 1])
+      keeper.arm(side === 1 ? "Left" : "Right", [
+        side * (0.48 - 0.28 * lunge),
+        1.05 + 0.2 * lunge,
+        0.29,
+      ]);
   });
-  if (!active) return null;
-  const origin = courtOrigin(kind);
-  return <group ref={group} position={origin} quaternion={courtRotation(kind)}>
-    <group ref={ball}>
-      {kind === 'soccer' ? (
-        <PolyforkModel id="match-ball-0e675d" position={[0, -0.11, 0]} />
-      ) : (
-        <mesh castShadow>
-          <sphereGeometry args={[.23, 14, 10]} />
-          <meshStandardMaterial color="#e47c32" flatShading />
+  return (
+    <group ref={ref} scale={0.68}>
+      <primitive object={keeper.scene} />
+    </group>
+  );
+}
+export function Basketball() {
+  return (
+    <group>
+      <mesh castShadow>
+        <sphereGeometry args={[0.152, 24, 16]} />
+        <meshStandardMaterial color="#ec6d23" roughness={0.87} />
+      </mesh>
+      {[0, 1, 2, 3].map((i) => (
+        <mesh
+          key={i}
+          rotation={[i === 3 ? Math.PI / 2 : 0, (i * Math.PI) / 3, 0]}
+        >
+          <torusGeometry args={[0.152, 0.005, 4, 32]} />
+          <meshStandardMaterial color="#46231b" />
         </mesh>
+      ))}
+    </group>
+  );
+}
+function Match({ basket }: { basket: boolean }) {
+  const ball = useRef<T.Group>(null),
+    guide = useRef<T.Group>(null),
+    crowd = useRef<T.Group>(null);
+  const detail = useExperience((s) => s.quality === "detail");
+  const lane = useSports((s) => s.session.lane);
+  const aiming = useSports((s) => s.session.phase === "aiming");
+  const kind = basket ? "basket" : "soccer";
+  useFrame(() => {
+    const s = useSports.getState().session,
+      now = gameNow();
+    const t =
+      s.phase === "shooting"
+        ? Math.min(1, (now - s.shotStartedAt) / (basket ? 1200 : 900))
+        : 0;
+    const b = ball.current!;
+    b.visible = !["summary", "feedback"].includes(s.phase);
+    const [x, y, z] = trajectory(basket, s.attempt, s.outcome, t);
+    b.position.set(x, y, z);
+    b.rotation.x = -t * 12;
+    if (guide.current) {
+      const power = charge(now - s.meterStartedAt),
+        target = targetPower(s.attempt);
+      guide.current.visible = s.phase === "timing" || s.phase === "ready";
+      guide.current.children.forEach((dot, i) => {
+        const f = (i + 1) / 13;
+        const [a, h, d] = trajectory(
+          true,
+          s.attempt,
+          null,
+          0.12 + f * (contact - 0.12),
+        );
+        const error = s.phase === "timing" ? power - target : 0;
+        dot.position.set(a, h + error * f * 2, d - error * f * 3);
+        ((dot as T.Mesh).material as T.MeshBasicMaterial).color.set(
+          Math.abs(error) < tolerance(s.assist) ? "#ffdd50" : "#ffffff",
+        );
+      });
+    }
+    if (crowd.current)
+      crowd.current.position.y =
+        s.outcome?.scored && s.phase === "feedback"
+          ? 0.15 * Math.abs(Math.sin(now * 0.012))
+          : 0;
+  });
+  return (
+    <group position={courtOrigin(kind)} quaternion={courtRotation(kind)}>
+      <group ref={ball}>
+        {basket ? (
+          <Basketball />
+        ) : (
+          <PolyforkModel id="match-ball-0e675d" position={[0, -0.11, 0]} />
+        )}
+      </group>
+      {basket ? (
+        <group ref={guide}>
+          {Array.from({ length: 12 }, (_, i) => (
+            <mesh key={i}>
+              <sphereGeometry args={[0.04, 7, 5]} />
+              <meshBasicMaterial />
+            </mesh>
+          ))}
+        </group>
+      ) : (
+        <>
+          <Keeper />
+          {aiming &&
+            lanes.map((l) => (
+              <mesh key={l} position={[laneX(l), 0.72, -5.1]}>
+                <ringGeometry args={[0.152, lane === l ? 0.218 : 0.17, 32]} />
+                <meshBasicMaterial color={lane === l ? "#ffdc4a" : "#ffffff"} />
+              </mesh>
+            ))}
+        </>
+      )}
+      {detail && (
+        <group ref={crowd}>
+          {[-1, 1].map((s) => (
+            <group key={s} position={[4.58 * s, -0.38, -1]}>
+              <Resident
+                role={s === 1 ? "student" : "scarf"}
+                pose="Idle"
+                yaw={-s * 1.57}
+              />
+            </group>
+          ))}
+        </group>
       )}
     </group>
-    {kind === 'soccer' && <>
-      <group ref={keeper} position={[0, 0, -4.95]}>
-        <mesh position={[0, 1.03, 0]} castShadow><capsuleGeometry args={[.19, .6, 4, 8]} /><meshStandardMaterial color="#f3c84b" flatShading /></mesh>
-        <mesh position={[0, 1.63, 0]} castShadow><sphereGeometry args={[.18, 8, 6]} /><meshStandardMaterial color="#c7875d" flatShading /></mesh>
-        {[-.16,.16].map(x => <mesh key={x} position={[x,.4,0]}><boxGeometry args={[.12,.66,.16]} /><meshStandardMaterial color="#243957" /></mesh>)}
-        {[-.29,.29].map(x => <mesh key={x} position={[x,1.22,0]} rotation={[0,0,x]}><boxGeometry args={[.12,.55,.14]} /><meshStandardMaterial color="#f3c84b" /></mesh>)}
-      </group>
-      <group ref={net} position={[0, .8, -5.35]}>
-        <mesh><planeGeometry args={[2.4, 1.4, 8, 5]} /><meshBasicMaterial color="#ffffff" wireframe transparent opacity={.4} side={THREE.DoubleSide} /></mesh>
-      </group>
-    </>}
-  </group>;
+  );
 }
-
-export function SportsScene() { return <><ActiveCourt kind="basket" /><ActiveCourt kind="soccer" /></>; }
+export function SportsScene() {
+  const kind = useSports((s) => s.session.kind);
+  return kind ? <Match key={kind} basket={kind === "basket"} /> : null;
+}

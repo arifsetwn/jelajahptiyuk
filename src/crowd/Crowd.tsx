@@ -1,3 +1,4 @@
+import { cartObstacles } from "../events/schedule";
 import { bodyShadow } from "./bodyShadow";
 import {
   createContext,
@@ -192,7 +193,7 @@ function Population({ registry }: { registry: Set<Anchor> }) {
         free.set(person.role, list);
       } else clear(a);
     }
-    const occupied: T.Vector3[] = [playerFeet];
+    const occupied: T.Vector3[] = [playerFeet,...cartObstacles];
     for (const person of selected)
       if ("node" in person) occupied.push(person.pos);
     for (const person of selected) {

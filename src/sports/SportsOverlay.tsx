@@ -1,83 +1,319 @@
-import { useEffect, useRef } from 'react';
-import { useExperience } from '../store/useExperience';
-import { MAX_SHOTS, keeperAt, medalFor, meterAt, type Lane, type SportKind } from './game';
-import { useSports } from './useSports';
-
-const title = (kind: SportKind) => kind === 'basket' ? 'Tantangan Basket' : 'Tantangan Mini Soccer';
-const laneName: Record<Lane, string> = { left: 'Kiri', center: 'Tengah', right: 'Kanan' };
-function playTone(success: boolean, context: AudioContext | null) {
-  if (!context || context.state !== 'running' || !useExperience.getState().soundEnabled) return;
-  const oscillator = context.createOscillator(); const gain = context.createGain();
-  oscillator.frequency.value = success ? 800 : 280;
-  gain.gain.setValueAtTime(.07, context.currentTime);
-  gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + .2);
-  oscillator.connect(gain); gain.connect(context.destination); oscillator.start(); oscillator.stop(context.currentTime + .2);
-  oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
-}
-
+import { useEffect, useRef, useState } from "react";
+import { Trophy, Basketball, SoccerBall } from "@phosphor-icons/react";
+import { GameShell, Hold, cue, unlock } from "../minigames/Kit";
+import { useExperience } from "../store/useExperience";
+import { useSports } from "./useSports";
+import {
+  charge,
+  lanes,
+  MAX_SHOTS,
+  medalFor,
+  targetPower,
+  tolerance,
+  type Lane,
+} from "./game";
+const names = { left: "Kiri", center: "Tengah", right: "Kanan" };
+const medals = {
+  none: "Terus berlatih",
+  gold: "Medali emas",
+  silver: "Medali perak",
+  bronze: "Medali perunggu",
+};
 export function SportsOverlay() {
-  const { nearby, session, records, storageFailed } = useSports();
-  const started = useExperience(s => s.started);
-  const blocked = useExperience(s => Boolean(s.activeLocationId || s.mapOpen || s.helpOpen || s.completionOpen));
-  const meter = useRef<HTMLDivElement>(null);
-  const keeper = useRef<HTMLSpanElement>(null);
-  const panel = useRef<HTMLElement>(null);
-  const audio = useRef<AudioContext | null>(null);
-  const phase = session.phase;
-  const active = phase !== 'idle';
-
-  useEffect(() => { if (blocked || !started) useSports.getState().close(); }, [blocked, started]);
+  const store = useSports(),
+    s = store.session,
+    k = s.kind;
+  const blocked = useExperience(
+    (v) =>
+      !v.started ||
+      !!(v.activeLocationId || v.mapOpen || v.helpOpen || v.completionOpen),
+  );
+  const [tap, setTap] = useState(false),
+    [auto, setAuto] = useState(true),
+    [help, setHelp] = useState(false);
+  const needle = useRef<HTMLElement>(null),
+    readout = useRef<HTMLSpanElement>(null);
+  const nextAt = useRef(0),
+    impact = useRef(false);
   useEffect(() => {
-    if (!active) return;
-    const previous = document.activeElement as HTMLElement | null;
-    panel.current?.focus(); useExperience.getState().setMoveInput({ x: 0, z: 0 });
-    const interrupt = () => useSports.getState().interrupt();
-    const visibility = () => { if (document.hidden) interrupt(); };
-    const keydown = (event: KeyboardEvent) => {
-      const current = useSports.getState().session;
-      if (event.code === 'Escape') { event.preventDefault(); useSports.getState().close(); }
-      if (current.kind === 'soccer' && current.phase === 'aiming') {
-        const lane = ({ ArrowLeft: 'left', ArrowDown: 'center', ArrowRight: 'right' } as Record<string, Lane>)[event.code];
-        if (lane) { event.preventDefault(); useSports.getState().chooseLane(lane); }
-      }
-      if (event.code === 'Space' && current.phase === 'timing') { event.preventDefault(); if (!event.repeat) useSports.getState().shoot(); }
-    };
-    window.addEventListener('blur', interrupt); document.addEventListener('visibilitychange', visibility); window.addEventListener('keydown', keydown);
-    let frame: number;
-    const update = () => {
-      const now = performance.now(); useSports.getState().tick(now);
-      const current = useSports.getState().session;
-      if (meter.current && current.phase === 'timing') meter.current.style.left = `${meterAt(now - current.meterStartedAt) * 100}%`;
-      if (keeper.current && current.kind === 'soccer' && ['aiming', 'timing'].includes(current.phase)) keeper.current.textContent = laneName[keeperAt(now)];
-      frame = requestAnimationFrame(update);
-    };
-    frame = requestAnimationFrame(update);
-    return () => { cancelAnimationFrame(frame); window.removeEventListener('blur', interrupt); document.removeEventListener('visibilitychange', visibility); window.removeEventListener('keydown', keydown); useExperience.getState().setMoveInput({ x: 0, z: 0 }); if (previous?.isConnected) previous.focus(); };
-  }, [active]);
-  useEffect(() => { if (phase === 'feedback' && session.outcome) playTone(session.outcome.scored, audio.current); }, [phase, session.outcome]);
-  useEffect(() => () => { void audio.current?.close(); }, []);
-
-  if (!started || blocked) return null;
-  if (!active) return nearby ? <div className="nearby-prompt sports-prompt"><span>{nearby === 'basket' ? '🏀 Lapangan basket' : '⚽ Lapangan mini soccer'}</span><button type="button" onClick={() => useSports.getState().start(nearby)}>Main <kbd>E</kbd></button></div> : null;
-  if (!session.kind) return null;
-  const kind = session.kind;
-  const record = records[kind];
-  const scored = session.outcome?.scored ?? false;
-  const begin = () => {
-    if (useExperience.getState().soundEnabled) try { audio.current ??= new AudioContext(); void audio.current.resume().catch(() => {}); } catch { /* Optional audio. */ }
-    useSports.getState().beginShot();
+    if (blocked) store.close();
+  }, [blocked]);
+  useEffect(() => {
+    if (s.phase === "aiming") cue("whistle");
+    if (s.phase === "summary") cue("win");
+  }, [s.phase]);
+  if (blocked) return null;
+  const nearby = store.nearby;
+  if (!k)
+    return nearby ? (
+      <div className="nearby-prompt sports-prompt">
+        <span>
+          {nearby === "basket" ? <Basketball /> : <SoccerBall />}{" "}
+          {nearby === "basket" ? "Basket Manahan" : "Adu penalti"} · Rekor{" "}
+          {store.records[nearby].best}
+        </span>
+        <button
+          onClick={() => {
+            unlock();
+            store.start(nearby);
+          }}
+        >
+          Main <kbd>E</kbd>
+        </button>
+      </div>
+    ) : null;
+  const basket = k === "basket",
+    max = basket ? 10 : 5;
+  const record = store.records[k],
+    target = targetPower(s.attempt),
+    range = tolerance(s.assist);
+  const ready = s.phase === "ready" || s.phase === "aiming";
+  const action = () => {
+    unlock();
+    const game = useSports.getState();
+    if (game.session.phase === "feedback") {
+      game.next();
+      return;
+    }
+    if (game.session.phase === "summary") {
+      game.close();
+      game.start(k);
+      return;
+    }
+    if (game.session.phase === "timing") {
+      game.shoot();
+      cue("kick");
+      return;
+    }
+    if (!["aiming", "ready"].includes(game.session.phase)) return;
+    impact.current = false;
+    game.beginShot();
+    if (!basket) {
+      game.shoot();
+      cue("kick");
+    }
   };
-  return <section ref={panel} tabIndex={-1} className="sports-panel" role="region" aria-label={title(kind)}>
-    <button className="sports-close" type="button" aria-label="Selesai bermain" onClick={() => useSports.getState().close()}>×</button>
-    <p className="sports-eyebrow">{kind === 'basket' ? 'LAPANGAN BASKET' : 'LAPANGAN MINI SOCCER'} · MINI GAME</p>
-    <h2>{title(kind)}</h2>
-    <div className="sports-stats"><span>Percobaan <strong>{Math.min(session.attempt + 1, MAX_SHOTS)}/{MAX_SHOTS}</strong></span><span>Skor <strong>{session.score}/{kind === 'basket' ? 10 : 5}</strong></span><span>Rekor <strong>{record.best}</strong></span></div>
-    {phase === 'ready' && <><p>Tekan tombol, lalu hentikan indikator di zona hijau agar bola masuk ring.</p><button className="sports-primary" type="button" onClick={begin}>Siap lempar</button></>}
-    {phase === 'aiming' && <><p>Pilih arah tendangan. Perhatikan posisi kiper, lalu siapkan timing.</p><div className="sports-lanes">{(['left','center','right'] as Lane[]).map(lane => <button key={lane} className={session.lane === lane ? 'selected' : ''} type="button" aria-pressed={session.lane === lane} onClick={() => useSports.getState().chooseLane(lane)}>{laneName[lane]}</button>)}</div><p className="sports-keeper">Kiper: <strong ref={keeper}>Tengah</strong></p><button className="sports-primary" type="button" onClick={begin}>Siap tendang</button></>}
-    {phase === 'timing' && <><p>Tekan <strong>{kind === 'basket' ? 'Lempar!' : 'Tendang!'}</strong> atau <kbd>Space</kbd> saat garis berada di zona hijau.</p><div className="sports-meter" aria-label="Indikator timing"><div className="sports-zone" style={{ width: kind === 'basket' ? '30%' : '35%', left: kind === 'basket' ? '35%' : '32.5%' }} /><div ref={meter} className="sports-needle" /></div>{kind === 'soccer' && <p className="sports-keeper">Kiper: <strong ref={keeper}>Tengah</strong></p>}<button className="sports-primary" type="button" onClick={() => useSports.getState().shoot()}>{kind === 'basket' ? 'Lempar!' : 'Tendang!'}</button></>}
-    {phase === 'shooting' && <p role="status">{kind === 'basket' ? 'Bola melayang ke ring…' : 'Bola meluncur ke gawang…'}</p>}
-    {phase === 'feedback' && <><p role="status" className={scored ? 'sports-success' : ''}><strong>{session.outcome?.message}</strong></p><button className="sports-primary" type="button" onClick={() => useSports.getState().next()}>{session.attempt === MAX_SHOTS - 1 ? 'Lihat hasil' : 'Percobaan berikutnya'}</button></>}
-    {phase === 'summary' && <><p className="sports-summary">{session.score} / {kind === 'basket' ? 10 : 5} poin · {medalFor(kind, session.score) === 'none' ? 'Terus berlatih!' : `Medali ${medalFor(kind, session.score)}`}</p><p>Rekor terbaik: {record.best} poin · {record.sessions} sesi selesai</p><div className="sports-actions"><button className="sports-primary" type="button" onClick={() => { useSports.getState().close(); useSports.getState().start(kind); }}>Main lagi</button><button type="button" onClick={() => useSports.getState().close()}>Selesai</button></div></>}
-    {storageFailed && <p role="status" className="sports-storage">Penyimpanan tidak tersedia. Rekor hanya tersimpan selama sesi ini.</p>}
-  </section>;
+  const release = () => {
+    if (useSports.getState().session.phase === "timing") action();
+  };
+  function tick(now: number) {
+    const game = useSports.getState(),
+      current = game.session;
+    if (needle.current)
+      needle.current.style.left =
+        (current.phase === "timing"
+          ? charge(now - current.meterStartedAt) * 100
+          : 0) + "%";
+    if (readout.current)
+      readout.current.textContent =
+        now - current.meterStartedAt > 350 ? names[current.keeper] : "…";
+    if (current.phase === "shooting") {
+      if (
+        !impact.current &&
+        now - current.shotStartedAt >= (basket ? 864 : 648)
+      ) {
+        impact.current = true;
+        cue(current.outcome?.scored ? "net" : basket ? "rim" : "miss");
+      }
+      game.tick(now);
+      if (useSports.getState().session.phase === "feedback")
+        nextAt.current = now + 1450;
+    } else if (current.phase === "feedback" && auto && now >= nextAt.current)
+      game.next();
+  }
+  function keys(code: string, down: boolean) {
+    const lane = (
+      {
+        ArrowLeft: "left",
+        ArrowRight: "right",
+        ArrowUp: "center",
+        ArrowDown: "center",
+      } as Record<string, Lane>
+    )[code];
+    if (down && lane && !basket) store.chooseLane(lane);
+    if (code === "Space") {
+      if (down) action();
+      else if (!tap) release();
+    }
+  }
+  const dots = (
+    <div
+      className="mg-mark"
+      aria-label={s.history.length + " percobaan selesai"}
+    >
+      {Array.from({ length: MAX_SHOTS }, (_, i) => (
+        <span
+          key={i}
+          className={!s.history[i] ? "" : s.history[i].scored ? "yes" : "no"}
+        >
+          {!s.history[i] ? i + 1 : s.history[i].scored ? "✓" : "×"}
+        </span>
+      ))}
+    </div>
+  );
+  return (
+    <GameShell
+      kind={k}
+      name={basket ? "Basket" : "Penalti"}
+      stats={
+        <>
+          {dots}
+          <strong>
+            {s.score}/{max}
+          </strong>
+        </>
+      }
+      tick={tick}
+      keyAction={keys}
+      interrupt={store.interrupt}
+      exit={store.close}
+      wide={s.phase === "summary"}
+    >
+      {(ready || s.phase === "timing") && (
+        <>
+          {basket ? (
+            <>
+              <p>
+                {s.phase === "timing"
+                  ? "Lepaskan di bagian bergaris"
+                  : tap
+                    ? "Ketuk untuk mulai, ketuk lagi untuk melepas"
+                    : "Tahan lalu lepaskan di bagian bergaris"}
+              </p>
+              <div className="mg-track" aria-label="Tenaga lemparan">
+                <span
+                  style={{
+                    left: (target - range) * 100 + "%",
+                    width: range * 200 + "%",
+                  }}
+                />
+                <i ref={needle} />
+              </div>
+              {tap ? (
+                <button className="mg-primary" onClick={action}>
+                  {ready ? "Isi tenaga" : "Lepaskan"}
+                </button>
+              ) : (
+                <Hold start={action} finish={release} cancel={store.interrupt}>
+                  {ready ? "Tahan untuk lempar" : "Lepaskan!"}
+                </Hold>
+              )}
+            </>
+          ) : (
+            <>
+              <p>
+                {s.assist ? (
+                  <>
+                    Kiper bergerak ke <span ref={readout} />
+                  </>
+                ) : (
+                  "Baca langkah kiper dan pilih arah kosong."
+                )}
+              </p>
+              <div className="mg-row">
+                {lanes.map((l) => (
+                  <button
+                    key={l}
+                    aria-pressed={s.lane === l}
+                    onClick={(e) => {
+                      store.chooseLane(l);
+                      e.currentTarget.closest("section")?.focus();
+                    }}
+                  >
+                    {names[l]}
+                  </button>
+                ))}
+              </div>
+              <button className="mg-primary" onClick={action}>
+                Tendang
+              </button>
+            </>
+          )}
+          <button onClick={() => setHelp(!help)} aria-expanded={help}>
+            {help ? "Tutup opsi" : "Bantuan & kontrol"}
+          </button>
+          {help && (
+            <>
+              <p>
+                Spasi untuk aksi{basket ? "" : ", panah untuk arah"}. Lima
+                kesempatan · Rekor {record.best}/{max}
+              </p>
+              <div className="mg-row">
+                <button
+                  aria-pressed={s.assist}
+                  onClick={() =>
+                    useSports.setState({ session: { ...s, assist: !s.assist } })
+                  }
+                >
+                  {basket ? "Zona lebar" : "Petunjuk kiper"}
+                </button>
+                {basket && (
+                  <button
+                    aria-pressed={tap}
+                    onClick={() => {
+                      store.interrupt();
+                      setTap(!tap);
+                    }}
+                  >
+                    Dua ketuk
+                  </button>
+                )}
+                <button aria-pressed={auto} onClick={() => setAuto(!auto)}>
+                  Lanjut otomatis
+                </button>
+              </div>
+            </>
+          )}
+        </>
+      )}
+      {s.phase === "shooting" && (
+        <b>{basket ? "Bola melayang…" : "Bola meluncur…"}</b>
+      )}
+      {s.phase === "feedback" && (
+        <>
+          <h2>{s.outcome?.message}</h2>
+          <button className="mg-primary" onClick={store.next}>
+            {s.attempt === 4 ? "Lihat hasil" : "Lanjut"}
+          </button>
+        </>
+      )}
+      {s.phase === "summary" && (
+        <>
+          <strong className="mg-stamp">
+            <Trophy weight="fill" />
+            {medals[medalFor(k, s.score)]}
+          </strong>
+          <h2>
+            {s.score} dari {max} poin
+          </h2>
+          {dots}
+          <p>
+            Rekor {record.best} · {record.sessions} sesi selesai
+          </p>
+          <p>
+            {basket
+              ? s.history.filter((o) => o.code === "clean").length +
+                " lemparan bersih"
+              : lanes
+                  .map(
+                    (l) =>
+                      names[l] +
+                      " " +
+                      s.history.filter((o) => o.lane === l && o.scored).length +
+                      "/" +
+                      s.history.filter((o) => o.lane === l).length,
+                  )
+                  .join(" · ")}
+          </p>
+          <button className="mg-primary" onClick={action}>
+            Main lagi
+          </button>
+          <button onClick={store.close}>Kembali menjelajah</button>
+        </>
+      )}
+      {store.storageFailed && (
+        <small>Rekor hanya tersedia selama sesi ini.</small>
+      )}
+    </GameShell>
+  );
 }

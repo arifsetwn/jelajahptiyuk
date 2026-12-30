@@ -170,3 +170,13 @@ Sebagian model 3D *low-poly* pada `public/models/` (kendaraan, pepohonan, dan pe
 Karakter dari Polyfork ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Mesh dan material digabung, warna dioptimalkan dan klip animasi ditambahkan melalui `scripts/prepare-crowd.mjs`. Animasi tambahan dari Quaternius Universal Animation Library (CC0) melalui [Polyfork](https://polyfork.dev/cdn/anim-index.json).
 
 [student-with-backpack-65d2b4](https://polyfork.dev/asset/student-with-backpack-65d2b4), [student-in-a-hoodie-7c8223](https://polyfork.dev/asset/student-in-a-hoodie-7c8223), [cairo-woman-in-a-headscarf-base](https://polyfork.dev/asset/cairo-woman-in-a-headscarf-base), [school-teacher-8b8bfc](https://polyfork.dev/asset/school-teacher-8b8bfc), [civic-security-officer-30b6fb](https://polyfork.dev/asset/civic-security-officer-30b6fb), [hospital-nurse-base](https://polyfork.dev/asset/hospital-nurse-base), [man-walking-base](https://polyfork.dev/asset/man-walking-base), [tourist-with-a-backpack-base](https://polyfork.dev/asset/tourist-with-a-backpack-base), [woman-with-shopping-bag-base](https://polyfork.dev/asset/woman-with-shopping-bag-base), [street-vendor-base](https://polyfork.dev/asset/street-vendor-base), [riverside-jogger-base](https://polyfork.dev/asset/riverside-jogger-base), [student-with-a-backpack-base](https://polyfork.dev/asset/student-with-a-backpack-base)
+
+## Fotografer Kampus
+
+Tekan **C** atau ketuk ikon kamera saat menjelajah. Pilih misi, dekati subjek, lalu atur sudut dan zoom. Lengkapi tujuh misi untuk mengumpulkan sembilan stempel. Foto yang diterima dapat diganti dan diunduh dari album. Foto tersimpan di IndexedDB pada peramban dan perangkat yang digunakan. Menghapus data situs juga menghapus album.
+
+[Lihat rencana dan skenario uji](docs/PLAN-FOTOGRAFER-KAMPUS.md) · [Album lengkap](docs/visual/fotografer/album-lengkap.jpg)
+
+## Aset ikan
+
+Model [Koi](https://polyfork.dev/asset/koi-base) dan [Reef Fish](https://polyfork.dev/asset/reef-fish-base) karya Polyfork digunakan dengan lisensi [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Gim menyesuaikan warna, proporsi, dan gerak renang untuk lima variasi ikan serta menambahkan kumis pada lele.

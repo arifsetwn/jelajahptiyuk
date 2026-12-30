@@ -1,3 +1,7 @@
+import {useFrame} from "@react-three/fiber";
+import {useRef} from "react";
+import {netMotion} from "../sports/flight";
+import {Basketball} from "../sports/SportsScene";
 import {Resident} from "../crowd/Crowd";
 import type {Role} from "../crowd/routes";
 import { SoccerPitch, SoccerGoal, goalZ } from "./SoccerPitch";
@@ -239,9 +243,16 @@ export function CampusBuilding({ location }: { location: CampusLocation }) {
 
 
 function BasketballHoop({ z, rotationY = 0 }: { z: number; rotationY?: number }) {
+  const net=useRef<THREE.Object3D|null>(null);
+  useFrame(()=>{
+    if(!net.current||z>0)return;
+    const stretch=netMotion("basket")*.26;
+    net.current.scale.y=1+stretch;
+    net.current.position.y=-2.39*stretch;
+  });
   return (
     <group position={[0, 0.1, z]} rotation={[0, rotationY, 0]}>
-      <PolyforkModel id="yard-basketball-post-b71ee3" />
+      <PolyforkModel id="yard-basketball-post-b71ee3" onSceneReady={obj=>{net.current=obj.getObjectByName("net-mesh")??null}}/>
     </group>
   );
 }
@@ -253,7 +264,7 @@ export function CampusSportsCourts() {
       <group position={courtOrigin("soccer")} quaternion={courtRotation("soccer")}>
         <SoccerPitch />
         <SoccerGoal z={-goalZ} />
-        <SoccerGoal z={goalZ} rotationY={Math.PI} />
+        {activeKind!=="soccer"&&<SoccerGoal z={goalZ} rotationY={Math.PI} />}
         {activeKind !== 'soccer' && (
           <PolyforkModel id="match-ball-0e675d" position={[0.3, 0.1, 1.2]} />
         )}
@@ -262,8 +273,8 @@ export function CampusSportsCourts() {
       <group position={courtOrigin("basket")} quaternion={courtRotation("basket")}>
         <BasketballFloor />
         <BasketballHoop z={-4.72} />
-        <BasketballHoop z={4.72} rotationY={Math.PI} />
-        {activeKind !== 'basket' && <mesh position={[-0.8, 0.27, -0.6]} castShadow><sphereGeometry args={[0.2, 10, 7]} /><meshStandardMaterial color="#dc7337" flatShading /></mesh>}
+        {activeKind!=="basket"&&<BasketballHoop z={4.72} rotationY={Math.PI} />}
+        {activeKind !== 'basket' && <group position={[-.8,.255,-.6]}><Basketball/></group>}
       </group>
     </group>
   );

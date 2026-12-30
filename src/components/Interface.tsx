@@ -1,3 +1,6 @@
+import {areas as photoAreas} from "../photography/missions";
+import {PhotoUI} from "../photography/PhotoUI";
+import {openLens,usePhoto} from "../photography/store";
 import {Minimap} from "../minimap/Minimap";
 import {LocationModal, PassportModal, Sheet} from "./Passport";
 import {createAmbience} from "./planetAudio";
@@ -279,6 +282,7 @@ function Header() {
             </div>
           )}
         </div>
+        {cameraMode==="follow"&&<IconButton label="Fotografer Kampus (C)" onClick={openLens}><Camera size={21}/></IconButton>}
         <IconButton label="Buka peta" active={mapOpen} onClick={() => setMapOpen(true)}>
           <MapTrifold size={21} />
         </IconButton>
@@ -343,6 +347,7 @@ function HelpModal() {
     { icon: MapPin, title: "Mengumpulkan stempel", text: "Tekan E atau ketuk tombol informasi di dekat gedung. Kunjunganmu masuk ke Paspor Jelajah." },
     { icon: MapTrifold, title: "Mencari tujuan", text: "Tekan M atau ketuk minimap. Pilih lokasi, lalu ikuti garis oranye. Ketuk N untuk mengunci arah utara." },
     { icon: GlobeHemisphereEast, title: "Menjelajahi globe", text: "Ketuk ikon globe, lalu seret untuk memutar. Cubit layar atau gulir untuk mengatur jarak." },
+    { icon: Camera, title: "Fotografer Kampus", text: "Tekan C atau ketuk kamera. Seret untuk membidik, cubit untuk zoom, lalu tekan Spasi atau tombol rana. Buka Album untuk mencari misi." },
     { icon: GameController, title: "Bermain di kampus", text: "Dekati lapangan untuk bermain basket atau sepak bola. Mau memancing? Cari dermaga di danau." },
   ];
 
@@ -393,7 +398,7 @@ function CampusMap() {
           <h2>{locations.length} tempat untuk dikenali.</h2>
           <small>Pilih pin atau nama lokasi untuk memulai navigasi. Ikuti Jl. Garuda Mas ke utara lewat Edutorium atau ke selatan lewat gerbang untuk menuju Solo.</small>
         </div>
-        {target ? <button className="route-start" onClick={()=>navigate(target)}>Arahkan ke {getLocation(target)?.mapLabel} →</button> : <p>{visited.length} lokasi sudah dikunjungi.</p>}
+        {target ? <button className="route-start" onClick={()=>navigate(target)}>Arahkan ke {photoAreas.find(a=>a.id===target)?.name??getLocation(target)?.mapLabel} →</button> : <p>{visited.length} lokasi sudah dikunjungi.</p>}
       </div>
       <div className="mini-key" aria-label="Legenda minimap">
         <b>Minimap</b><span>🟡 Belum dikunjungi</span><span>✅ Sudah dikunjungi</span>
@@ -530,6 +535,7 @@ function TouchControls() {
 }
 
 export function Interface() {
+  const photography=usePhoto(s=>s.mode!=="off");
   const fishingActive = useFishing(s => s.session.phase !== "idle");
   const sportsActive = useSports(s => s.session.phase !== "idle");
   const started = useExperience((state) => state.started);
@@ -540,7 +546,9 @@ export function Interface() {
     <>
       <BackgroundAudio />
       <div className="interface-layer">
-        <Header />
+        <PhotoUI/>
+        {!photography&&<>
+        {!fishingActive && !sportsActive && <Header />}
         <Minimap hidden={!!(overview || sportsActive || fishingActive)} />
         {!fishingActive && !sportsActive && !overview && <ProgressPanel />}
         <NearbyPrompt />
@@ -553,6 +561,7 @@ export function Interface() {
         <HelpModal />
         <CampusMap />
         <CompletionModal />
+        </>}
       </div>
     </>
   );

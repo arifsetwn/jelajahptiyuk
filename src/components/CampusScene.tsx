@@ -1,3 +1,7 @@
+import {PhotoCamera} from "../photography/Camera";
+import {usePhoto} from "../photography/store";
+import { podiumHull } from "./walidahSteps";
+import { WalidahGrounds } from "./WalidahGrounds";
 import {Crowd} from "../crowd/Crowd";
 import { lakeFence } from "../lake";
 import { BuildingMaterials, SurfaceMaterial } from "./SurfaceMaterial";
@@ -18,6 +22,7 @@ import { Html } from "@react-three/drei";
 import {
   CuboidCollider,
   TrimeshCollider,
+  ConvexHullCollider,
   Physics,
   RigidBody,
 } from "@react-three/rapier";
@@ -245,8 +250,9 @@ function BuildingLOD({ location }: { location: (typeof locations)[number] }) {
     const { started, cameraMode, quality } = useExperience.getState();
     const distance = camera.position.distanceToSquared(center);
     const simplified = !started && quality === "light" && !!model && distance > 55 ** 2;
+    const range = model === "walidah" ? 42 : 30;
     const near = (!started && !simplified) || cameraMode === "overview" ||
-      distance < (detail.current.visible ? 33**2 : 30**2);
+      distance < (range + (detail.current.visible ? 3 : 0)) ** 2;
     detail.current.visible = near;
     distant.current.visible = !near && (simplified || distance < 62**2);
   });
@@ -287,7 +293,8 @@ function BuildingLOD({ location }: { location: (typeof locations)[number] }) {
 
 function World() {
   const overview = useExperience((s) => s.cameraMode === "overview");
-  const labels = useExperience(s=>s.started) && !overview;
+  const takingPhoto=usePhoto(s=>s.mode!=="off");
+  const playingSport=useSports(s=>s.session.phase!=="idle"); const fishingNow=useFishing(s=>s.session.phase!=="idle"); const labels = useExperience(s=>s.started) && !overview && !playingSport && !fishingNow && !takingPhoto;
   const light = useExperience((s) => s.quality === "light");
   return (
     <>
@@ -379,27 +386,31 @@ function World() {
           );
         })}
 
-        {footprints.map(({ id, half, rotation, position: [x, , z] }) => (
+        {footprints.map(({ id, kind, half, rotation, position: [x, , z] }) => (
           <group
             key={id}
             position={worldPoint(x, z)}
             rotation={worldSurfaceTilt(x, z)}
           >
-            <mesh
-              position={[0, -0.61, 0]}
+            {kind !== "siti-walidah" && <mesh
+              position={[0, kind === "edutorium" ? -.99 : -.61, 0]}
               rotation={[0, rotation ?? 0, 0]}
               receiveShadow
             >
               <boxGeometry
-                args={[half[0] * 2 + 0.5, 1.24, half[2] * 2 + 0.5]}
+                args={[half[0] * 2 + 0.5, kind === "edutorium" ? 2 : 1.24, half[2] * 2 + 0.5]}
               />
               <meshStandardMaterial color="#bcaa90" />
-            </mesh>
-            <CuboidCollider
-              args={half}
-              position={[0, half[1], 0]}
-              rotation={[0, rotation ?? 0, 0]}
-            />
+            </mesh>}
+            {kind === "siti-walidah" ? (
+              <ConvexHullCollider args={[podiumHull]} />
+            ) : (
+              <CuboidCollider
+                args={half}
+                position={[0, half[1], 0]}
+                rotation={[0, rotation ?? 0, 0]}
+              />
+            )}
           </group>
         ))}
       </RigidBody>
@@ -407,6 +418,7 @@ function World() {
       {locations.map((location) => (
         <BuildingLOD key={location.id} location={location} />
       ))}
+      <WalidahGrounds />
       <CampusOneGate />
       <CampusStreetStalls />
       <CampusSportsCourts />
@@ -430,6 +442,7 @@ function World() {
       )}
       <FishingSpot showLabel={labels} />
       <Player />
+      <PhotoCamera/>
       {benchmark && <VisualRoute />}
       {!originalLighting && <MorningLight />}
     </>

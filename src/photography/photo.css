@@ -1,0 +1,346 @@
+.photo-ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  z-index: 65;
+  display: grid;
+  place-items: center;
+  outline: none;
+  color: #132c52;
+  font:
+    600 14px/1.5 "Plus Jakarta Sans",
+    sans-serif;
+  isolation: isolate;
+}
+.photo-ui:has(.photo-book, .photo-preview) {
+  background: #0d214f99;
+  backdrop-filter: blur(5px);
+}
+.photo-ui :is(button, a),
+.photo-link,
+.photo-ui span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  min-width: 48px;
+  border: 0;
+  padding: 9px 13px;
+  background: #e6edf9;
+  color: #153665;
+  font:
+    600 16px/1.2 Fredoka,
+    sans-serif;
+  text-decoration: none;
+  border-radius: 16px;
+  cursor: pointer;
+}
+.photo-ui :is(button, a):focus-visible,
+.photo-link:focus-visible {
+  outline: 3px solid #ffae30;
+  outline-offset: 2px;
+}
+.photo-ui button:disabled {
+  opacity: 0.55;
+}
+.photo-ui :is(button, a):active {
+  scale: 0.96;
+}
+.photo-ui svg:not(.photo-slot svg),
+.photo-link svg {
+  font-size: 22px;
+}
+.photo-ui .photo-yellow,
+.photo-link {
+  background: #ffda56;
+  box-shadow: 0 3px #d49b14;
+}
+.photo-ui .photo-view {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+  background: linear-gradient(#071b4244, transparent 20% 67%, #071b4280);
+}
+.photo-view.grid-on:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #fff7 1px, transparent 1px),
+    linear-gradient(#fff7 1px, transparent 1px);
+  background-size: 33.333% 33.333%;
+}
+.photo-top,
+.photo-bar,
+.photo-focus,
+.photo-ui .photo-close {
+  position: absolute;
+}
+.photo-top {
+  top: max(14px, env(safe-area-inset-top));
+  left: 4%;
+  right: 4%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.photo-top button,
+.photo-bar button {
+  pointer-events: auto;
+}
+.photo-ui :is(.photo-top, .photo-bar) :is(button, strong) {
+  color: white;
+  background: #102b50e8;
+  border: 1px solid #ffffff80;
+  border-radius: 30px;
+}
+.photo-ui strong {
+  font:
+    600 16px Fredoka,
+    sans-serif;
+  padding: 9px 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.photo-ui .photo-bar strong.focused {
+  background: #056547;
+}
+.photo-ui button[aria-pressed="true"] {
+  background: #ffda56;
+  color: #112f60;
+}
+.photo-focus {
+  width: clamp(84px, 18vmin, 168px);
+  aspect-ratio: 1;
+  border: 2px dashed white;
+  border-radius: 20%;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px #132c52);
+}
+.photo-focus.sharp {
+  border: 3px solid #ffe361;
+}
+.photo-bar {
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+  width: min(96%, 440px);
+}
+.photo-row,
+.photo-zoom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.photo-zoom {
+  gap: 4px;
+}
+.photo-bar .photo-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+.photo-ui .photo-bar .photo-shutter {
+  border: 5px solid white;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  color: #143263;
+  background: #ffda56;
+  box-shadow:
+    inset 0 0 0 3px #153665,
+    0 4px 15px #142e5588;
+}
+.photo-ui .photo-shutter svg {
+  font-size: 30px;
+}
+.photo-bar .photo-row button:not(.photo-shutter) {
+  font-size: 14px;
+  padding: 6px;
+  justify-self: center;
+  min-width: 94px;
+}
+.photo-preview,
+.photo-book {
+  position: relative;
+  width: min(92vw, 880px);
+  max-height: 92dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  background: #fffcf5;
+  padding: clamp(14px, 3vw, 32px);
+  border: 2px solid #143263;
+  box-shadow: 0 6px #143263;
+  border-radius: 28px;
+}
+.photo-ui :is(h2, h3) {
+  font:
+    700 clamp(22px, 4vw, 34px)/1.08 Fredoka,
+    sans-serif;
+  margin: 6px 0;
+}
+.photo-ui h3 {
+  font-size: 21px;
+}
+.photo-ui p {
+  margin: 8px 0;
+}
+.photo-book header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.photo-ui small {
+  color: #2e579a;
+  font-weight: 700;
+}
+.photo-book progress {
+  width: 100%;
+  accent-color: #2359c6;
+  margin-bottom: 12px;
+}
+.photo-pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+.photo-pages section {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  background: white;
+  border: 1px solid #cad5e6;
+  border-radius: 12px;
+  box-shadow: 0 4px 7px #14326314;
+}
+.photo-pages p {
+  flex: 1;
+  font-size: 13px;
+}
+.photo-slots {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.photo-ui .photo-slot {
+  position: relative;
+  flex: 1;
+  height: 120px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: linear-gradient(155deg, #d2edff, #e7ede5);
+  color: #4167a0;
+}
+.photo-slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-ui .photo-slot svg:last-child:not(:first-child) {
+  position: absolute;
+  bottom: 6px;
+  right: 5px;
+  background: white;
+  color: #148564;
+  font-size: 25px;
+  border-radius: 50%;
+}
+.photo-book span {
+  font-size: 14px;
+  cursor: default;
+}
+.photo-book span.won {
+  background: #ffecac;
+}
+.photo-book > .photo-row {
+  margin-bottom: 16px;
+}
+.photo-preview {
+  text-align: center;
+  width: min(92vw, 680px);
+}
+.photo-preview .photo-row {
+  margin-top: 14px;
+}
+.photo-ui .photo-close {
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+}
+.photo-ui .photo-print {
+  padding: 6px;
+  background: white;
+  box-shadow: 0 4px 16px #14326322;
+  max-width: 100%;
+  border-radius: 8px;
+  cursor: zoom-in;
+}
+.photo-print img {
+  max-width: 100%;
+  max-height: 49dvh;
+}
+.photo-ui .photo-full {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  background: #08182e;
+  cursor: zoom-out;
+}
+.photo-full img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+@media (max-width: 420px) {
+  .app-header:has([aria-label="Fotografer Kampus (C)"]) .compact-brand {
+    font-size: 0;
+    padding: 4px;
+  }
+  .photo-top strong {
+    font-size: 14px;
+  }
+  .photo-bar .photo-row {
+    gap: 3px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .photo-bar {
+    right: 3%;
+    width: 205px;
+    bottom: 10px;
+    gap: 4px;
+  }
+  .photo-top {
+    top: 8px;
+  }
+  .photo-bar .photo-row {
+    display: flex;
+    gap: 5px;
+  }
+  .photo-bar .photo-shutter {
+    order: -1;
+    margin: 0 50px;
+  }
+  .photo-ui .photo-bar strong {
+    font-size: 13px;
+    padding: 5px 9px;
+  }
+  .photo-ui .photo-bar .photo-shutter {
+    height: 56px;
+    width: 56px;
+  }
+}

@@ -1,3 +1,7 @@
+import {PhotoLink} from "../photography/PhotoUI";
+import { Album } from "../fishing/FishingOverlay";
+import { useSports } from "../sports/useSports";
+import { useFishing } from "../fishing/useFishing";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowsOut,
@@ -306,6 +310,7 @@ export function LocationModal() {
 
 export function PassportModal() {
   const visited = useExperience((s) => s.visitedLocationIds);
+  const [activities, showActivities] = useState(false);
   const [id, review] = useState<string | null>(null);
   const place = getLocation(id);
   const close = () => useExperience.getState().setMapOpen(false);
@@ -314,40 +319,63 @@ export function PassportModal() {
     <Sheet name="Paspor Jelajah" close={close}>
       <div className="pass-book">
         <h2>Paspor Jelajah</h2>
-        <Progress count={visited.length} />
-        <div className="pass-awards">
-          {awards.map(([n, label]) => (
-            <div key={n} className={visited.length >= n ? "earned" : ""}>
-              <Trophy weight="fill" />
-              {label}
-              <small>{visited.length >= n ? "Diraih" : n + " stempel"}</small>
-            </div>
+        <div className="mg-row">
+          {["Kunjungan", "Aktivitas"].map((name, i) => (
+            <button
+              key={name}
+              className="activity-tab"
+              aria-pressed={activities === !!i}
+              onClick={() => showActivities(!!i)}
+            >
+              {name}
+            </button>
           ))}
         </div>
-        <p>
-          Pilih stempel untuk melihat kembali tempat yang sudah kamu kunjungi.
-        </p>
-        <div className="pass-grid">
-          {[...locations]
-            .sort((a, b) => a.id.localeCompare(b.id))
-            .map((l) => {
-              const has = visited.includes(l.id);
-              return (
-                <button
-                  key={l.id}
-                  disabled={!has}
-                  onClick={() => review(l.id)}
-                  aria-label={l.title + (has ? ", dikunjungi" : ", terkunci")}
-                >
-                  <strong>
-                    {has ? <CheckCircle weight="fill" /> : <Lock />}
-                    {l.id.slice(1)}
-                  </strong>
-                  {l.mapLabel}
-                </button>
-              );
-            })}
-        </div>
+        {activities ? (
+          <Activities />
+        ) : (
+          <>
+            <Progress count={visited.length} />
+            <div className="pass-awards">
+              {awards.map(([n, label]) => (
+                <div key={n} className={visited.length >= n ? "earned" : ""}>
+                  <Trophy weight="fill" />
+                  {label}
+                  <small>
+                    {visited.length >= n ? "Diraih" : n + " stempel"}
+                  </small>
+                </div>
+              ))}
+            </div>
+            <p>
+              Pilih stempel untuk melihat kembali tempat yang sudah kamu
+              kunjungi.
+            </p>
+            <div className="pass-grid">
+              {[...locations]
+                .sort((a, b) => a.id.localeCompare(b.id))
+                .map((l) => {
+                  const has = visited.includes(l.id);
+                  return (
+                    <button
+                      key={l.id}
+                      disabled={!has}
+                      onClick={() => review(l.id)}
+                      aria-label={
+                        l.title + (has ? ", dikunjungi" : ", terkunci")
+                      }
+                    >
+                      <strong>
+                        {has ? <CheckCircle weight="fill" /> : <Lock />}
+                        {l.id.slice(1)}
+                      </strong>
+                      {l.mapLabel}
+                    </button>
+                  );
+                })}
+            </div>
+          </>
+        )}
       </div>
       <footer>
         <button onClick={close}>
@@ -355,5 +383,49 @@ export function PassportModal() {
         </button>
       </footer>
     </Sheet>
+  );
+}
+
+function Activities() {
+  const { basket, soccer } = useSports((s) => s.records);
+  const count = useFishing((s) => Object.keys(s.collection).length);
+  const medal = {
+    none: "Belum ada medali",
+    bronze: "Perunggu",
+    silver: "Perak",
+    gold: "Emas",
+  };
+  return (
+    <>
+      <PhotoLink/>
+      <h3>Rekor sepanjang waktu</h3>
+      <div className="pass-awards">
+        {[
+          [
+            "Tangan Emas",
+            basket.best,
+            10,
+            "Basket dekat Manahan · " + medal[basket.medal],
+          ],
+          ["Lima Gol", soccer.best, 5, "Mini soccer · " + medal[soccer.medal]],
+          ["Sahabat Danau", count, 5, "Dermaga UMS · jenis ikan"],
+        ].map(([title, value, max, location]) => (
+          <div key={title} className={value === max ? "earned" : ""}>
+            <Trophy weight="fill" />
+            {title}
+            <b>
+              {value}/{max}
+            </b>
+            <small>{location}</small>
+          </div>
+        ))}
+      </div>
+      <h3>Koleksi ikan</h3>
+      <Album />
+      <p>
+        Aktivitas ini opsional. Kumpulkan 15 stempel lokasi untuk menyelesaikan
+        tur.
+      </p>
+    </>
   );
 }

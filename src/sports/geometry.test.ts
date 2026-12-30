@@ -5,8 +5,11 @@ import {
   edges,
   footprints,
   roadPoint,
+  soloPlots,
 } from "../data/roadNetwork";
-import { atHeight, worldPoint } from "../worldGeometry";
+import { railX } from "../components/bataraGeometry";
+import { trees } from "../data/treeSites";
+import { atHeight, surface, worldPoint } from "../worldGeometry";
 import { courtOrigin, courtRotation, sportPrompt } from "./geometry";
 
 it("keeps the soccer pitch and both goals clear of buildings and streets", () => {
@@ -34,17 +37,22 @@ it("keeps the soccer pitch and both goals clear of buildings and streets", () =>
   expect(sportPrompt("soccer").distanceTo(worldPoint(16, -64))).toBeLessThan(6);
 });
 
-it("keeps the basketball sidelines clear of the Edutorium foundation and roads", () => {
+it("keeps basketball clear of Manahan, the railway, trees and roads", () => {
   const court = courtOrigin("basket");
   const local = courtRotation("basket").invert();
-  const edu = footprints.find((lot) => lot.kind === "edutorium")!;
-  const [x, , z] = edu.position;
-  const center = worldPoint(x, z).sub(court).applyQuaternion(local);
-  const yaw = edu.rotation ?? 0;
-  const extent =
-    (edu.half[0] + 0.25) * Math.abs(Math.cos(yaw)) +
-    (edu.half[2] + 0.25) * Math.abs(Math.sin(yaw));
-  expect(center.x - extent - 3.5).toBeGreaterThan(1);
+  const stadium = soloPlots.find((lot) => lot.model === "manahan")!;
+  const radius = Math.hypot(3.5, 5.5);
+  const arena = atHeight(surface(stadium.x, stadium.z, true));
+  expect(court.distanceTo(arena)).toBeGreaterThan(
+    radius + Math.hypot(stadium.w, stadium.d) / 2 + 2,
+  );
+  for (const [x, z] of trees) {
+    expect(court.distanceTo(worldPoint(x, z))).toBeGreaterThan(radius + 2);
+  }
+  for (let z = 53; z <= 151; z++) {
+    expect(court.distanceTo(worldPoint(railX, z))).toBeGreaterThan(radius + 3);
+  }
+  expect(sportPrompt("basket").distanceTo(worldPoint(-36.2, 73))).toBeLessThan(1);
   for (const [a, b] of edges) {
     for (let i = 0; i <= 100; i++) {
       const p = atHeight(roadPoint(a, b, i / 100))
@@ -55,7 +63,7 @@ it("keeps the basketball sidelines clear of the Edutorium foundation and roads",
         Math.max(0, Math.abs(p.x) - 3.5),
         Math.max(0, Math.abs(p.z) - 5.5),
       );
-      expect(gap, a + "-" + b).toBeGreaterThan(3);
+      expect(gap, a + "-" + b).toBeGreaterThan(4.8);
     }
   }
 });

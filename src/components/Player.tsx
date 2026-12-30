@@ -1,3 +1,7 @@
+import {usePhoto} from "../photography/store";
+import {CameraReward} from "../photography/Camera";
+import {gameNow} from "../minigames/time";
+import {BASKET_OFFSETS} from "../sports/game";
 import {live} from "../minimap/live";
 import {PlanetPreview} from "./planetSites";
 import { PlanetCamera } from "./planetCamera";
@@ -138,6 +142,7 @@ export function Player() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if(usePhoto.getState().mode!=="off")return;
       if (event.code === "Space" && event.target instanceof HTMLButtonElement) return;
       keys.current[event.code] = true;
       if (
@@ -229,7 +234,11 @@ export function Player() {
     if (!rigidBody) return;
 
     const state = useExperience.getState();
-    const position = rigidBody.translation();
+    if(usePhoto.getState().mode!=="off"){
+ keys.current={};isMoving.current=false;
+ rigidBody.setLinvel({x:0,y:0,z:0},true);return;
+ }
+ const position = rigidBody.translation();
     const sportSession = useSports.getState().session;
     if (
       useFishing.getState().session.phase !== "idle" ||
@@ -337,6 +346,8 @@ export function Player() {
     const state = useExperience.getState();
     const position = rigidBody.translation();
     playerFeet.set(position.x,position.y,position.z);
+    if(character.current)character.current.visible=usePhoto.getState().mode==="off";
+    if(usePhoto.getState().mode!=="off")return;
     live.facing.set(Math.sin(heading.current),0,Math.cos(heading.current)).applyQuaternion(frame.current);
     camera.getWorldDirection(live.camera);
 
@@ -349,25 +360,25 @@ export function Player() {
     const sportSession = useSports.getState().session;
     const sportsActive = sportSession.phase !== "idle" && sportSession.kind;
     const shooting = sportSession.phase === "shooting";
+    const followThrough=shooting?Math.max(0,1-(gameNow()-sportSession.shotStartedAt)/480):0;
+    const raising=sportSession.kind==="basket"&&sportSession.phase==="timing";
     if (leftArm.current)
       leftArm.current.rotation.x = THREE.MathUtils.lerp(
         leftArm.current.rotation.x,
-        oppositeSwing,
+        raising?-1.4:followThrough&&sportSession.kind==="basket"?-2.5:oppositeSwing,
         animationSpeed,
       );
     if (rightArm.current) {
       const reelPull =
         fishingPhase === "reeling"
-          ? Math.sin(performance.now() * 0.014) * 0.16
+          ? Math.sin(gameNow() * 0.014) * 0.16
           : 0;
       rightArm.current.rotation.x = THREE.MathUtils.lerp(
         rightArm.current.rotation.x,
         fishing
           ? -1.05 + reelPull
           : sportsActive && sportSession.kind === "basket"
-            ? shooting
-              ? -2
-              : -0.5
+            ? raising?-1.4:-.5-2*followThrough
             : swing,
         animationSpeed,
       );
@@ -381,11 +392,11 @@ export function Player() {
     if (rightLeg.current)
       rightLeg.current.rotation.x = THREE.MathUtils.lerp(
         rightLeg.current.rotation.x,
-        shooting && sportSession.kind === "soccer" ? -0.8 : oppositeSwing,
+        shooting && sportSession.kind === "soccer" ? -1.45*followThrough : oppositeSwing,
         animationSpeed,
       );
     if (character.current) {
-      const bob = isMoving.current
+      const bob = raising?-.08:sportSession.kind==="basket"&&shooting?.16*followThrough:isMoving.current
         ? Math.abs(Math.sin(walkPhase.current * 2)) * 0.045
         : 0;
       character.current.position.y = THREE.MathUtils.lerp(
@@ -479,30 +490,23 @@ export function Player() {
     }
     view.active = false;
     camera.up.copy(UP).applyQuaternion(frame.current);
+    if ((sportsActive||fishing)&&camera instanceof THREE.PerspectiveCamera&&camera.view?.enabled)camera.clearViewOffset();
     if (sportsActive) {
       const origin = courtOrigin(sportSession.kind!);
       const portrait = size.width / size.height < 0.82;
       const rotation = courtRotation(sportSession.kind!);
       camera.up.copy(UP).applyQuaternion(rotation);
-      cameraTarget
-        .set(portrait ? 3 : 8, portrait ? 8 : 9, portrait ? 15 : 11)
-        .applyQuaternion(rotation)
-        .add(origin);
-      lookTarget.set(0, 1.2, -1.8).applyQuaternion(rotation).add(origin);
+      const basket=sportSession.kind==="basket";
+      const offset=basket?(BASKET_OFFSETS[sportSession.attempt]??0):0;
+      const short=size.height<520&&!portrait;
+      cameraTarget.set(offset+(portrait?1.85:2.65),basket?3.45:4.45,portrait?10.4:8.5).applyQuaternion(rotation).add(origin);
+      lookTarget.set(short?3.6:offset*.27,basket?1.02:-.85,-2.9).applyQuaternion(rotation).add(origin);
     } else if (fishing) {
       camera.up.copy(UP).applyQuaternion(LAKE_ROTATION);
-      cameraTarget
-        .set(-8, 10, 11)
-        .applyQuaternion(LAKE_ROTATION)
-        .add(FISHING_STAND);
-      lookTarget
-        .copy(FISHING_FLOAT)
-        .lerp(FISHING_STAND, 0.45)
-        .addScaledVector(camera.up, size.width < 600 ? -0.5 : 1.5);
-      if (size.height < 500 && size.width > size.height)
-        lookTarget.add(
-          new THREE.Vector3(3, 0, 2.2).applyQuaternion(LAKE_ROTATION),
-        );
+      const short=size.height<520&&size.width>size.height;
+      cameraTarget.set(size.width<size.height?-2.35:-3.5,3.6,6.3).applyQuaternion(LAKE_ROTATION).add(FISHING_STAND);
+      lookTarget.copy(FISHING_FLOAT).lerp(FISHING_STAND,.31).addScaledVector(camera.up,.84);
+      if(short)lookTarget.add(new THREE.Vector3(2.8,0,.5).applyQuaternion(LAKE_ROTATION));
     } else {
       const portrait = size.width / size.height < 0.82;
       const height =
@@ -563,7 +567,7 @@ export function Player() {
       return;
     }
 
-    if (!cameraInitialized.current) {
+    if (!cameraInitialized.current || reduced?.matches) {
       camera.position.copy(cameraTarget);
       camera.lookAt(lookTarget);
       cameraInitialized.current = true;
@@ -588,6 +592,7 @@ export function Player() {
     >
       <CapsuleCollider args={[0.51, 0.34]} />
       <group ref={character} position={[0, HERO_OFFSET, 0]} scale={HERO_SCALE}>
+        <CameraReward/>
         <VoxelHero
           leftArm={leftArm}
           rightArm={rightArm}

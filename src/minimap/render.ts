@@ -1,3 +1,4 @@
+import {areas} from "../photography/missions";
 import { Vector3 } from "three";
 import { CENTER, surface, WORLD_RADIUS } from "../worldGeometry";
 import {
@@ -77,7 +78,7 @@ export function renderer(
     last = new Vector3();
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const k = 100 / radius,
-    goal = target ? doors.get(target) : undefined;
+    area=areas.find(a=>a.id===target)?.point, goal = area??(target ? doors.get(target) : undefined);
   let path: Vector3[] = [],
     anchor: Vector3 | undefined,
     length = 0;
@@ -186,7 +187,7 @@ export function renderer(
       const node = snap(here);
       if (node !== anchor) {
         anchor = node;
-        path = route(node, goal);
+        path = area ? [...route(node,snap(area)),area] : route(node, goal);
         length = path.reduce(
           (sum, p, i) => (i ? sum + metres(path[i - 1], p) : 0),
           0,

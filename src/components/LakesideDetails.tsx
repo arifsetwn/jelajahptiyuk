@@ -1,3 +1,4 @@
+import {track} from "../photography/store";
 import {Resident} from "../crowd/Crowd";
 import { useExperience } from "../store/useExperience";
 import { WORLD_RADIUS, UP } from "../worldGeometry";
@@ -28,6 +29,8 @@ function SwimmingDuck({
     const z = Math.sin(angle) * radius * 0.62;
     const y = groundY(x, z);
     duck.current.position.set(x, y + 0.12, z);
+    duck.current.updateWorldMatrix(true,false);
+    track("duck"+phase,duck.current.matrixWorld,.2,.52*scale);
     normal.current.set(x, WORLD_RADIUS + y, z).normalize();
     duck.current.quaternion.setFromUnitVectors(UP, normal.current);
     const velocityX = -Math.sin(angle) * radius * speed;

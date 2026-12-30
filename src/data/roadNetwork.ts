@@ -278,7 +278,7 @@ export const entrances = locations.map(({ id, position: [x, , z] }) => {
     L07: 6,
     L09: 4.5,
     L10: 10,
-    L11: 9,
+    L11: 9.6,
     L12: 5,
     L14: 4,
   };
@@ -293,10 +293,11 @@ export const entrances = locations.map(({ id, position: [x, , z] }) => {
 });
 
 // Half extents for the existing campus models, measured in their local axes.
+export const EDU_SCALE = 1.23;
 const dimensions: Record<string, [number, number, number]> = {
   "siti-walidah": [6, 4.25, 6],
   bookstore: [3.62, 2.94, 2.31],
-  edutorium: [6.6, 3.1, 5.1],
+  edutorium: [6.6 * EDU_SCALE, 3.1 * EDU_SCALE, 5.1 * EDU_SCALE],
   auditorium: [3.5, 2.6, 5.55],
   hospital: [4.8, 3.6, 3],
   "academic-yellow": [3.5, 3.7, 2.3],

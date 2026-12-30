@@ -1,3 +1,8 @@
+import { actor } from "../events/assets";
+import { useGLTF } from "@react-three/drei";
+import { Suspense, useEffect } from "react";
+import { CampusEvents } from "../events/CampusEvents";
+import { CampusAnimals } from "./CampusAnimals";
 import {live} from "../minimap/live";
 import {Resident} from "../crowd/Crowd";
 import {courtOrigin,courtRotation} from "../sports/geometry";
@@ -367,6 +372,37 @@ function BecakWheel({ position, radius = 0.72 }: { position: [number, number, nu
   );
 }
 
+function BecakDriver() {
+  const vendor = useGLTF(import.meta.env.BASE_URL + "models/crowd/vendor.glb");
+  const rig = useMemo(() => actor(vendor, "sitting"), [vendor]);
+  const crank = useRef<THREE.Group>(null);
+  useEffect(() => () => {
+    rig.mixer.stopAllAction();
+    rig.mesh.skeleton.dispose();
+    (rig.mesh.material as THREE.Material).dispose();
+  }, [rig]);
+  useFrame(({ clock, camera }, dt) => {
+    if (!crank.current || camera.position.distanceToSquared(live.becak) > 1600) return;
+    const angle = clock.elapsedTime * 3 / (0.82 * 0.6);
+    crank.current.rotation.x = angle;
+    rig.mixer.update(dt);
+    for (const s of [-1, 1]) {
+      const side = s > 0 ? "Left" : "Right";
+      rig.arm(side, [s * .32, .36 / 1.22, .72 / 1.22]);
+      rig.arm(side, [s * .21, (-.47 + s * .14 * Math.cos(angle)) / 1.22,
+        (.26 + s * .14 * Math.sin(angle)) / 1.22], true);
+    }
+  });
+  return <>
+    <group position={[0, 1.27, -1.23]} scale={1.22}><primitive object={rig.scene} /></group>
+    <group ref={crank} position={[0, .71, -.87]}>
+      {[-1, 1].map(s => <mesh key={s} position={[s * .2, s * .14, 0]}>
+        <boxGeometry args={[.32, .055, .08]} /><meshStandardMaterial color="#364452" />
+      </mesh>)}
+    </group>
+  </>;
+}
+
 function Becak() {
   const becak = useRef<RapierRigidBody>(null);
   useFrame(({ clock }) => {
@@ -395,13 +431,13 @@ function Becak() {
       ))}
       <mesh position={[0, 2.66, 0.48]} rotation={[0.05, 0, 0]} castShadow><boxGeometry args={[1.96, 0.12, 1.75]} /><meshStandardMaterial color="#53aeb0" flatShading /></mesh>
 
-      <mesh position={[0, 0.86, -0.42]} rotation={[0.62, 0, 0]} castShadow><boxGeometry args={[0.09, 0.09, 2.55]} /><meshStandardMaterial color="#246a78" /></mesh>
-      <mesh position={[0, 0.78, -0.73]} rotation={[-0.62, 0, 0]} castShadow><boxGeometry args={[0.09, 0.09, 1.72]} /><meshStandardMaterial color="#246a78" /></mesh>
-      <mesh position={[0, 1.06, -0.72]} castShadow><boxGeometry args={[1.05, 0.08, 0.08]} /><meshStandardMaterial color="#246a78" /></mesh>
-      <mesh position={[0, 1.18, -1.17]} rotation={[0.25, 0, 0]} castShadow><boxGeometry args={[0.54, 0.12, 0.3]} /><meshStandardMaterial color="#4a352d" /></mesh>
-      <mesh position={[0, 0.62, -0.92]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.18, 0.035, 7, 16]} /><meshStandardMaterial color="#d5b148" /></mesh>
-      {[-0.32, 0.32].map((pedalX) => <mesh key={pedalX} position={[pedalX, 0.62, -0.92]} castShadow><boxGeometry args={[0.36, 0.06, 0.12]} /><meshStandardMaterial color="#5a6264" /></mesh>)}
-      <group position={[0, 0.54, -0.96]} rotation={[0, 0, 0]}><Resident role="vendor" /></group>
+      <mesh position={[0, .68, -.61]} castShadow><boxGeometry args={[.09, .09, 1.68]} /><meshStandardMaterial color="#246a78" /></mesh>
+      <mesh position={[0, 1.15, -.51]} castShadow><boxGeometry args={[.08, .96, .08]} /><meshStandardMaterial color="#246a78" /></mesh>
+      <mesh position={[0, 1.63, -.51]} castShadow><boxGeometry args={[.92, .065, .065]} /><meshStandardMaterial color="#283e4a" /></mesh>
+      <mesh position={[0, .95, -1.23]}><boxGeometry args={[.08, .55, .08]} /><meshStandardMaterial color="#246a78" /></mesh>
+      <mesh position={[0, 1.21, -1.23]} castShadow><boxGeometry args={[.42, .12, .32]} /><meshStandardMaterial color="#4a352d" /></mesh>
+      <mesh position={[0, .71, -.87]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[.14, .025, 7, 16]} /><meshStandardMaterial color="#d5b148" /></mesh>
+      <Suspense fallback={null}><BecakDriver /></Suspense>
       </group>
     </RigidBody>
   );
@@ -414,6 +450,8 @@ export function CampusLife() {
       <Bird radius={21.5} height={9.8} speed={0.105} phase={0.38} />
       <Bird radius={19} height={8.5} speed={0.115} phase={0.76} />
       <Bird radius={22} height={10.4} speed={0.1} phase={1.12} />
+      <CampusAnimals />
+      <CampusEvents />
       <Airplane />
       <Cloud base={[-34, 12, -32]} speed={0.38} scale={1.25} />
       <Cloud base={[4, 10.5, -38]} speed={0.28} scale={0.9} />

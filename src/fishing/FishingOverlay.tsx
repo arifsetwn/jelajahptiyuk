@@ -1,132 +1,296 @@
-import { useEffect, useRef, useState } from 'react';
-import { useExperience } from '../store/useExperience';
-import { FISH, indicatorAt, reelProgress, type FishDefinition } from './game';
-import { useFishing } from './useFishing';
-import { useSports } from '../sports/useSports';
+import { useEffect, useState, useRef } from "react";
+import { Fish, Medal } from "@phosphor-icons/react";
+import { GameShell, Hold, unlock, cue } from "../minigames/Kit";
+import { useExperience } from "../store/useExperience";
+import { useSports } from "../sports/useSports";
+import { FISH, indicatorAt, reelProgress } from "./game";
+import { useFishing, reel } from "./useFishing";
 
-function FishPicture({ fish }: { fish: FishDefinition }) {
-  return <svg viewBox="0 0 180 90" className="fish-picture" role="img" aria-label={`Ilustrasi ${fish.name}`}>
-    <path d="M122 45 168 13 168 77Z" fill={fish.color} />
-    <path d="M59 24 78 6 101 24M59 66 80 84 101 66" fill={fish.color} opacity=".7" />
-    <ellipse cx="77" cy="45" rx={fish.id === 'lele' ? 62 : 55} ry={fish.id === 'gurame' ? 32 : 25} fill={fish.color} />
-    <circle cx="42" cy="38" r="5" fill="#142c3d" />
-    <path d="M69 32Q83 45 69 59" fill="none" stroke="#142c3d" strokeWidth="3" opacity=".4" />
-    {fish.id === 'lele' && <path d="M24 47 3 32M24 49 3 66" stroke={fish.color} strokeWidth="3" />}
-  </svg>;
+export function Album() {
+  const collection = useFishing((s) => s.collection);
+  return (
+    <ul className="mg-list">
+      {FISH.map((f) => (
+        <li key={f.id}>
+          <b>
+            <svg
+              width="34"
+              height="20"
+              viewBox="0 0 40 24"
+              aria-hidden="true"
+              style={{ verticalAlign: "middle", marginRight: 5 }}
+              fill={collection[f.id] ? f.color : "#687994"}
+            >
+              <ellipse
+                cx="23"
+                cy="12"
+                rx={f.id === "lele" ? 16 : 14}
+                ry={
+                  f.id === "gurame"
+                    ? 11
+                    : f.id === "lele"
+                      ? 5
+                      : f.id === "nila"
+                        ? 9
+                        : 7
+                }
+              />
+              <path
+                d={
+                  f.id === "patin" ? "M13 12L0 1 4 12 0 23Z" : "M14 12L2 5V19Z"
+                }
+              />
+              <circle cx="31" cy="11" r="1.6" fill="#17283d" />
+              {f.id === "lele" && (
+                <path stroke="#687994" d="M35 14l4 6M33 14l2 7" />
+              )}
+            </svg>
+            {f.name}
+          </b>
+          <span>
+            {collection[f.id]
+              ? collection[f.id].count +
+                " ekor · " +
+                collection[f.id].bestCm +
+                " cm"
+              : "Belum ditemukan"}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
 }
-
 export function FishingOverlay() {
-  const fishing = useFishing();
-  const { session, nearby, collection, storageFailed } = fishing;
-  const phase = session.phase;
-  const active = phase !== 'idle';
-  const sportsBusy = useSports(s => s.nearby !== null || s.session.phase !== 'idle');
-  const experience = useExperience();
-  const blocked = !!(experience.activeLocationId || experience.mapOpen || experience.helpOpen || experience.completionOpen);
-  const [album, setAlbum] = useState(false);
-  const meter = useRef<HTMLDivElement>(null);
-  const reelBar = useRef<HTMLDivElement>(null);
-  const panel = useRef<HTMLElement>(null);
-  const mainButton = useRef<HTMLButtonElement>(null);
-  const audio = useRef<AudioContext | null>(null);
-
+  const game = useFishing(),
+    s = game.session,
+    phase = s.phase;
+  const busy = useSports((v) => !!v.nearby || v.session.phase !== "idle");
+  const blocked = useExperience(
+    (v) =>
+      !v.started ||
+      !!(v.activeLocationId || v.mapOpen || v.helpOpen || v.completionOpen),
+  );
+  const [album, setAlbum] = useState(false),
+    [easy, setEasy] = useState(false),
+    [tap, setTap] = useState(false);
+  const marker = useRef<HTMLElement>(null),
+    progress = useRef<HTMLProgressElement>(null),
+    hint = useRef<HTMLParagraphElement>(null),
+    last = useRef(0);
+  const count = Object.keys(game.collection).length,
+    fish = FISH.find((f) => f.id === s.fishId);
   useEffect(() => {
-    if (blocked || !experience.started) useFishing.getState().close();
-  }, [blocked, experience.started]);
+    if (blocked) game.close();
+  }, [blocked]);
   useEffect(() => {
-    if (!active) { setAlbum(false); return; }
-    const previous = document.activeElement as HTMLElement | null;
-    panel.current?.focus();
-    useExperience.getState().setMoveInput({ x: 0, z: 0 });
-    const interrupt = () => { useFishing.getState().ready(); setAlbum(false); };
-    const visibility = () => { if (document.hidden) interrupt(); };
-    const keydown = (event: KeyboardEvent) => {
-      if (event.code === 'Escape') { event.preventDefault(); useFishing.getState().close(); }
-      if (event.code === 'Space' && useFishing.getState().session.phase === 'timing') {
-        event.preventDefault();
-        if (!event.repeat) useFishing.getState().pull();
+    if (phase === "idle") setAlbum(false);
+    if (phase === "timing") cue("bite");
+    if (phase === "result") cue(s.result?.caught ? "win" : "miss");
+  }, [phase]);
+  if (blocked) return null;
+  if (phase === "idle")
+    return game.nearby && !busy ? (
+      <div className="nearby-prompt fishing-prompt">
+        <span>
+          <Fish /> Danau UMS · {count}/5
+        </span>
+        <button onClick={game.start}>
+          Mancing <kbd>E</kbd>
+        </button>
+      </div>
+    ) : null;
+  function tick(now: number) {
+    game.tick(now);
+    if (marker.current)
+      marker.current.style.left =
+        (phase === "timing" ? indicatorAt(now - s.biteAt!) : reel.tension) *
+          100 +
+        "%";
+    if (progress.current && phase === "reeling") {
+      progress.current.value = s.manual
+        ? reel.progress
+        : reelProgress(now - s.reelStartedAt!);
+      if (hint.current && s.manual) {
+        const text =
+          reel.tension > 0.76
+            ? "Kendurkan!"
+            : reel.tension < 0.15
+              ? "Senar kendur, gulung!"
+              : reel.held
+                ? "Menggulung…"
+                : "Tahan untuk menggulung";
+        if (hint.current.textContent !== text) hint.current.textContent = text;
+        if (reel.held && now - last.current > 540) {
+          last.current = now;
+          cue("reel");
+        }
       }
-    };
-    window.addEventListener('blur', interrupt);
-    document.addEventListener('visibilitychange', visibility);
-    window.addEventListener('keydown', keydown);
-    let frame: number;
-    const update = () => {
-      const now = performance.now();
-      useFishing.getState().tick(now);
-      const current = useFishing.getState().session;
-      if (meter.current && current.phase === 'timing') meter.current.style.left = `${indicatorAt(now - current.biteAt!) * 100}%`;
-      if (reelBar.current && current.phase === 'reeling') reelBar.current.style.width = `${reelProgress(now - current.reelStartedAt!) * 100}%`;
-      frame = requestAnimationFrame(update);
-    };
-    frame = requestAnimationFrame(update);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('blur', interrupt);
-      document.removeEventListener('visibilitychange', visibility);
-      window.removeEventListener('keydown', keydown);
-      useExperience.getState().setMoveInput({ x: 0, z: 0 });
-      if (previous?.isConnected) previous.focus();
-    };
-  }, [active]);
-  useEffect(() => {
-    if (phase === 'timing') mainButton.current?.focus();
-    if (!useExperience.getState().soundEnabled || (phase !== 'timing' && phase !== 'result')) return;
-    const context = audio.current;
-    if (!context || context.state !== 'running') return;
-    const tone = context.createOscillator();
-    const gain = context.createGain();
-    tone.frequency.value = phase === 'timing' ? 660 : session.result?.caught ? 880 : 240;
-    gain.gain.setValueAtTime(.08, context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + .25);
-    tone.connect(gain); gain.connect(context.destination); tone.start(); tone.stop(context.currentTime + .25);
-    tone.onended = () => { tone.disconnect(); gain.disconnect(); };
-  }, [phase, session.result]);
-  useEffect(() => () => { void audio.current?.close(); }, []);
-
-  if (blocked || !experience.started) return null;
-  if (!active) return nearby && !sportsBusy ? <div className="nearby-prompt fishing-prompt"><span>🎣 Kantin tepi danau</span><button onClick={fishing.start}>Mancing <kbd>E</kbd></button></div> : null;
-  const fish = FISH.find(f => f.id === session.fishId);
-  const title = album ? 'Koleksi ikan' : phase === 'ready' ? 'Santai sejenak, yuk.' : phase === 'waiting' ? 'Menunggu sambaran…' : phase === 'timing' ? 'Ikan menyambar!' : phase === 'reeling' ? 'Tarik ikannya!' : session.result?.caught ? `${fish!.name} tertangkap!` : 'Ikannya lepas…';
-  const cast = () => {
-    if (useExperience.getState().soundEnabled) {
-      try { audio.current ??= new AudioContext(); void audio.current.resume().catch(() => {}); } catch { /* Audio is optional. */ }
     }
-    fishing.cast();
+  }
+  const cast = () => {
+    unlock();
+    game.ready();
+    game.cast(undefined, !easy);
+    cue("water");
   };
-  return <section ref={panel} tabIndex={-1} className="fishing-panel" role="region" aria-label="Mini game mancing">
-    <button className="fishing-close" aria-label="Selesai mancing" onClick={fishing.close}>×</button>
-    <p className="fishing-eyebrow">KANTIN TEPI DANAU · MANCING</p>
-    <div aria-live="polite"><h2>{title}</h2></div>
-    {album ? <>
-      <p>{Object.keys(collection).length} / {FISH.length} jenis ditemukan · tersimpan di perangkat ini</p>
-      <div className="fish-album">{FISH.map(f => <article key={f.id} className={collection[f.id] ? '' : 'undiscovered'}>
-        <FishPicture fish={f} /><strong>{f.name}</strong><small>{f.rarity}</small>
-        <span>{collection[f.id] ? `${collection[f.id].count} tangkapan · rekor ${collection[f.id].bestCm} cm` : 'Belum tertangkap'}</span>
-      </article>)}</div>
-      <button onClick={() => setAlbum(false)}>Kembali</button>
-    </> : <>
-      {phase === 'ready' && <><p>Lempar umpan, lalu tarik saat indikator masuk zona hijau. Tidak perlu terburu-buru.</p><button className="fishing-primary" onClick={cast}>Lempar umpan</button></>}
-      {phase === 'waiting' && <p>Perhatikan pelampung. Nikmati suasana danau sebentar.</p>}
-      {phase === 'timing' && <>
-        <p>Tekan <strong>Tarik!</strong> atau <kbd>Space</kbd> saat garis berada di zona hijau.</p>
-        <div className="fishing-meter" aria-label="Indikator timing, tarik saat berada dalam zona hijau">
-          <div className="fishing-zone" style={{ left: `${(1 - fish!.zone) * 50}%`, width: `${fish!.zone * 100}%` }} />
-          <div ref={meter} className="fishing-needle" />
-        </div><button ref={mainButton} className="fishing-primary" onClick={() => fishing.pull()}>Tarik!</button>
-      </>}
-      {phase === 'reeling' && <>
-        <p>Ikan sudah terkait. Tahan sebentar sampai ikan berhasil diangkat ke dermaga.</p>
-        <div className="reel-progress" role="progressbar" aria-label="Proses menarik ikan" aria-valuemin={0} aria-valuemax={100}>
-          <div ref={reelBar} />
-        </div>
-      </>}
-      {phase === 'result' && <>
-        {session.result?.caught ? <div className="fish-result"><FishPicture fish={fish!} /><p><strong>{session.result.cm} cm</strong> · {fish!.rarity}<br />{session.result.isNew ? '✨ Koleksi baru!' : session.result.record ? '✨ Rekor baru!' : 'Ditambahkan ke koleksi'}</p></div> : <p>Tidak apa-apa. Lempar lagi dan tunggu indikator memasuki zona hijau.</p>}
-        <button className="fishing-primary" onClick={fishing.ready}>Mancing lagi</button>
-      </>}
-      <div className="fishing-actions">{(phase === 'ready' || phase === 'result') && <button onClick={() => setAlbum(true)}>Koleksi ({Object.keys(collection).length}/5)</button>}<button onClick={fishing.close}>Selesai</button></div>
-    </>}
-    {storageFailed && <p role="status">Penyimpanan perangkat tidak tersedia. Koleksi hanya tersimpan selama sesi ini.</p>}
-  </section>;
+  const grip = (held: boolean) => {
+    game.tick();
+    reel.held = held;
+  };
+  const toggle = () => grip(!reel.held);
+  function keys(code: string, down: boolean) {
+    if (code !== "Space" || album) return;
+    const state = useFishing.getState().session;
+    if (state.phase === "reeling" && state.manual) {
+      if (!tap) grip(down);
+      else if (down) toggle();
+      return;
+    }
+    if (!down) return;
+    if (state.phase === "ready" || state.phase === "result") cast();
+    if (state.phase === "timing") game.pull();
+  }
+  const track = (width: number) => (
+    <div className="mg-track">
+      <span
+        style={{ left: (1 - width) * 50 + "%", width: width * 100 + "%" }}
+      />
+      <i ref={marker} />
+    </div>
+  );
+  return (
+    <GameShell
+      kind="fishing"
+      name="Danau UMS"
+      stats={<strong>{count}/5 ikan</strong>}
+      exit={game.close}
+      tick={tick}
+      keyAction={keys}
+      interrupt={() => {
+        reel.held = false;
+      }}
+      wide={album}
+    >
+      {album ? (
+        <>
+          <h2>Koleksi ikan</h2>
+          <Album />
+          <button onClick={() => setAlbum(false)}>Kembali</button>
+        </>
+      ) : (
+        <>
+          {phase === "ready" && (
+            <>
+              <h2>Mancing di dermaga</h2>
+              <p>
+                {easy
+                  ? "Tarik di zona bergaris. Ikan digulung otomatis."
+                  : "Saat pelampung tenggelam, tarik lalu jaga tegangan senar."}
+              </p>
+              <div className="mg-row">
+                <button aria-pressed={!easy} onClick={() => setEasy(false)}>
+                  Manual
+                </button>
+                <button aria-pressed={easy} onClick={() => setEasy(true)}>
+                  Santai
+                </button>
+              </div>
+              <button className="mg-primary" onClick={cast}>
+                Lempar umpan
+              </button>
+            </>
+          )}
+          {phase === "waiting" && <p>Perhatikan pelampung…</p>}
+          {phase === "timing" && fish && (
+            <>
+              <h2>Ikan menyambar!</h2>
+              {!s.manual && track(fish.zone)}
+              <button
+                className="mg-primary fishing-primary"
+                onClick={() => game.pull()}
+              >
+                Tarik!
+              </button>
+            </>
+          )}
+          {phase === "reeling" && (
+            <>
+              <h2>Tarik ikannya!</h2>
+              <progress aria-label="Jarak tarikan" max="1" ref={progress} />
+              {s.manual && (
+                <>
+                  <p ref={hint}>Jaga tegangan</p>
+                  {track(0.55)}
+                  {tap ? (
+                    <button className="mg-primary" onClick={toggle}>
+                      Gulung / kendurkan
+                    </button>
+                  ) : (
+                    <Hold
+                      start={() => grip(true)}
+                      finish={() => grip(false)}
+                      cancel={() => grip(false)}
+                    >
+                      Tahan untuk gulung
+                    </Hold>
+                  )}
+                </>
+              )}
+            </>
+          )}
+          {phase === "result" && (
+            <>
+              {s.result?.caught && fish ? (
+                <>
+                  <strong className="mg-stamp">
+                    <Medal />
+                    {s.result.isNew
+                      ? "Spesies baru"
+                      : s.result.record
+                        ? "Rekor baru"
+                        : fish.rarity}
+                  </strong>
+                  <h2>{fish.name} tertangkap!</h2>
+                  <p>
+                    {s.result.cm} cm · {fish.rarity} · Rekor{" "}
+                    {game.collection[fish.id]?.bestCm} cm
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2>Ikannya lepas…</h2>
+                  <p>
+                    {s.reason ??
+                      (s.manual
+                        ? "Tarik segera setelah pelampung tenggelam."
+                        : "Tarik saat penunjuk di zona bergaris.")}
+                  </p>
+                </>
+              )}
+              <button className="mg-primary" onClick={cast}>
+                Lempar lagi
+              </button>
+            </>
+          )}
+          {(phase === "ready" || phase === "result") && (
+            <div className="mg-row">
+              <button onClick={() => setAlbum(true)}>Koleksi {count}/5</button>
+              {phase === "ready" && !easy ? (
+                <button aria-pressed={tap} onClick={() => setTap(!tap)}>
+                  Dua ketuk
+                </button>
+              ) : (
+                <button onClick={phase === "result" ? game.ready : game.close}>
+                  {phase === "result" ? "Pilih mode" : "Selesai"}
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+      {game.storageFailed && (
+        <small>Koleksi hanya tersedia selama sesi ini.</small>
+      )}
+    </GameShell>
+  );
 }

@@ -1,3 +1,7 @@
+import {useFrame} from "@react-three/fiber";
+import {netMotion} from "../sports/flight";
+import {useRef} from "react";
+import type {Mesh} from "three";
 import { Facade } from "./landmarkGeometry";
 import { useMemo, useEffect } from "react";
 import { CanvasTexture, SRGBColorSpace } from "three";
@@ -96,11 +100,13 @@ export function SoccerGoal({
   rotationY?: number;
 }) {
   const goal = useMemo(buildGoal, []);
+  const net=useRef<Mesh>(null);
+  useFrame(()=>{if(net.current&&z<0)net.current.scale.z=1+netMotion("soccer")*.85});
   return (
     <mesh
       position={[0, 0.1, z]}
       rotation={[0, rotationY, 0]}
-      geometry={goal}
+      ref={net} geometry={goal}
       castShadow
     >
       <meshStandardMaterial vertexColors />

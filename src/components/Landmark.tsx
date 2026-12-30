@@ -1,8 +1,9 @@
+import { EDU_SCALE } from "../data/roadNetwork";
 import { legacySurfaces } from "../data/visualMode";
 import { useBuildingMaterials } from "./SurfaceMaterial";
 import { LakeLife, CanteenTables } from "./LakesideDetails";
 import { useEffect, useMemo } from "react";
-import { CanvasTexture, DoubleSide, SRGBColorSpace } from "three";
+import { CanvasTexture, PlaneGeometry, DoubleSide, SRGBColorSpace } from "three";
 import { landmarkGeometry, type LandmarkId } from "./landmarkGeometry";
 
 const letter = (id: string) => ({
@@ -14,6 +15,8 @@ const letter = (id: string) => ({
   ink: "#fff1c4",
 });
 const signs = {
+  walidah: {y:1.645,z:5.96,w:6.4,h:0.32,lines:["GEDUNG INDUK SITI WALIDAH"],ink:"#20334a"},
+  riverside: {y:0.59,z:0.14,w:11.7,h:0.53,lines:["UNIVERSITAS MUHAMMADIYAH SURAKARTA"],ink:"#ffffff"},
   pasar: {
     y: 3.77,
     z: 3.52,
@@ -174,16 +177,17 @@ const signs = {
     lines: ["UMS Store"],
     ink: "#39823c",
   },
+  eduBadge: {y:0.64,z:5.07,w:0.7,h:0.25,lines:["UMS"],ink:"#153c86"},
   edutorium: {
-    y: 5.94,
-    z: 4.64,
+    y: 4.96,
+    z: 4.43,
     w: 3.73,
-    h: 0.82,
+    h: 0.52,
     lines: ["Edutorium UMS"],
-    ink: "#193965",
+    ink: "#153c86",
   },
 };
-function Sign({ id }: { id: keyof typeof signs }) {
+export function Sign({ id }: { id: keyof typeof signs }) {
   const spec = signs[id];
   const { y, z, w, h, lines, ink } = spec;
   const x = "x" in spec ? spec.x : 0;
@@ -222,10 +226,22 @@ function Sign({ id }: { id: keyof typeof signs }) {
     map.anisotropy = 4;
     return map;
   }, [id, lines, w, h, ink]);
+  const panel = useMemo(() => {
+    const geometry = new PlaneGeometry(w,h,id==="walidah"?48:1);
+    if(id==="walidah"){
+      const p=geometry.attributes.position;
+      for(let i=0;i<p.count;i++){
+        const a=p.getX(i)/z;
+        p.setXYZ(i,z*Math.sin(a),p.getY(i),z*(Math.cos(a)-1));
+      }
+    }
+    return geometry;
+  },[id,w,h,z]);
+  useEffect(()=>()=>panel.dispose(),[panel]);
   useEffect(() => () => texture.dispose(), [texture]);
   return (
     <mesh position={[x, y, z]}>
-      <planeGeometry args={[w, h]} />
+      <primitive object={panel} attach="geometry" />
       <meshBasicMaterial
         map={texture}
         transparent
@@ -248,7 +264,7 @@ export function Landmark({
   );
   const materials = useBuildingMaterials(id === "gate");
   return (
-    <group>
+    <group scale={id === "edutorium" ? EDU_SCALE : 1}>
       {materials && geometry.groups.length ? (
         <mesh geometry={geometry} material={materials} castShadow receiveShadow />
       ) : (
@@ -257,10 +273,11 @@ export function Landmark({
         </mesh>
       )}
       {!far && id === "pti" && <PtiCreativeLogo />}
+      {!far && id === "edutorium" && <Sign id="eduBadge" />}
       {!far && id === "hospital" && <Sign id="igd" />}
       {!far && id === "danau" && <LakeLife />}
       {!far && id === "kantin" && <CanteenTables />}
-      {!far && id !== "danau" && id !== "walidah" && <Sign id={id} />}
+      {!far && id !== "danau" && <Sign id={id} />}
     </group>
   );
 }

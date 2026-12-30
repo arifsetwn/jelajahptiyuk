@@ -18,3 +18,13 @@ jobs:
       - uses: actions/checkout@v6
       - name: Run tests and build the Dokploy image
         run: docker build -t jelajah-pti:ci .
+      - name: Check running container and game assets
+        run: |
+          container=$(docker run --rm -d -p 127.0.0.1:18080:8080 jelajah-pti:ci)
+          trap 'docker stop "$container"' EXIT
+          base=http://127.0.0.1:18080
+          curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$base/healthz" -o /dev/null
+          curl -fsS "$base/" | grep -q '/assets/'
+          for file in audio/mangkuk-bakso.wav models/crowd/vendor.glb models/fishing/{koi,reef-fish}-base.glb; do
+            curl -fsS "$base/$file" | cmp - "public/$file"
+          done

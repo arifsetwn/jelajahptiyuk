@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { canteen, coffee, footprints, footpaths, nodes } from "../data/roadNetwork";
+import { EDU_SCALE, canteen, coffee, footprints, footpaths, nodes } from "../data/roadNetwork";
 import { landmarkGeometry } from "./landmarkGeometry";
 
 it.each([
@@ -23,6 +23,7 @@ it.each([
     const { half } = footprints.find((l) => l.kind === kind)!;
     for (const far of [false, true]) {
       const g = landmarkGeometry(id, far);
+      if (id === "edutorium") g.scale(EDU_SCALE, EDU_SCALE, EDU_SCALE);
       g.computeBoundingBox();
       const { min, max } = g.boundingBox!;
       expect(min.y).toBeLessThanOrEqual(0.01);
@@ -107,5 +108,19 @@ it("contains the canteen roof and counters within the reserved footprint", () =>
   const { min, max } = g.boundingBox!;
   expect(Math.max(-min.x, max.x)).toBeLessThanOrEqual(3.6);
   expect(Math.max(-min.z, max.z)).toBeLessThanOrEqual(2.6);
+  g.dispose();
+});
+
+it.each([false, true])("widens Siti Walidah above its entrance (far=%s)", (far) => {
+  const g = landmarkGeometry("walidah", far);
+  const p = g.getAttribute("position");
+  let lower = 0, upper = 0;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i);
+    if (y > 2 && y < 3) lower = Math.max(lower, Math.abs(p.getX(i)));
+    if (y > 6 && y < 7.8) upper = Math.max(upper, Math.abs(p.getX(i)));
+  }
+  expect(lower).toBeGreaterThan(4);
+  expect(upper).toBeGreaterThan(lower + 0.35);
   g.dispose();
 });

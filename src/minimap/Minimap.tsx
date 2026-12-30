@@ -1,3 +1,4 @@
+import {areas} from "../photography/missions";
 import { useEffect, useRef, useState } from "react";
 import { Minus, Plus, MapTrifold, X, CaretUp } from "@phosphor-icons/react";
 import { useExperience } from "../store/useExperience";
@@ -112,7 +113,7 @@ export function Minimap({ hidden }: { hidden: boolean }) {
           {target && (
             <div className="mini-route">
               <button onClick={open}>
-                {getLocation(target)?.mapLabel}
+                {areas.find(a=>a.id===target)?.name??getLocation(target)?.mapLabel}
                 <b ref={distance} />
               </button>
               <button
