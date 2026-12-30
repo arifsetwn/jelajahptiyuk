@@ -263,6 +263,7 @@ export const facultyDoors: Record<string, number> = {
 };
 // North of the lake road, both counters face south toward the water.
 export const kiosks = {
+  liwet: [-11.6, 0, -25],
   tea: [-18.2, 0, -26],
   angkringan: [-15, 0, -25],
   batik: [-31, 0, -23],

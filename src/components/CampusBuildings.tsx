@@ -1,3 +1,4 @@
+import { Seller,Liwet } from "../street/Market";
 import {useFrame} from "@react-three/fiber";
 import {useRef} from "react";
 import {netMotion} from "../sports/flight";
@@ -137,7 +138,7 @@ function OutdoorCoworkingSpace() {
   );
 }
 
-type StreetStallKind = "tea" | "angkringan" | "coffee" | "batik";
+type StreetStallKind = "liwet" | "tea" | "angkringan" | "coffee" | "batik";
 
 export const STREET_STALLS: Array<{
   kind: StreetStallKind;
@@ -145,8 +146,9 @@ export const STREET_STALLS: Array<{
   position: [number, number, number];
   rotation: number;
 }> = [
-  { kind: "tea", label: "ES TEH SOLO", position: [...kiosks.tea], rotation: 0 },
-  { kind: "angkringan", label: "ANGKRINGAN", position: [...kiosks.angkringan], rotation: 0 },
+  { kind: "liwet", label: "NASI LIWET", position: [...kiosks.liwet], rotation: Math.PI },
+  { kind: "tea", label: "ES TEH SOLO", position: [...kiosks.tea], rotation: Math.PI },
+  { kind: "angkringan", label: "ANGKRINGAN", position: [...kiosks.angkringan], rotation: Math.PI },
   { kind: "coffee", label: "ES KOPI", position: [coffee.x, 0, coffee.z], rotation: coffee.yaw },
   { kind: "batik", label: "BATIK SOLO", position: [...kiosks.batik], rotation: 0 },
 ];
@@ -175,28 +177,32 @@ function StallSign({ label, color, back = false }: { label: string; color: strin
   }, [color, label]);
 
   return (
-    <mesh position={[0, 2.82, back ? -1.72 : 1.72]} rotation={[0, back ? Math.PI : 0, 0]} castShadow>
-      <planeGeometry args={[2.8, 0.7]} />
+    <mesh position={[0, 2.82, back ? -0.87 : 0.87]} rotation={[0, back ? Math.PI : 0, 0]} castShadow>
+      <planeGeometry args={[2.05, 0.48]} />
       <meshBasicMaterial map={texture} toneMapped={false} />
     </mesh>
   );
 }
 
-const STALL_MODELS: Record<StreetStallKind, { id: PolyforkModelId; signY: number }> = {
-  coffee: { id: "campus-coffee-kiosk-ec2395", signY: 3.25 },
-  angkringan: { id: "ramen-yatai-stall-53974b", signY: 2.95 },
-  tea: { id: "sopaipilla-cart-712632", signY: 2.95 },
+const STALL_MODELS: Record<Exclude<StreetStallKind,"liwet">, { id: PolyforkModelId; signY: number }> = {
+  coffee: { id: "campus-coffee-kiosk-ec2395", signY: 2.58 },
+  angkringan: { id: "ramen-yatai-stall-53974b", signY: 2.43 },
+  tea: { id: "sopaipilla-cart-712632", signY: 2.43 },
   batik: { id: "welcome-week-tent-stall-c27020", signY: 3.15 },
 };
 
-function StreetStall({ kind, label }: { kind: StreetStallKind; label: string }) {
+export function StreetStall({ kind, label }: { kind: StreetStallKind; label: string }) {
+  if(kind==="liwet") return <Liwet/>;
   const theme = kind === "tea" ? "#19967b" : kind === "coffee" ? "#704637" : kind === "batik" ? "#315d88" : "#9b4e36";
   const model = STALL_MODELS[kind];
 
   return (
     <group>
       <PolyforkModel id={model.id} />
-      <group position={[0, model.signY - 2.82, 0]}>
+      {kind !== "batik" && <group position={kind==="coffee"?[0,0,.35]:kind==="tea"?[-.24,0,-.44]:[.38,0,-.43]}>
+        <Seller role={kind==="tea"?"scarf":kind==="coffee"?"visitor":"vendor"}/>
+      </group>}
+      <group position={[0, model.signY - 2.82, 0]} scale={[kind === "batik" ? 1.36 : 1, 1, kind === "coffee" ? 1.45 : kind === "batik" ? 1.98 : 1]}>
         <StallSign label={label} color={theme} />
         <StallSign label={label} color={theme} back />
       </group>

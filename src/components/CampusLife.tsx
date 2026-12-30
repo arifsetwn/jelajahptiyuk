@@ -1,3 +1,4 @@
+import {StreetTraffic} from "../street/StreetTraffic";
 import { actor } from "../events/assets";
 import { useGLTF } from "@react-three/drei";
 import { Suspense, useEffect } from "react";
@@ -376,11 +377,14 @@ function BecakDriver() {
   const vendor = useGLTF(import.meta.env.BASE_URL + "models/crowd/vendor.glb");
   const rig = useMemo(() => actor(vendor, "sitting"), [vendor]);
   const crank = useRef<THREE.Group>(null);
-  useEffect(() => () => {
+  useEffect(() => {
+    rig.action.play();
+    rig.mixer.update(.01);
+    return () => {
     rig.mixer.stopAllAction();
     rig.mesh.skeleton.dispose();
     (rig.mesh.material as THREE.Material).dispose();
-  }, [rig]);
+  }}, [rig]);
   useFrame(({ clock, camera }, dt) => {
     if (!crank.current || camera.position.distanceToSquared(live.becak) > 1600) return;
     const angle = clock.elapsedTime * 3 / (0.82 * 0.6);
@@ -462,6 +466,7 @@ export function CampusLife() {
       <GojekMotor />
       <CampusCar />
       <Becak />
+      <Suspense fallback={null}><StreetTraffic /></Suspense>
       <GardenStudents />
       <StudentBoat />
       <SoccerPlayers />

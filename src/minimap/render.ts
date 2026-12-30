@@ -50,6 +50,8 @@ const traffic = [
   [live.motor, "#273246"],
   [live.car, "#fcfcfc"],
   [live.becak, "#ffa735"],
+  [live.parade, "🎠"],
+  [live.bread, "🍞"],
   [live.train, "🚆"],
 ] as const;
 const scratch = new Vector3();
@@ -218,7 +220,7 @@ export function renderer(
       if (!pos.lengthSq()) continue;
       const p = scratch.copy(pos).sub(CENTER).normalize();
       if (p.dot(here) < 0.1) continue;
-      if (pos === live.train) symbol(p, color);
+      if (pos === live.train || pos === live.parade || pos === live.bread) symbol(p, color);
       else dot(...xy(p), 3, color, navy);
     }
     for (const [p, icon] of games) symbol(p, icon);

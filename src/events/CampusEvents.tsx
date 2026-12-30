@@ -1,4 +1,5 @@
-import {track,usePhoto} from "../photography/store";
+import { live } from "../minimap/live";
+import { track, usePhoto } from "../photography/store";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -22,10 +23,14 @@ function bowlSound() {
   let context: AudioContext | undefined,
     source: AudioBufferSourceNode | undefined;
   let pan: StereoPannerNode, gain: GainNode, clip: AudioBuffer | undefined;
+  let streetGain: GainNode | undefined;
+  let nextCall = 0;
   const unlock = () => {
     if (!window.AudioContext) return;
     if (!context) {
       context = new AudioContext();
+      streetGain = context.createGain();
+      streetGain.connect(context.destination);
       pan = context.createStereoPanner();
       gain = context.createGain();
       gain.gain.value = 0;
@@ -52,6 +57,38 @@ function bowlSound() {
   window.addEventListener("keydown", unlock);
   document.addEventListener("visibilitychange", hidden);
   return {
+    street(enabled: boolean, sinceBowl: number) {
+      const ctx = context;
+      if (!ctx || !streetGain || ctx.state !== "running") return;
+      const train = playerFeet.distanceTo(live.parade),
+        bike = playerFeet.distanceTo(live.bread);
+      const d = Math.min(train, bike),
+        now = ctx.currentTime;
+      const audible = enabled && sinceBowl > 2 && d < 15;
+      streetGain.gain.setTargetAtTime(
+        audible ? 0.12 * (1 - d / 15) ** 2 : 0,
+        now,
+        0.03,
+      );
+      if (!audible || now < nextCall) return;
+      nextCall = now + 10;
+      const bell = train < bike;
+      const notes = bell ? [880, 1175] : [523, 659, 784, 659, 880];
+      for (const [i, hz] of notes.entries()) {
+        const tone = ctx.createOscillator(),
+          env = ctx.createGain();
+        const t = now + i * (bell ? 0.32 : 0.17),
+          duration = bell ? 0.63 : 0.23;
+        tone.type = bell ? "sine" : "triangle";
+        tone.frequency.value = hz;
+        env.gain.setValueAtTime(0, t);
+        env.gain.linearRampToValueAtTime(1, t + 0.012);
+        env.gain.exponentialRampToValueAtTime(0.001, t + duration);
+        tone.connect(env).connect(streetGain);
+        tone.start(t);
+        tone.stop(t + duration);
+      }
+    },
     get ready() {
       return context?.state === "running" && !!clip;
     },
@@ -176,25 +213,36 @@ function setup(parent: T.Group, models: ReturnType<typeof useModels>) {
       }
       wasAudible = audible;
       right.setFromMatrixColumn(camera.matrixWorld, 0);
+      sound.street(
+        active && state.soundEnabled && state.cameraMode === "follow",
+        ringTime,
+      );
       sound.mix(
         audible,
         d,
         relative.copy(root.position).sub(playerFeet).normalize().dot(right),
       );
-      track("vendor",root.matrix,1.35,1.7,ringTime<(usePhoto.getState().assist?1.7:.9),-1.34);
-      track("bowl",root.matrix,.95,1.65);
+      track(
+        "vendor",
+        root.matrix,
+        1.35,
+        1.7,
+        ringTime < (usePhoto.getState().assist ? 1.7 : 0.9),
+        -1.34,
+      );
+      track("bowl", root.matrix, 0.95, 1.65);
       if (root.visible) cart.update(path.distance, ringTime);
       wall.visible = camera.position.distanceToSquared(wall.position) < 48 ** 2;
       if (!wall.visible) return;
       wall.updateMatrix();
-      track("wall",wall.matrix,2.78,2.6);
+      track("wall", wall.matrix, 2.78, 2.6);
       const light = state.quality === "light";
       if (playerFeet.distanceToSquared(wall.position) < 28 ** 2)
         photoTime += delta;
       for (const parts of groups) for (const part of parts) part.count = 0;
       for (let i = 0; i < (light ? 12 : 24); i++) {
         const p = photoPose(i, light, photoTime);
-        track("grad"+i,wall.matrix,p.y+1.42,1.7,true,p.x,p.z);
+        track("grad" + i, wall.matrix, p.y + 1.42, 1.7, true, p.x, p.z);
         pose.position.set(p.x, p.y, p.z);
         pose.rotation.set(0, p.yaw, p.lean);
         pose.updateMatrix();

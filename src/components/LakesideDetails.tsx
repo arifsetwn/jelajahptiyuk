@@ -1,3 +1,4 @@
+import {Seller} from "../street/Market";
 import {track} from "../photography/store";
 import {Resident} from "../crowd/Crowd";
 import { useExperience } from "../store/useExperience";
@@ -55,6 +56,9 @@ function SwimmingDuck({
 
 export function CanteenTables() {
   return <>
+    {(["vendor","scarf","visitor"] as const).map((role,i) =>
+      <group key={role} position={[(i-1)*2.22-.18,.15,-1.76]}><Seller role={role}/></group>
+    )}
     {([-2.15, 0, 2.15]).map((x,i) => (
       <group key={x} position={[x,0,.85]}>
         <PolyforkModel id="cafe-table-set-1868d1" position={[0,.16,0]} />

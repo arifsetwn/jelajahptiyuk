@@ -8,5 +8,7 @@ export const live = {
   motor: new Vector3(),
   car: new Vector3(),
   becak: new Vector3(),
+  parade: new Vector3(),
+  bread: new Vector3(),
   train: new Vector3(),
 };

@@ -88,7 +88,7 @@ export function actor(source: Source, clip: string) {
   return { mesh, scene, mixer, action, arm };
 }
 // Bake static parts together. Hinges and wheels keep their local pivots.
-function kit(root: T.Group) {
+export function kit(root: T.Group) {
   const pieces: T.BufferGeometry[] = [];
   function add(g: T.BufferGeometry, p: P, c: string, rot: P = [0, 0, 0]) {
     const geo = g.index ? g.toNonIndexed() : g;
@@ -151,6 +151,7 @@ function kit(root: T.Group) {
     );
     sign.position.set(...p);
     root.add(sign);
+    return sign;
   }
   function finish() {
     const mesh = new T.Mesh(
