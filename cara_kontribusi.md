@@ -34,7 +34,7 @@ Repositori proyek tersedia di:
 4. Instal dependensi:
 
    ```bash
-   npm install
+   npm ci
    ```
 
 5. Jalankan server pengembangan:
@@ -42,6 +42,8 @@ Repositori proyek tersedia di:
    ```bash
    npm run dev
    ```
+
+Buka alamat lokal yang ditampilkan Vite dengan akhiran `/jelajah/`. Gunakan terminal kedua untuk perintah Git selama server berjalan.
 
 ## Membuat perubahan
 
@@ -65,6 +67,71 @@ Contoh nama branch:
 - `dokumentasi/panduan-deploy`
 
 Usahakan satu branch hanya menangani satu fitur atau perbaikan agar perubahan mudah diperiksa.
+
+## Berkontribusi dengan bantuan AI agent
+
+Setelah membuat branch, buka folder `jelajahptiyuk` di editor yang memiliki AI agent, misalnya Codex, Cursor, atau GitHub Copilot. Pilih satu masalah dan gunakan prompt berikut secara berurutan dalam percakapan yang sama. Contoh ini memakai kasus hipotetis tombol kamera yang tertutup minimap.
+
+### 1. Minta agent memeriksa masalah
+
+Lampirkan tangkapan layar jika ada. Jelaskan langkah yang kamu lakukan dan hasil yang kamu harapkan.
+
+```text
+Baca README.md dan cara_kontribusi.md. Periksa branch aktif dan git status.
+Di Jelajah PTI UMS, buka mode jelajah pada layar 360 × 800, lalu putar
+ke 800 × 360. Periksa apakah minimap menutupi tombol kamera.
+Cari komponen dan aturan CSS yang mengatur keduanya. Jangan ubah file dulu.
+Laporkan cara mereproduksi masalah, dugaan penyebab, dan rencana perbaikan.
+Jika kamu tidak bisa membuka browser, jelaskan apa yang perlu saya cek.
+```
+
+### 2. Terapkan satu perubahan kecil
+
+Periksa temuan agent lebih dulu. Jika masalah belum bisa direproduksi, berikan bukti tambahan sebelum meminta perubahan.
+
+```text
+Terapkan perbaikan yang disepakati pada tata letak kontrol jelajah.
+Tombol kamera dan minimap harus terlihat dan bisa disentuh pada kedua
+orientasi. Pertahankan posisi kontrol desktop dan perilaku tombol C.
+Ikuti pola komponen yang ada, tanpa dependensi baru. Pertahankan perubahan
+lokal milik orang lain. Tampilkan daftar file yang diubah dan alasannya.
+Jangan commit atau push.
+```
+
+**Alternatif untuk kontribusi lingkungan 3D** jika kamu ingin mengubah posisi stan.
+
+```text
+Periksa posisi stan nasi liwet di src/data/roadNetwork.ts dan cara stan
+dirender di src/components/CampusBuildings.tsx. Cari posisi yang lebih
+dekat ke angkringan dengan ruang berjalan yang cukup. Periksa jarak
+terhadap gedung, pohon, dan jalan. Gunakan penjual Polyfork yang sudah
+ada. Tunjukkan usulan koordinat sebelum mengedit. Setelah saya setujui,
+terapkan perubahan dan jalankan tes tata letak tanpa melonggarkan batasnya.
+```
+
+### 3. Uji dan tinjau hasilnya
+
+```text
+Tinjau git diff dan git status --short, termasuk file baru. Jalankan
+npm test dan npm run build. Periksa perubahan di /jelajah/ pada desktop,
+ponsel potret, dan lanskap. Laporkan hasil setiap pemeriksaan, kegagalan,
+dan hal yang belum bisa diuji. Bedakan simulasi browser dari ponsel fisik.
+Jangan menyatakan tes berhasil jika belum dijalankan.
+```
+
+Coba sendiri alur yang berubah. Untuk contoh kamera, ketuk tombol kamera, kembali ke jelajah, lalu buka minimap. Pastikan setiap tindakan memicu kontrol yang tepat. Jangan mengirim token, kata sandi, atau data pribadi ke agent.
+
+### 4. Siapkan deskripsi pull request
+
+```text
+Berdasarkan perubahan dan hasil tes yang sudah diperiksa, buat draf judul
+dan deskripsi pull request dalam bahasa Indonesia. Jelaskan masalah,
+solusi, langkah uji yang bisa diulangi pengulas, dan keterbatasan.
+Sebutkan sumber dan lisensi jika ada aset baru. Beri tempat untuk gambar
+sebelum dan sesudah. Jangan unggah apa pun atau membuka pull request.
+```
+
+Baca ulang draf, tambahkan bukti pengujian, lalu ikuti [langkah commit dan pull request](#commit-dan-pull-request).
 
 ## Panduan kode dan aset
 
@@ -108,12 +175,17 @@ Periksa perubahan secara manual pada desktop dan mobile, terutama:
 Buat pesan commit yang singkat dan spesifik:
 
 ```bash
-git add .
+git status --short
+git diff
+git add -p
+git diff --cached
 git commit -m "Perbaiki kontrol arah pada perangkat mobile"
-git push origin fitur/nama-fitur
+git push -u origin HEAD
 ```
 
-Kemudian buat pull request menuju branch `main` pada repositori utama. Deskripsi pull request sebaiknya menjelaskan:
+`git add -p` memungkinkan kamu memilih bagian perubahan yang akan disertakan. Untuk file baru, jalankan `git add nama-file` dengan jalur yang sesuai sebelum memeriksa `git diff --cached`. Pastikan `origin` mengarah ke fork kamu dan branch aktif adalah branch kontribusi.
+
+Buka [halaman pull request](https://github.com/arifsetwn/jelajahptiyuk/pulls), pilih **New pull request**, lalu **compare across forks**. Pilih `arifsetwn/jelajahptiyuk` cabang `main` sebagai tujuan dan branch kontribusi di fork kamu sebagai sumber. Periksa daftar perubahan sebelum memilih **Create pull request**. Deskripsi pull request sebaiknya menjelaskan:
 
 - Masalah atau kebutuhan yang ditangani
 - Perubahan yang dibuat
