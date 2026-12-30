@@ -118,15 +118,15 @@ Lihat [catatan data OpenStreetMap](docs/OSM-UMS.md) untuk sumber denah geografis
 
 ### Media sosial
 
-<img src="./public/promo/jelajah-pti-ums-instagram.png" alt="Poster media sosial Jelajah PTI UMS" width="480" />
+<a href="http://jelajah.ptiums.id/"><img src="./public/promo/jelajah-pti-ums-instagram.png" alt="Poster media sosial Jelajah PTI UMS" width="480" /></a>
 
 ### Sidebar blog
 
-<img src="./public/promo/jelajah-pti-ums-sidebar.png" alt="Banner sidebar blog Jelajah PTI UMS" width="300" />
+<a href="http://jelajah.ptiums.id/"><img src="./public/promo/jelajah-pti-ums-sidebar.png" alt="Banner sidebar blog Jelajah PTI UMS" width="300" /></a>
 
 ### Footer website
 
-![Banner footer website Jelajah PTI UMS](./public/promo/jelajah-pti-ums-footer.png)
+[![Banner footer website Jelajah PTI UMS](./public/promo/jelajah-pti-ums-footer.png)](http://jelajah.ptiums.id/)
 
 ## Atribusi Aset 3D Pihak Ketiga
 

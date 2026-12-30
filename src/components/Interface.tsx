@@ -10,12 +10,13 @@ import ptiIcon from "../assets/pti-icon.png";
 import "@fontsource/fredoka/latin-700.css";
 import "@fontsource/plus-jakarta-sans/latin-700.css";
 import "./planet.css";
+import "./journey.css";
 import { FishingOverlay } from "../fishing/FishingOverlay";
 import { useFishing } from "../fishing/useFishing";
 import { SportsOverlay } from "../sports/SportsOverlay";
 import { useSports } from "../sports/useSports";
 import {
-  Play, ArrowsHorizontal, Sparkle, GameController, GraduationCap,
+  BookOpen, CaretRight, Play, ArrowsHorizontal, Sparkle, GameController, GraduationCap,
   ArrowCounterClockwise,
   ArrowsOutLineVertical,
   ArrowSquareOut,
@@ -302,13 +303,21 @@ function ProgressPanel() {
   const umsTotal = locations.filter((location) => location.category === "landmark_ums").length;
 
   return (
-    <button className="progress-panel" onClick={useExperience.getState().openPassport} aria-label={`Buka paspor, ${visited.length} dari ${locations.length} lokasi`}>
-      <b className="pass-label">Paspor Jelajah ›</b>
-      <div className="progress-number"><strong>{visited.length}</strong><span>dari {locations.length} lokasi</span></div>
-      <div className="progress-groups">
+    <button type="button" aria-haspopup="dialog" className="progress-panel" onClick={useExperience.getState().openPassport} aria-label={`Buka paspor, ${visited.length} dari ${locations.length} lokasi`}>
+      <span className="pass-label">
+        <BookOpen weight="fill" size={21} /> Paspor Jelajah
+        <CaretRight weight="bold" size={16} />
+      </span>
+      <span className="progress-number">
+        <strong>{visited.length}</strong> dari {locations.length} lokasi
+      </span>
+      <span className="pass-track" aria-hidden="true">
+        <span style={{ width: (100 * visited.length / locations.length) + "%" }} />
+      </span>
+      <span className="progress-groups">
         <span>Ruang PTI <strong>{ptiCount}/{ptiTotal}</strong></span>
         <span>Ikon UMS <strong>{umsCount}/{umsTotal}</strong></span>
-      </div>
+      </span>
     </button>
   );
 }
@@ -389,21 +398,21 @@ function CampusMap() {
   if (view==="passport") return <PassportModal/>;
 
   return (
-    <Dialog title="Peta kampus" onClose={() => setMapOpen(false)} className="map-dialog">
-      <button type="button" className="ums-switch" style={{marginBottom:12, maxWidth:"calc(100% - 56px)"}} onClick={()=>setGeographic(!geographic)}>{geographic?"← Kembali ke peta permainan":"Lihat denah geografis UMS"}</button>
-      {geographic?<UmsMap/>:<>
-      <div className="map-heading">
-        <div>
-          <p className="eyebrow">Peta perjalanan</p>
-          <h2>{locations.length} tempat untuk dikenali.</h2>
-          <small>Pilih pin atau nama lokasi untuk memulai navigasi. Ikuti Jl. Garuda Mas ke utara lewat Edutorium atau ke selatan lewat gerbang untuk menuju Solo.</small>
+    <Sheet name="Peta perjalanan" close={() => setMapOpen(false)}>
+      <div className="map-dialog journey" key={String(geographic)}>
+        <div className="journey-top">
+          <h2><MapTrifold weight="duotone" />{geographic ? "Denah UMS" : "Peta perjalanan"}</h2>
+          <button type="button" className="ums-switch" onClick={()=>setGeographic(!geographic)}>
+            {geographic ? "← Peta permainan" : "Denah geografis UMS →"}
+          </button>
         </div>
-        {target ? <button className="route-start" onClick={()=>navigate(target)}>Arahkan ke {photoAreas.find(a=>a.id===target)?.name??getLocation(target)?.mapLabel} →</button> : <p>{visited.length} lokasi sudah dikunjungi.</p>}
-      </div>
-      <div className="mini-key" aria-label="Legenda minimap">
-        <b>Minimap</b><span>🟡 Belum dikunjungi</span><span>✅ Sudah dikunjungi</span>
-        <span><b style={{color:"#ad79fa"}}>★</b> Ikon Solo</span><span>🟠 Rute aktif</span>
-      </div>
+        {geographic ? <UmsMap/> : <>
+          <div className="journey-status">
+            <strong>{visited.length} dari {locations.length} lokasi dikunjungi</strong>
+            <progress aria-label="Progres kunjungan" max={locations.length} value={visited.length}/>
+          </div>
+          {target ? <button className="route-start" onClick={()=>navigate(target)}>Arahkan ke {photoAreas.find(a=>a.id===target)?.name??getLocation(target)?.mapLabel} →</button> :
+            <p>Pilih pin atau nama lokasi untuk memulai navigasi.</p>}
       <div className="map-layout">
         <div className="campus-map" aria-label="Peta skematik lokasi">
           <div className="map-zone map-zone-kampus-1"><span>Kampus 1</span></div>
@@ -435,37 +444,31 @@ function CampusMap() {
           })}
         </div>
         <div className="map-list">
-          <section>
-            <h3>Kampus 1</h3>
-            {locations.filter((location) => location.campusArea === "kampus_1").sort((a, b) => a.id.localeCompare(b.id)).map((location) => (
-              <button onClick={()=>navigate(location.id)} key={location.id} className={target===location.id?"pass-target":visited.includes(location.id) ? "visited" : ""}>
-                <span>{visited.includes(location.id) ? <CheckCircle size={18} weight="fill" /> : location.id.replace("L", "")}</span>
-                {location.mapLabel}
-              </button>
-            ))}
-          </section>
-          <section>
-            <h3>Kampus 2</h3>
-            {locations.filter((location) => location.campusArea === "kampus_2").sort((a, b) => a.id.localeCompare(b.id)).map((location) => (
-              <button onClick={()=>navigate(location.id)} key={location.id} className={target===location.id?"pass-target":visited.includes(location.id) ? "visited" : ""}>
-                <span>{visited.includes(location.id) ? <CheckCircle size={18} weight="fill" /> : location.id.replace("L", "")}</span>
-                {location.mapLabel}
-              </button>
-            ))}
-          </section>
-          <section>
-            <h3>Edutorium</h3>
-            {locations.filter((location) => location.campusArea === "edutorium").map((location) => (
-              <button onClick={()=>navigate(location.id)} key={location.id} className={target===location.id?"pass-target":visited.includes(location.id) ? "visited" : ""}>
-                <span>{visited.includes(location.id) ? <CheckCircle size={18} weight="fill" /> : location.id.replace("L", "")}</span>
-                {location.mapLabel}
-              </button>
-            ))}
-          </section>
+          {([["kampus_1","Kampus 1"],["kampus_2","Kampus 2"],["edutorium","Edutorium"]] as const).map(([area,title])=>(
+            <section key={area}>
+              <h3>{title}</h3>
+              {locations.filter(l=>l.campusArea===area).sort((a,b)=>a.id.localeCompare(b.id)).map(location=>{
+                const done=visited.includes(location.id);
+                return <button key={location.id} onClick={()=>navigate(location.id)}
+                  aria-current={target===location.id?"location":undefined}
+                  aria-label={location.mapLabel+(done?", sudah dikunjungi":"")}
+                  className={done?"visited":""}>
+                  <span>{done?<CheckCircle size={20} weight="fill"/>:location.id.slice(1)}</span>
+                  {location.mapLabel}
+                </button>
+              })}
+            </section>
+          ))}
         </div>
       </div>
+      <div className="journey-key" aria-label="Legenda minimap">
+        <b>Minimap</b><span>🟡 Belum dikunjungi</span><span>✅ Sudah dikunjungi</span>
+        <span>⭐ Ikon Solo</span><span>🟠 Rute aktif</span>
+      </div>
+      <p>Ke Solo, ikuti Jl. Garuda Mas ke utara lewat Edutorium atau ke selatan lewat gerbang.</p>
       </>}
-    </Dialog>
+      </div>
+    </Sheet>
   );
 }
 

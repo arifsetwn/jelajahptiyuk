@@ -1,11 +1,86 @@
 button.progress-panel {
-  color: inherit;
+  position: absolute;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  left: max(22px, env(safe-area-inset-left));
+  width: 218px;
+  padding: 12px 15px;
+  pointer-events: auto;
   text-align: left;
+  cursor: pointer;
+  color: #143263;
+  background: #fffcf5;
+  border: 3px solid #143263;
+  border-radius: 21px;
+  box-shadow: 0 5px #143263, 0 10px 24px #00183933;
+  font: 700 13px/1.2 "Plus Jakarta Sans", sans-serif;
+}
+.progress-panel:focus-visible {
+  outline: 4px solid #ffda48;
+  outline-offset: 5px;
+}
+button.progress-panel:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px #143263;
+}
+.pass-label, .progress-number, .progress-groups span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
 }
 .pass-label {
+  font: 700 18px/1.15 Fredoka, sans-serif;
+}
+.pass-label svg:last-child {
+  margin-left: auto;
+  background: #ffda48;
+  border-radius: 50%;
+  padding: 4px;
+  width: 24px;
+  height: 24px;
+}
+.progress-panel:hover .pass-label { color: #205cbb; }
+.progress-number {
+  align-items: baseline;
+  margin: 4px 0;
+}
+.progress-number strong {
+  color: #215ab8;
+  font: 700 30px/1 Fredoka, sans-serif;
+}
+.pass-track, .pass-track span {
   display: block;
-  color: #ffda56;
-  font-size: 14px;
+  border-radius: 9px;
+  background: #dbe6f5;
+}
+.pass-track span {
+  height: 8px;
+  background: #08775d;
+}
+.progress-groups {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.progress-groups span { justify-content: space-between; }
+.progress-groups strong { color: #215ab8; }
+@media (max-width: 840px), (max-height: 520px) {
+  button.progress-panel {
+    bottom: max(16px, env(safe-area-inset-bottom));
+    left: max(12px, env(safe-area-inset-left));
+    width: min(176px, calc(100vw - 194px));
+    padding: 10px;
+    border-radius: 17px;
+    font-size: 12px;
+  }
+  .pass-label { font-size: 14px; gap: 4px; }
+  .pass-label svg:first-child { display: none; }
+  .pass-label svg:last-child { width: 19px; height: 19px; padding: 3px; }
+  .progress-number strong { font-size: 24px; }
+  .progress-groups { display: none; }
+}
+@media (max-width: 354px) {
+  .pass-label svg { display: none; }
+  .progress-number { font-size: 11px; gap: 4px; }
 }
 .pass-target {
   outline: 4px solid #ffbf00;

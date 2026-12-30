@@ -1,0 +1,112 @@
+.pass .journey {
+  width: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 22px;
+  scrollbar-color: #9db3cb transparent;
+}
+.journey-top, .journey-status, .journey-key, .pass .journey h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.journey-top {
+  padding-right: 52px;
+  justify-content: space-between;
+}
+.pass .journey h2 {
+  max-width: none;
+  margin: 0;
+  color: #143263;
+  letter-spacing: -.02em;
+}
+.journey h2 svg {color:#1568bf}
+.pass .journey .ums-switch {
+  background: #e1efff;
+  color: #164984;
+  border: 2px solid #143263;
+  box-shadow: 0 3px #143263;
+}
+.journey-status {
+  margin-top: 18px;
+  padding: 10px 16px;
+  background: #143263;
+  border-radius: 16px;
+  color: white;
+  font-size: 14px;
+}
+.journey progress {
+  flex: 1;
+  width: 100%;
+  min-width: 70px;
+  border: none;
+  height: 10px;
+  background:#45618b;
+  border-radius: 12px;
+  overflow:hidden;
+}
+.journey progress::-webkit-progress-bar {background:#45618b}
+.journey progress::-webkit-progress-value {background:#ffda48}
+.journey progress::-moz-progress-bar {background:#ffda48}
+.pass .journey p {margin:12px 0 0;color:#425673;font-size:14px}
+.journey .map-layout {
+  display:grid;
+  grid-template-columns: minmax(0,1.35fr) minmax(265px,1fr);
+  gap:18px;
+  margin-top:12px;
+  height:clamp(430px,55dvh,650px);
+}
+.journey .campus-map {
+  min-height:100%;
+  border:2px solid #143263;
+  border-radius:20px;
+  background:#d6ebc7;
+}
+.journey .map-zone > span {color:#234862;font:700 12px Fredoka}
+.pass .journey .map-pin {
+  width:30px;height:30px;min-height:30px;
+  background:#ffdb52;color:#132c52;
+  border:2px solid #143263;
+  box-shadow:0 2px #143263;
+  font:700 13px Fredoka;
+}
+.pass .journey .map-pin.is-visited {background:#08775d;color:white}
+.pass .journey .map-pin.pass-target {outline-color:#ed721e;z-index:4}
+.pass .journey .map-pin:hover {transform:translate(-50%,-50%) scale(1.12)}
+.journey .map-list {
+  margin:0;
+  grid-template-columns:1fr;
+  gap:14px;
+  padding:3px 7px 5px 2px;
+}
+.journey .map-list h3 {color:#143263;font:700 19px Fredoka;margin:0 0 3px}
+.pass .journey .map-list button {
+  justify-content:flex-start;
+  color:#16365d;
+  background:white;
+  border:1px solid #cfdaea;
+  border-radius:13px;
+  padding:6px 10px;
+  gap:10px;
+  font-size:14px;
+}
+.pass .journey .map-list button span {
+  color:#143263;background:#ffdb52;
+  font:700 13px Fredoka;
+}
+.pass .journey .map-list button.visited span {background:transparent;color:#08775d}
+.pass .journey .map-list button:hover {background:#e6f3ff;border-color:#2362ad}
+.pass .journey .map-list button[aria-current] {background:#fff1c6;border-color:#ed721e}
+.journey-key {margin-top:16px;font-size:13px;color:#29456d}
+@media(max-width:680px){
+  .pass .journey {padding:16px}
+  .pass .journey h2 {font-size:24px;gap:6px}
+  .journey-top {padding-right:0;display:grid;justify-items:start}
+  .journey-top h2 {padding-right:44px}
+  .journey .map-layout {grid-template-columns:100%;height:auto}
+  .journey .campus-map {height:470px;min-height:0}
+  .pass .journey .map-pin {width:26px;height:26px;min-height:26px;font-size:12px}
+  .journey .map-list {overflow:visible;padding:0}
+  .journey-status {gap:8px;font-size:13px}
+}
