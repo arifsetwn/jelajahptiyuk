@@ -8,7 +8,7 @@ Jelajahi kampus Universitas Muhammadiyah Surakarta (UMS) dan Kota Solo dalam sat
 
 ## Cara bermain
 
-1. Pilih **Mulai Jelajah**. Gunakan tombol arah di layar ponsel atau tekan **WASD** di komputer.
+1. Pilih **Mulai Jelajah**. Gunakan joystick di kiri bawah layar ponsel atau tekan **WASD** di komputer.
 2. Ketuk minimap di kanan atas, lalu pilih pin atau nama lokasi. Ikuti garis oranye sampai ke pintu masuk.
 3. Berhenti di dekat pintu agar kamera menghadap fasad. Tekan **E** atau ketuk tombol informasi untuk memperoleh stempel. Tiba di lokasi saja belum mencatat kunjungan.
 4. Lihat foto, fungsi gedung, dan fakta menarik. Pilih rekomendasi berikutnya untuk melihat tujuan di peta, lalu tekan **Arahkan ke** untuk memulai rute.
@@ -18,7 +18,7 @@ Jelajahi kampus Universitas Muhammadiyah Surakarta (UMS) dan Kota Solo dalam sat
 
 | Aksi | Kontrol |
 | --- | --- |
-| Berjalan | WASD, tombol panah, atau tombol arah di layar |
+| Berjalan | WASD, tombol panah, atau joystick di kiri bawah layar |
 | Melihat sekeliling | Seret layar |
 | Berinteraksi di dekat lokasi | E, Space, atau tombol yang muncul |
 | Membuka atau menutup peta | M atau ikon peta |

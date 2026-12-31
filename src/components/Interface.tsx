@@ -34,7 +34,7 @@ import {
   SpeakerSlash,
   X,
 } from "@phosphor-icons/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { getLocation, locations } from "../data/locations";
 import { useExperience } from "../store/useExperience";
 
@@ -351,7 +351,7 @@ function HelpModal() {
 
   const close = () => setHelpOpen(false);
   const tips = [
-    { icon: Keyboard, title: "Berjalan", text: "Gunakan WASD atau tombol panah di komputer. Di ponsel, tekan tombol arah di layar." },
+    { icon: Keyboard, title: "Berjalan", text: "Gunakan WASD atau tombol panah di komputer. Di ponsel, geser joystick di kiri bawah untuk berjalan. Lepaskan untuk berhenti." },
     { icon: HandTap, title: "Melihat sekeliling", text: "Seret layar untuk melihat sekitar. Berhenti di dekat pintu agar kamera menghadap gedung." },
     { icon: MapPin, title: "Mengumpulkan stempel", text: "Tekan E atau ketuk tombol informasi di dekat gedung. Kunjunganmu masuk ke Paspor Jelajah." },
     { icon: MapTrifold, title: "Mencari tujuan", text: "Tekan M atau ketuk minimap. Pilih lokasi, lalu ikuti garis oranye. Ketuk N untuk mengunci arah utara." },
@@ -508,31 +508,70 @@ function CompletionModal() {
 function TouchControls() {
   const fishingActive = useFishing(s => s.session.phase !== "idle");
   const sportsActive = useSports(s => s.session.phase !== "idle");
-  const setMoveInput = useExperience((state) => state.setMoveInput);
-  if (fishingActive || sportsActive) return null;
-  const setDirection = (x: number, z: number) => setMoveInput({ x, z });
-  const stop = () => setMoveInput({ x: 0, z: 0 });
-  const bind = (x: number, z: number) => ({
-    onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => {
-      event.preventDefault();
-      event.currentTarget.setPointerCapture(event.pointerId);
-      setDirection(x, z);
-    },
-    onPointerUp: stop,
-    onPointerCancel: stop,
-    onPointerLeave: stop,
-  });
+  const paused = useExperience(s => Boolean(s.mapOpen || s.helpOpen || s.activeLocationId || s.completionOpen));
+  return fishingActive || sportsActive || paused ? null : <Joystick />;
+}
+
+function Joystick() {
+  const pointer = useRef<number | null>(null);
+  const knob = useRef<HTMLSpanElement>(null);
+
+  const reset = useCallback(() => {
+    if (pointer.current === null) return;
+    pointer.current = null;
+    knob.current?.style.removeProperty("transform");
+    useExperience.getState().setMoveInput({ x: 0, z: 0 });
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener("blur", reset);
+    window.addEventListener("resize", reset);
+    document.addEventListener("visibilitychange", reset);
+    return () => {
+      reset();
+      window.removeEventListener("blur", reset);
+      window.removeEventListener("resize", reset);
+      document.removeEventListener("visibilitychange", reset);
+    };
+  }, [reset]);
+
+  function move(event: React.PointerEvent<HTMLDivElement>) {
+    if (pointer.current !== event.pointerId || !knob.current) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const radius = (bounds.width - knob.current.offsetWidth) / 2;
+    const dx = event.clientX - bounds.left - bounds.width / 2;
+    const dy = event.clientY - bounds.top - bounds.height / 2;
+    const distance = Math.hypot(dx, dy);
+    const scale = distance < 5 ? 0 : 1 / Math.max(radius, distance);
+    const x = dx * scale;
+    const z = dy * scale;
+    knob.current.style.transform = `translate(${x * radius}px, ${z * radius}px)`;
+    useExperience.getState().setMoveInput({ x, z });
+  }
+
+  function stop(event: React.PointerEvent<HTMLDivElement>) {
+    if (pointer.current === event.pointerId) reset();
+  }
 
   return (
     <div
-      className="touch-controls"
-      aria-label="Kontrol berjalan"
-      onContextMenu={(event) => event.preventDefault()}
+      className="joystick"
+      role="group"
+      aria-label="Joystick untuk berjalan"
+      onContextMenu={event => event.preventDefault()}
+      onPointerDown={event => {
+        if (pointer.current !== null || event.button !== 0) return;
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        pointer.current = event.pointerId;
+        move(event);
+      }}
+      onPointerMove={move}
+      onPointerUp={stop}
+      onPointerCancel={stop}
+      onLostPointerCapture={stop}
     >
-      <button type="button" aria-label="Jalan maju" {...bind(0, -1)}>↑</button>
-      <button type="button" aria-label="Jalan ke kiri" {...bind(-1, 0)}>←</button>
-      <button type="button" aria-label="Jalan ke kanan" {...bind(1, 0)}>→</button>
-      <button type="button" aria-label="Jalan mundur" {...bind(0, 1)}>↓</button>
+      <span ref={knob} />
     </div>
   );
 }
