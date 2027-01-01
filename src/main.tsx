@@ -1,19 +1,30 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import "./styles.css";
-
-async function start() {
-  const Page = new URLSearchParams(location.search).has("moderator") ? (await import("./menfess/Board")).Moderator : ["1", "2", "3", "4"].includes(
-    new URLSearchParams(location.search).get("batch") ?? "",
-  )
-    ? (await import("./components/BatchPreview")).BatchPreview
-    : new URLSearchParams(location.search).get("map") === "ums"
-      ? (await import("./components/UmsMap")).UmsMapPage
-      : (await import("./App")).default;
-  createRoot(document.getElementById("root")!).render(
-    <StrictMode>
-      <Page />
-    </StrictMode>,
-  );
+const params = new URLSearchParams(location.search);
+const home = document.getElementById("guide-home");
+const gameQuery = [
+  "main",
+  "view",
+  "lighting",
+  "globe",
+  "tujuan",
+  "benchmark",
+  "scale",
+  "batch",
+  "map",
+  "moderator",
+  "promo",
+];
+if (!home || gameQuery.some((key) => params.has(key))) {
+  if (home) {
+    document.body.classList.remove("guide");
+    home.innerHTML =
+      '<p role="status" style="text-align:center;padding:25vh 1rem">Menyiapkan kampus…</p>';
+  }
+  void import("./bootstrap")
+    .then((module) => module.start())
+    .catch(() => {
+      document.getElementById("root")!.innerHTML =
+        '<p style="text-align:center;padding:20vh 1rem">Game gagal dimuat. <a href="./">Kembali ke beranda</a></p>';
+    });
 }
-void start();
+
+export {};

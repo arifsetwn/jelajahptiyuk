@@ -496,8 +496,34 @@ export function CampusScene() {
         <Physics gravity={[0, 0, 0]} timeStep={1 / 60}>
           <BuildingMaterials><Crowd><World /></Crowd></BuildingMaterials>
           <SceneReady />
+          {new URLSearchParams(window.location.search).get("promo") === "1" && <PromoCamera />}
         </Physics>
       </Suspense>
     </Canvas>
   );
+}
+
+type PromoShot = { eye: [number,number,number], target: [number,number,number] }
+declare global {
+  interface Window {
+    promoShot?: PromoShot
+    promoFrame?: string
+  }
+}
+
+// Capture the actual WebGL pass before the browser clears its drawing buffer.
+function PromoCamera() {
+  useFrame(({gl, scene, camera}) => {
+    const shot = window.promoShot
+    if (shot) {
+      camera.position.copy(worldPoint(...shot.eye))
+      camera.up.copy(surface(shot.eye[0],shot.eye[1]))
+      camera.lookAt(worldPoint(...shot.target))
+    }
+    gl.render(scene,camera)
+    if (window.promoFrame === 'capture') {
+      window.promoFrame = gl.domElement.toDataURL('image/jpeg', .95)
+    }
+  }, 1)
+  return null
 }

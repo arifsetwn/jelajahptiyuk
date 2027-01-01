@@ -7,6 +7,7 @@
     "board": "node server/menfess.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "postbuild": "node --experimental-strip-types scripts/seo.mjs && node --experimental-strip-types scripts/check-seo.mjs",
     "preview": "vite preview",
     "test": "vitest run"
   },
@@ -30,6 +31,7 @@
     "@types/three": "latest",
     "@vitejs/plugin-react": "latest",
     "jsdom": "latest",
+    "sharp": "^0.34.5",
     "tailwindcss": "latest",
     "typescript": "latest",
     "vite": "latest",

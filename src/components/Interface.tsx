@@ -96,6 +96,17 @@ function StartScreen() {
   const help = useExperience((s) => s.helpOpen);
   const { launch, toggleSound, toggleQuality, setHelpOpen } =
     useExperience.getState();
+  const requested = useRef(false);
+  useEffect(()=>{
+    if(!ready || requested.current) return;
+    const params = new URLSearchParams(location.search);
+    const destination = getLocation(params.get("tujuan"));
+    if(!destination && params.get("main")!=="1") return;
+    requested.current=true;
+    if(destination)useExperience.getState().navigateTo(destination.id);
+    if(useAvatar.getState().saved.name) launch();
+    else editAvatar(true);
+  },[ready,launch]);
   const rooms = locations.filter((l) => l.category === "pti_fkip").length;
   return (
     <>

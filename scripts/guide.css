@@ -1,0 +1,214 @@
+@font-face {
+  font-family: Fredoka;
+  src: url(fredoka.woff2);
+  font-weight: 700;
+  font-display: swap;
+}
+body.guide {
+  margin: 0;
+  background: #f7fbff;
+  color: #123666;
+  font:
+    17px/1.6 system-ui,
+    sans-serif;
+}
+.guide * {
+  box-sizing: border-box;
+}
+.guide a {
+  color: #114fae;
+  text-underline-offset: 4px;
+}
+.guide a:focus-visible {
+  outline: 4px solid #cb5412;
+  outline-offset: 4px;
+}
+.guide :is(h1, h2, h3, .play, .brand) {
+  font:
+    700 1.35rem/1.12 Fredoka,
+    system-ui,
+    sans-serif;
+  text-wrap: balance;
+}
+.guide h1 {
+  font-size: clamp(2rem, 4.5vw, 4rem);
+  margin: 0.35em 0;
+}
+.guide h2 {
+  font-size: clamp(1.55rem, 3vw, 2rem);
+  margin: 1.5em 0 0.65em;
+}
+.guide :is(header, main, footer) {
+  width: min(1120px, 90%);
+  margin: auto;
+}
+.guide :is(header, footer, .brand, nav) {
+  display: flex;
+  gap: clamp(12px, 2vw, 26px);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.guide header,
+.guide footer {
+  justify-content: space-between;
+  padding: 24px 0;
+}
+.guide header a,
+.guide footer a {
+  text-decoration: none;
+  font-weight: 700;
+}
+.guide .brand {
+  gap: 10px;
+  color: #13386c;
+}
+.guide main {
+  padding: 28px 0 52px;
+}
+.guide footer {
+  border-top: 1px solid #b9d5ed;
+}
+.guide p {
+  max-width: 66ch;
+}
+.guide .play {
+  display: inline-block;
+  padding: 15px 26px;
+  border: 3px solid #13386c;
+  border-radius: 60px;
+  box-shadow: 0 4px #13386c;
+  background: #ffda44;
+  color: #103568;
+  text-decoration: none;
+  margin: 10px 0;
+}
+.guide .play:hover {
+  background: #ffeb93;
+}
+.guide .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 18px;
+}
+.guide .tile {
+  border-radius: 22px;
+  overflow: hidden;
+  background: white;
+  border: 1px solid #cadeee;
+  text-decoration: none;
+  box-shadow: 0 4px #d3e5f4;
+}
+.guide .tile:hover {
+  border-color: #154993;
+}
+.guide .tile b {
+  display: block;
+  padding: 16px;
+}
+.guide .tile img,
+.guide .photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16/10;
+  object-fit: cover;
+  display: block;
+}
+.guide .photo {
+  border-radius: 24px;
+}
+.guide .pair,
+.guide .intro {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 5%;
+}
+.guide:has(.intro) {
+  background: linear-gradient(#8ccfff, #e8faff 95vh, #f7fbff 110vh);
+}
+.guide .intro {
+  min-height: calc(95svh - 135px);
+  grid-template-columns: 46% 50%;
+  gap: 4%;
+}
+.guide .intro h1 {
+  font-size: clamp(3.5rem, 7.6vw, 6rem);
+  line-height: 0.97;
+  letter-spacing: -0.03em;
+  color: white;
+  text-shadow: 0 0.065em #143263;
+  -webkit-text-stroke: 0.065em #143263;
+  paint-order: stroke fill;
+}
+.guide .intro strong {
+  color: #ffdb43;
+  display: block;
+  font-weight: 700;
+}
+.guide .planet-link {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: url(globe.webp) 86.5% 47%/240% auto;
+  box-shadow: 0 16px 42px #16457430;
+}
+.guide .crumb {
+  font-size: 0.93rem;
+  margin-bottom: 20px;
+}
+.guide .byline {
+  font-weight: 700;
+  color: #184b83;
+  font-size: 0.94rem;
+}
+@media (max-width: 720px) {
+  .guide header {
+    padding: 16px 0;
+    font-size: 14px;
+  }
+  .guide header,
+  .guide nav {
+    justify-content: center;
+  }
+  .guide .pair,
+  .guide .intro {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .guide .intro {
+    text-align: center;
+  }
+  .guide .planet-link {
+    width: min(68vw, 34svh);
+    justify-self: center;
+    grid-row: 1;
+  }
+  .guide main {
+    padding-top: 12px;
+  }
+  .guide .intro h1 {
+    font-size: clamp(2.3rem, 9vw, 3.7rem);
+  }
+  .guide .intro strong {
+    display: inline;
+  }
+}
+.guide .explore {
+  display: inline-block;
+  padding: 12px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.guide .intro h1 {
+  -webkit-text-stroke-width: 0.085em;
+}
+@media (max-width: 720px) {
+  .guide .intro .play {
+    font-size: 18px;
+    padding: 12px 16px;
+  }
+  .guide .explore {
+    font-size: 14px;
+    padding: 10px 5px;
+  }
+}

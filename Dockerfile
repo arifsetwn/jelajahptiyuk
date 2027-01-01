@@ -15,12 +15,14 @@ ARG BASE_PATH=/
 RUN npm run build -- --base="$BASE_PATH" --sourcemap=false
 
 FROM nginx:stable-alpine
+ARG BASE_PATH=/
 RUN apk add --no-cache nodejs && node -e 'require("node:sqlite")' && mkdir -p /data && chown nginx:nginx /data
 COPY --from=build /app/server /srv/board
 ENV BOARD_DB=/data/menfess.sqlite
 VOLUME /data
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /app/dist/ /usr/share/nginx/html/
+RUN if [ "$BASE_PATH" = "/" ]; then sed -i 's@/$1 last;@/$1 permanent;@' /etc/nginx/nginx.conf; fi
 USER nginx
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=4s --start-period=5s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1

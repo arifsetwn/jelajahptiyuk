@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jelajah PTI · Studi material</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f2e9;color:#183934;font:16px system-ui}
+main{max-width:860px;margin:4vh auto;padding:0 22px}
+h1{font:500 clamp(32px,6vw,50px) Georgia;margin:12px 0}
+small{font-weight:700;letter-spacing:2px;color:#51685d}
+nav{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0 12px}
+select{padding:10px 14px;background:#fffdf7;color:inherit;border:1px solid #bbbeb3;border-radius:8px;font:inherit}
+figure{margin:0;position:relative;overflow:hidden;border-radius:12px;background:#cee3ee;aspect-ratio:800/540}
+img{width:100%;position:absolute;inset:0}
+#old{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+b{background:#14342de6;color:white;position:absolute;top:12px;padding:7px 11px;font-size:13px;border-radius:5px}
+i{position:absolute;left:var(--x);height:100%;border-left:2px solid white;box-shadow:0 0 4px #2227}
+input{width:100%;margin:12px 0;accent-color:#196658;cursor:ew-resize}
+p{margin:6px 0 24px;line-height:1.5}
+</style>
+<main>
+<small>JELAJAH PTI / FASE 03–05</small>
+<h1>Lanskap dan bangunan di UMS dan Solo</h1>
+<nav>
+<select aria-label="Tahap" id="phase"><option value="25">Fase 2 → Fase 5</option>
+<option value="3">Fase 2 → Fase 3</option>
+<option value="4">Fase 3 → Fase 4</option>
+<option value="5">Fase 4 → Fase 5</option>
+<option value="2">Fase 1 → Fase 2</option><option value="1">Awal → Fase 1</option><option value="0">Awal → Fase 2</option></select>
+<select aria-label="Lokasi" id="place"><option value="gerbang">Gerbang UMS</option><option value="walidah">Siti Walidah</option><option selected value="danau">Danau UMS</option><option value="pasar">Pasar Gede</option><option value="stadion">Stadion Manahan</option></select>
+<select aria-label="Kualitas" id="mode"><option value="detail">Detail</option><option value="light">Ringan</option></select>
+</nav>
+<figure style="--x:50%">
+<img id="morning" alt="Tampilan sesudah perubahan">
+<img id="old" alt="Tampilan sebelum perubahan">
+<i></i><b style="left:12px">Sebelum</b><b style="right:12px">Sesudah</b>
+</figure>
+<input aria-label="Batas perbandingan" type="range" value="50">
+<p>Geser untuk membandingkan pepohonan, tepian air, bahan bangunan dan bayangan. Posisi objek bergerak dan jarak kamera dapat sedikit berbeda antarrekaman.</p>
+</main>
+<script>
+const get=id=>document.querySelector(id);
+function show(){
+ const file=get('#mode').value+'-'+get('#place').value+'.jpg';
+ const phase=Number(get('#phase').value);
+ const before=phase===25?2:Math.max(0,phase-1);
+ const after=phase===25?5:phase||2;
+ get('#old').src=(before?'fase-'+before+'/':'baseline/')+file;
+ get('#morning').src='fase-'+after+'/'+file;
+}
+document.querySelectorAll('select').forEach(s=>s.onchange=show);
+get('input').oninput=e=>get('figure').style.setProperty('--x',e.target.value+'%');
+show();
+</script>
+</html>

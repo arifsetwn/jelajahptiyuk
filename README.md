@@ -117,6 +117,16 @@ npm run preview
 
 Vite menghasilkan berkas statis di `dist/` dengan jalur bawaan `/jelajah/`. Tes mencakup jaringan jalan lintas globe, navigasi ke pintu masuk, pencatatan stempel, dan permainan.
 
+### Beranda dan halaman SEO
+
+Produksi menggunakan [jelajah.ptiums.id](https://jelajah.ptiums.id/). Jalankan `npm run build` lalu `npm run preview` untuk melihat halaman statis. `npm run dev` tetap membuka antarmuka game untuk pengembangan. Gunakan Docker untuk menguji Nginx dan multiplayer bersama halaman statis.
+
+- Beranda, panduan, katalog lokasi, dan panduan mini game bisa dibaca tanpa WebGL. Pilih **Mulai Jelajah** untuk memuat game atau **Lihat globe 3D** untuk membuka layar pengaturan interaktif.
+- Halaman lokasi dibuat dari `src/data/locations.ts`. Foto pertama menjadi gambar WebP responsif. Tombol **Jelajahi dalam game 3D** membawa ID seperti `?tujuan=L10` ke minimap.
+- `scripts/seo.mjs` membuat halaman HTML, metadata berbagi, JSON-LD, ikon, manifest, robots.txt, dan sitemap.xml. `scripts/check-seo.mjs` memeriksa hasilnya setelah build. Jalankan melalui npm agar tahap postbuild ikut berjalan.
+- Kartu promosi tersedia di `public/seo/share-1200.png` dan `public/seo/share-1080.png`. URL kanonis menggunakan domain produksi. Saat migrasi domain, sesuaikan generator dan pemeriksa URL.
+- Setelah rilis, periksa `/robots.txt` melalui domain publik karena CDN dapat menambahkan aturan sendiri. Kirim `https://jelajah.ptiums.id/sitemap.xml` ke Google Search Console.
+
 ### Docker dan Dokploy
 
 ```bash

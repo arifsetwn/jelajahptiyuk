@@ -1,0 +1,11 @@
+{
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "bytes": 5400430,
+  "readyMs": 4053.9000000059605,
+  "frames": 1156,
+  "medianMs": 44.9,
+  "p95Ms": 84.6,
+  "calls": 87,
+  "triangles": 105603,
+  "textures": 27
+}

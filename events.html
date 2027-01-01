@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="id">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Studio acara · Jelajah PTI</title>
+  <style>
+    body {
+      margin: 0;
+      background: #eff4f6;
+      color: #112658;
+      font: 16px system-ui;
+    }
+    header,
+    footer {
+      position: fixed;
+      left: 5%;
+      right: 5%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      top: 5%;
+    }
+    footer {
+      bottom: 5%;
+    }
+    strong {
+      margin-right: auto;
+    }
+    button {
+      font: inherit;
+      font-weight: 650;
+      border: 0;
+      border-radius: 30px;
+      background: white;
+      padding: 10px 18px;
+      color: inherit;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] {
+      background: #112658;
+      color: white;
+    }
+    #play {
+      background: #ffcd52;
+    }
+    canvas {
+      display: block;
+    }
+  </style>
+  <header>
+    <strong>Jelajah PTI · Studio acara</strong
+    ><button id="cart">Bakso Solo</button><button id="grad">Wisuda UMS</button>
+  </header>
+  <footer>
+    <button id="play">Bunyikan mangkuk</button
+    ><small>Seret untuk memutar · Gulir untuk memperbesar</small>
+  </footer>
+  <script type="module">
+    import * as T from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import {
+      loadEventActors,
+      bakso,
+      graduate,
+      photoWall,
+    } from "./src/events/assets.ts";
+    const renderer = new T.WebGLRenderer({ antialias: true, alpha: true }),
+      scene = new T.Scene(),
+      camera = new T.PerspectiveCamera(36, 1, 0.05, 100);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFShadowMap;
+    document.body.append(renderer.domElement);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.maxPolarAngle = 1.53;
+    controls.minDistance = 1;
+    controls.maxDistance = 32;
+    const sun = new T.DirectionalLight(0xffecd6, 2.2);
+    sun.position.set(4, 8, 5);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.normalBias = 0.012;
+    scene.add(sun, new T.HemisphereLight(0xffffff, 0xd6e2ff, 1.92));
+    const floor = new T.Mesh(
+      new T.PlaneGeometry(80, 80),
+      new T.ShadowMaterial({ opacity: 0.17 }),
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+    const sources = await loadEventActors();
+    const seller = bakso(sources.vendor),
+      group = new T.Group(),
+      wall = photoWall();
+    wall.position.z = -1.55;
+    group.add(wall);
+    scene.add(seller.root, group);
+    const styles = Array.from({ length: 4 }, (_, i) =>
+      graduate(i, sources.graduates[i]),
+    );
+    for (let i = 0; i < 24; i++) {
+      const g = styles[(i + Math.floor(i / 8)) % 4].clone(),
+        row = Math.floor(i / 8);
+      g.position.set(
+        ((i % 8) - 3.5) * 0.83 + (row % 2 ? 0.18 : -0.18),
+        row === 0 ? 0.2 : 0,
+        row * 0.91 - 0.95,
+      );
+      g.rotation.y = -g.position.x * 0.085;
+      group.add(g);
+    }
+    const audio = new Audio(
+      import.meta.env.BASE_URL + "audio/mangkuk-bakso.wav",
+    );
+    const cart = document.querySelector("#cart"),
+      grad = document.querySelector("#grad"),
+      play = document.querySelector("#play");
+    function show() {
+      const mass = location.hash === "#wisuda";
+      audio.pause();
+      group.visible = mass;
+      seller.root.visible = !mass;
+      play.hidden = mass;
+      cart.setAttribute("aria-pressed", String(!mass));
+      grad.setAttribute("aria-pressed", String(mass));
+      const size = Math.max(1, 1.48 / camera.aspect);
+      controls.target.set(mass ? 0 : -0.4, mass ? 1.27 : 0.95, 0);
+      camera.position
+        .copy(controls.target)
+        .add(
+          (mass
+            ? new T.Vector3(2, 3, 10)
+            : new T.Vector3(1.55, 0.92, 4.15)
+          ).multiplyScalar(size),
+        );
+      controls.update();
+    }
+    cart.onclick = () => (location.hash = "bakso");
+    grad.onclick = () => (location.hash = "wisuda");
+    onhashchange = show;
+    play.onclick = () => {
+      audio.currentTime = 0;
+      audio.play();
+    };
+    function resize() {
+      renderer.setSize(innerWidth, innerHeight);
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      show();
+    }
+    window.onresize = resize;
+    resize();
+    renderer.setAnimationLoop((ms) => {
+      if (seller.root.visible)
+        seller.update(
+          ms * 0.00068,
+          audio.paused ? Infinity : audio.currentTime,
+        );
+      else
+        for (let i = 1; i < group.children.length; i++)
+          group.children[i].rotation.z = 0.018 * Math.sin(ms * 0.002 + i);
+      renderer.render(scene, camera);
+    });
+  </script>
+</html>

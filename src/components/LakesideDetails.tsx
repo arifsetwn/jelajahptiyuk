@@ -48,7 +48,7 @@ function SwimmingDuck({
         <meshBasicMaterial color="#d8f4f5" transparent opacity={0.45} depthWrite={false} />
       </mesh>
       <group ref={body}>
-        <PolyforkModel id="duck-base" />
+        <PolyforkModel id="bebek-jawa" />
       </group>
     </group>
   );
@@ -112,7 +112,7 @@ export function LakeLife() {
       <group position-y={dockDrop}>
         <PolyforkModel id="lake-dock-run-f5380e" position={[0, 0.12, 7.5]} />
         <PolyforkModel
-          id="split-log-bench-289780"
+          id="bangku-kayu"
           position={[-1.6, 0.12, 8.1]}
           rotation={[0, Math.PI / 2, 0]}
         />
