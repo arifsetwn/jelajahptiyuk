@@ -27,7 +27,14 @@ export const nodes = {
 } as const;
 export type NodeId = keyof typeof nodes;
 export const soloLoop: NodeId[] = ["market", "palace", "mosque", "lodge"];
-export const busLoop: NodeId[] = ["west", "east", "lake", "book"];
+// Closed through-service across both charts. Repeat connectors to avoid U-turns.
+export const busLoop: NodeId[] = [
+  "nw", "ne", "east", "lake", "south", "gate", "leftGate", "leftBook",
+  "leftWest", "leftNorth", "leftGate", "gate", "facultyEntry", "book",
+  "west", "nw", "market", "palace", "mosque", "lodge", "gate", "south",
+  "mosque", "lodge", "market", "palace", "ne", "nw", "leftNorth", "leftWest", "west", "east",
+  "lake", "book", "facultyNorth", "leftBook", "leftWest", "leftNorth",
+];
 export const campusLoop: NodeId[] = [
   "nw",
   "ne",
@@ -268,6 +275,13 @@ export const kiosks = {
   angkringan: [-15, 0, -25],
   batik: [-31, 0, -23],
 } as const;
+// West-side plots. Half extents include the off-centre parking apron and tree canopy.
+export const westProps = [
+  { id: "gerobak-bakso-mie", x: -15, z: 57, rot: -Math.PI / 2, half: [1.06, 0.5, 2.15] },
+  { id: "becak", x: -28, z: 58, rot: -Math.PI / 2, half: [0.55, 1.16, 1.67] },
+  { id: "pangkalan-ojol", x: -21, z: 59, rot: -Math.PI / 2, half: [1.8, 3.68, 1.95] },
+  { id: "pohon-beringin", x: -18, z: 77, rot: 0, half: [5.4, 5.1, 8.5] },
+] as const;
 export const busStop = { x: -17, z: -20 };
 export const canteen = { x: 25.9, z: -17.6, yaw: 0 };
 export const coffee = { x: 20.1, z: -13.5, yaw: 0 };

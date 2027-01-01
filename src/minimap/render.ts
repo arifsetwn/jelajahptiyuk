@@ -1,3 +1,4 @@
+import { soloShops } from "../data/soloShops";
 import {useLive} from "../avatar/live";
 import {areas} from "../photography/missions";
 import { Vector3 } from "three";
@@ -34,6 +35,7 @@ const lots = footprints.map(({ rotation = 0, position: [x, , z], half }) => ({
   d: 2 * half[2],
   rotation,
 }));
+const shops = soloShops.map(({x,z,w,d}) => ({p: surface(x,z,true),w,d,rotation:0}));
 const solo = soloPlots.map(({ x, z, w, d }) => ({
   p: surface(x, z, true),
   w,
@@ -47,7 +49,7 @@ const games = [
 ] as const;
 const traffic = [
   [live.bus, "#d64338"],
-  [live.blueBus, "#2477cd"],
+  [live.blueBus, "#d64338"],
   [live.motor, "#273246"],
   [live.car, "#fcfcfc"],
   [live.becak, "#ffa735"],
@@ -141,13 +143,13 @@ export function renderer(
     bg.setLineDash([k, k]);
     line(bg, rail, "#fff", k * 0.8);
     bg.setLineDash([]);
-    for (const lotsGroup of [lots, solo])
+    for (const lotsGroup of [lots, solo, shops])
       for (const { p, w, d, rotation } of lotsGroup) {
         if (p.dot(here) < 0.05) continue;
         bg.save();
         bg.translate(...xy(p));
         bg.rotate(heading(scratch.set(0, p.z, -p.y)) - rotation);
-        bg.fillStyle = lotsGroup === lots ? "#fffaf0" : "#e8dcff";
+        bg.fillStyle = lotsGroup === shops ? "#ffcc83" : lotsGroup === lots ? "#fffaf0" : "#e8dcff";
         bg.strokeStyle = "#a18c74";
         bg.lineWidth = 1.3;
         bg.beginPath();
@@ -231,6 +233,7 @@ export function renderer(
     }
     for (const [p, icon] of games) symbol(p, icon);
     for (const { p } of solo) symbol(p, "★", "#7642b1");
+    for (const { p } of shops) symbol(p, "▣", "#994310");
     symbol(statueNormal, "★", "#7642b1");
     for (const [id, p] of doors)
       if (id !== target && p.dot(here) > 0.1) {

@@ -1,5 +1,8 @@
 import { Landmark } from "./Landmark";
-import { useRef } from "react";
+import { Suspense, useRef, useState } from "react";
+import { soloShops, shopEntrance } from "../data/soloShops";
+import { PolyforkModel } from "./PolyforkModel";
+import { Seller } from "../street/Market";
 import { Detailed, Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, CylinderCollider } from "@react-three/rapier";
@@ -44,6 +47,46 @@ function DistrictLabel({ name, n }: { name: string; n: Vector3 }) {
   );
 }
 
+function SoloShop({ shop }: { shop: (typeof soloShops)[number] }) {
+  const { x, z, w, d, h, facing } = shop;
+  const normal = surface(x, z, true);
+  const centre = atHeight(normal);
+  const entrance = surface(...shopEntrance(shop));
+  const [near, setNear] = useState(false);
+  const distant = <group>
+    <mesh position-y={h * .36}>
+      <boxGeometry args={[w * .9, h * .72, d * .75]} />
+      <meshStandardMaterial color="#f7e5c4" />
+    </mesh>
+    <mesh position-y={h * .77}>
+      <boxGeometry args={[w, h * .12, d * .82]} />
+      <meshStandardMaterial color={shop.id === "tenda-penyetan" ? "#20796e" : "#ac5035"} />
+    </mesh>
+  </group>;
+  useFrame(({ camera }) => {
+    const distance = camera.position.distanceToSquared(centre);
+    if (!near && distance < 45 ** 2) setNear(true);
+    if (near && distance > 52 ** 2) setNear(false);
+  });
+  return <>
+    <group position={centre} quaternion={surfaceFrame(normal)}>
+      <CuboidCollider args={[w / 2, h / 2 + .4, d / 2]} position={[0, h / 2 - .4, 0]} />
+      <mesh position={[0, -.38, 0]}>
+        <boxGeometry args={[w, .8, d]} />
+        <meshStandardMaterial color="#cbbba4" />
+      </mesh>
+      {near ? <Suspense fallback={distant}>
+        <group position-y={0.02} rotation-y={facing < 0 ? Math.PI : 0}>
+          <PolyforkModel id={shop.id} position={[...shop.offset]} />
+        </group>
+      </Suspense> : distant}
+    </group>
+    {near && <group position={atHeight(entrance)} quaternion={surfaceFrame(entrance)}>
+      <group rotation-y={facing < 0 ? Math.PI : 0}><Seller role={shop.seller} /></group>
+    </group>}
+  </>;
+}
+
 export function GlobeDistrict() {
   const overview = useExperience((s) => s.cameraMode === "overview");
   const started = useExperience(s=>s.started);
@@ -71,6 +114,7 @@ export function GlobeDistrict() {
       {started && !overview && (
         <DistrictLabel name="Patung Slamet Riyadi" n={statueNormal} />
       )}
+      {soloShops.map(shop => <SoloShop key={shop.id} shop={shop} />)}
       {soloPlots.map((site) => {
         const { x, z, name, w, d, h, model } = site;
         const stadium = model === "manahan";
@@ -113,7 +157,7 @@ export function GlobeDistrict() {
         );
       })}
       {started && !overview &&
-        soloPlots.map((p) => (
+        [...soloPlots, ...soloShops].map((p) => (
           <DistrictLabel
             key={p.name}
             name={p.name}

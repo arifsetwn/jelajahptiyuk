@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useDialogue } from "../street/dialogue";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
@@ -36,6 +37,7 @@ it("shows nearby reactions with separate entry and exit radii and respects coold
     move(7);
     expect(el.childElementCount).toBe(0);
     move(6);
+    expect(useDialogue.getState().quickChat).toBe(true);
     expect(el.querySelectorAll("button")).toHaveLength(4);
     move(7);
     el.querySelector("button")!.click();
@@ -46,6 +48,7 @@ it("shows nearby reactions with separate entry and exit radii and respects coold
     expect(el.childElementCount).toBe(0);
     act(() => live.useLive.setState({ open: false, reaction: undefined }));
     move(8.1);
+    expect(useDialogue.getState().quickChat).toBe(false);
     expect(el.childElementCount).toBe(0);
   } finally {
     act(() => root.unmount());

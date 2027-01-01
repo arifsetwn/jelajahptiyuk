@@ -1,3 +1,7 @@
+import { railX } from "./bataraGeometry";
+import { soloShops, shopEntrance } from "../data/soloShops";
+import { stage } from "../events/schedule";
+import { courtSite } from "../sports/geometry";
 import { population, sample } from "../crowd/routes";
 import { it, expect } from "vitest";
 import { trees } from "../data/treeSites";
@@ -5,7 +9,10 @@ import { roadGeometry } from "./curvedRoad";
 import { Triangle, Box3, Matrix3, Matrix4, Vector3, Quaternion } from "three";
 import { OBB } from "three/examples/jsm/math/OBB.js";
 import {
+  nodes,
+  roadPoint,
   footprints,
+  westProps,
   gateZ,
   kiosks,
   soloPlots,
@@ -48,7 +55,49 @@ function lot(
     );
   return { id, box };
 }
+const propLots = westProps.map(({ id, x, z, rot, half: [w, d, h] }) =>
+  lot(id, x, z, w, d, h, rot),
+);
+
+it("keeps street props clear of the graduation group, photo area and basketball court", () => {
+  // Include space in front of the last row for the photographer.
+  const photo = lot("wisuda", ...stage, 4.3, 4.6, 3.4).box(0);
+  photo.center.add(new Vector3(0, 0, 4).applyMatrix3(photo.rotation));
+  const court = lot("basket", ...courtSite("basket"), 3.5, 5.5, 3.5).box(0);
+  for (const prop of propLots) {
+    const bounds = prop.box(0.5);
+    expect(bounds.intersectsOBB(photo), prop.id + " vs wisuda").toBe(false);
+    expect(bounds.intersectsOBB(court), prop.id + " vs basket").toBe(false);
+  }
+});
+
+it("faces the cooperative and Warung Madura towards the BST road", () => {
+  for (const id of ["koperasi-desa-tutup", "warung-madura"]) {
+    const shop = soloShops.find(s => s.id === id)!;
+    const [x, z] = shopEntrance(shop);
+    const street = atHeight(roadPoint("nw", "leftNorth", x / nodes.leftNorth[0]));
+    const centre = atHeight(surface(shop.x, shop.z, true));
+    const seller = worldPoint(x, z);
+    expect(seller.distanceTo(street), id).toBeLessThan(centre.distanceTo(street));
+    expect(seller.distanceTo(street), id).toBeGreaterThan(5.3);
+  }
+});
+
+const shopLots = soloShops.map(({ id, x, z, w, d, h }) =>
+  lot(id, x, z, w / 2, d / 2 + 1, h, 0, true),
+);
+it("keeps the Solo shops away from the football pitch and railway", () => {
+  const pitch = lot("soccer", ...courtSite("soccer"), 5, 7, 3).box(0);
+  for (const shop of shopLots) {
+    expect(shop.box(0.5).intersectsOBB(pitch), shop.id).toBe(false);
+  }
+  for (const shop of soloShops)
+    expect(Math.abs(shop.x - railX) - shop.w / 2).toBeGreaterThan(2);
+});
+
 const lots = [
+  ...shopLots,
+  ...propLots,
   ...footprints.map(({ id, position: [x, , z], rotation, half: [w, h, d] }) =>
     lot(id, x, z, w + 0.25, d + 0.25, h * 2, rotation),
   ),

@@ -1,3 +1,4 @@
+import { useDialogue } from "../street/dialogue";
 import { useEffect, useState } from "react";
 import { playerFeet } from "../crowd/routes";
 import { useExperience } from "../store/useExperience";
@@ -39,7 +40,12 @@ export function QuickChat() {
     return () => window.clearInterval(timer);
   }, [peers]);
 
-  if (!connected || !near || blocked || open) return null;
+  const visible = connected && near && !blocked && !open;
+  useEffect(() => {
+    useDialogue.setState({ quickChat: visible });
+    return () => { useDialogue.setState({ quickChat: false }); };
+  }, [visible]);
+  if (!visible) return null;
   return (
     <div
       className="quick-chat"

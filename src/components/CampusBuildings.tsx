@@ -8,7 +8,7 @@ import type {Role} from "../crowd/routes";
 import { SoccerPitch, SoccerGoal, goalZ } from "./SoccerPitch";
 import { BasketballFloor } from "./BasketballFloor";
 import { Groves } from "./Groves";
-import { canteen, coffee, gateZ, kiosks } from "../data/roadNetwork";
+import { canteen, coffee, gateZ, kiosks, westProps } from "../data/roadNetwork";
 import {locationModels} from "./landmarkGeometry";
 import {Landmark} from "./Landmark";
 import { RoundedBox } from "@react-three/drei";
@@ -150,10 +150,11 @@ export const STREET_STALLS: Array<{
   { kind: "tea", label: "ES TEH SOLO", position: [...kiosks.tea], rotation: Math.PI },
   { kind: "angkringan", label: "ANGKRINGAN", position: [...kiosks.angkringan], rotation: Math.PI },
   { kind: "coffee", label: "ES KOPI", position: [coffee.x, 0, coffee.z], rotation: coffee.yaw },
-  { kind: "batik", label: "BATIK SOLO", position: [...kiosks.batik], rotation: 0 },
+  { kind: "batik", label: "KULINER NUSANTARA", position: [...kiosks.batik], rotation: 0 },
 ];
 
-function StallSign({ label, color, back = false }: { label: string; color: string; back?: boolean }) {
+function StallSign({ label, color, board }: { label: string; color: string; board: Board }) {
+  const [x, y, z, width, height] = board;
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 512;
@@ -177,18 +178,20 @@ function StallSign({ label, color, back = false }: { label: string; color: strin
   }, [color, label]);
 
   return (
-    <mesh position={[0, 2.82, back ? -0.87 : 0.87]} rotation={[0, back ? Math.PI : 0, 0]} castShadow>
-      <planeGeometry args={[2.05, 0.48]} />
+    <mesh position={[x, y, z + 0.012]}>
+      <planeGeometry args={[width, height]} />
       <meshBasicMaterial map={texture} toneMapped={false} />
     </mesh>
   );
 }
 
-const STALL_MODELS: Record<Exclude<StreetStallKind,"liwet">, { id: PolyforkModelId; signY: number }> = {
-  coffee: { id: "campus-coffee-kiosk-ec2395", signY: 2.58 },
-  angkringan: { id: "ramen-yatai-stall-53974b", signY: 2.43 },
-  tea: { id: "sopaipilla-cart-712632", signY: 2.43 },
-  batik: { id: "welcome-week-tent-stall-c27020", signY: 3.15 },
+// Calibrated Gambar_Papan mesh centres and sizes in metres.
+type Board = [x: number, y: number, z: number, width: number, height: number];
+const STALL_MODELS: Record<Exclude<StreetStallKind,"liwet">, { id: PolyforkModelId; board: Board }> = {
+  coffee: { id: "stand-kopi-susu", board: [0, 2.3, 0.43, 1.32, 0.3] },
+  angkringan: { id: "angkringan-jogja", board: [0, 1.67, 0.77, 1.05, 0.22] },
+  tea: { id: "gerobak-es-teh", board: [0, 1.685, 0.37, 1.4, 0.19] },
+  batik: { id: "stand-bazar-bambu", board: [-0.045, 1.435, 1.26, 1.33, 0.23] },
 };
 
 export function StreetStall({ kind, label }: { kind: StreetStallKind; label: string }) {
@@ -202,15 +205,20 @@ export function StreetStall({ kind, label }: { kind: StreetStallKind; label: str
       {kind !== "batik" && <group position={kind==="coffee"?[0,0,.35]:kind==="tea"?[-.24,0,-.44]:[.38,0,-.43]}>
         <Seller role={kind==="tea"?"scarf":kind==="coffee"?"visitor":"vendor"}/>
       </group>}
-      <group position={[0, model.signY - 2.82, 0]} scale={[kind === "batik" ? 1.36 : 1, 1, kind === "coffee" ? 1.45 : kind === "batik" ? 1.98 : 1]}>
-        <StallSign label={label} color={theme} />
-        <StallSign label={label} color={theme} back />
-      </group>
+      <StallSign label={label} color={theme} board={model.board} />
     </group>
   );
 }
 
 export function CampusStreetStalls() {
+  const localProps: { id: PolyforkModelId; x: number; z: number; rot: number }[] = [
+    ...westProps,
+    { id: "gerobak-gorengan", x: -6.4, z: 22.5, rot: Math.PI / 2 },
+    { id: "mobil-ambulans", x: 9.2, z: -42.5, rot: 0.25 },
+    { id: "pohon-kelapa", x: 21.5, z: 14.5, rot: 1.1 },
+    { id: "kucing-oren", x: -6.8, z: 3.4, rot: 0.9 },
+  ];
+
   return (
     <group>
       {STREET_STALLS.map((stall) => {
@@ -223,6 +231,17 @@ export function CampusStreetStalls() {
           </group>
         );
       })}
+      {localProps.map((item) => (
+        <group
+          key={`${item.id}-${item.x}-${item.z}`}
+          position={worldPoint(item.x, item.z)}
+          rotation={worldSurfaceTilt(item.x, item.z)}
+        >
+          <group rotation={[0, item.rot, 0]}>
+            <PolyforkModel id={item.id} />
+          </group>
+        </group>
+      ))}
     </group>
   );
 }

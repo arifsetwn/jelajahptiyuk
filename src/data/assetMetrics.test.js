@@ -4,6 +4,9 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { assetMetrics, calibration, HERO_SCALE } from "./assetMetrics";
 import { HEAD, LEG, LEG_PIVOT_Y } from "../components/voxelHeroParts";
 
+globalThis.self ??= globalThis;
+globalThis.createImageBitmap ??= async () => ({ width: 1, height: 1, close() {} });
+
 it("fits the hero between the floor and the reference door", () => {
   const crown = Math.max(...HEAD.map((part) => part.p[1] + part.s[1] / 2));
   const sole =

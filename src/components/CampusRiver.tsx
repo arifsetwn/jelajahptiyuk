@@ -1,4 +1,5 @@
-import {Resident} from "../crowd/Crowd";
+import { speakers, voices } from "../street/dialogue";
+import { Resident } from "../crowd/Crowd";
 import { legacySurfaces } from "../data/visualMode";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -97,44 +98,124 @@ function RiverBridge() {
   );
 }
 
-function FishingNpc() {
+const bankX = -18;
+const bankZ = riverZ(bankX) - 2.45;
+const seat = new THREE.Vector3(0, 0.49, -0.1);
+// Palm centre relative to the visitor's seated animation.
+const grip = new THREE.Vector3(-0.15, 0.19, 0.245);
+const rodTip = new THREE.Vector3(0, 2.26, 0.09);
+const up = new THREE.Vector3(0, 1, 0);
+
+function FishingRig() {
+  const anchor = useRef<THREE.Group>(null);
+  useEffect(() => {
+    speakers.set("angler", { point: worldPoint(bankX, bankZ), voice: voices.fishing,
+      head: anchor.current!, height: 0.35 });
+    return () => { speakers.delete("angler"); };
+  }, []);
   const rod = useRef<THREE.Group>(null);
-  const bobber = useRef<THREE.Mesh>(null);
-  const x = -18;
-  const z = riverZ(x) - 2.45;
+  const line = useRef<THREE.Mesh>(null);
+  const bobber = useRef<THREE.Group>(null);
+  const tip = useMemo(() => new THREE.Vector3(), []);
+  const direction = useMemo(() => new THREE.Vector3(), []);
+  const water = useMemo(() => {
+    // Project the float onto the curved river, in the seat's coordinate frame.
+    const tilt = new THREE.Euler(...worldSurfaceTilt(bankX, bankZ));
+    return worldPoint(bankX - 0.46, riverZ(bankX - 0.46) + 0.8, waterLevel)
+      .sub(worldPoint(bankX, bankZ))
+      .applyQuaternion(new THREE.Quaternion().setFromEuler(tilt).invert())
+      .sub(seat);
+  }, []);
   useFrame(({ clock }) => {
-    if (rod.current)
-      rod.current.rotation.x =
-        -0.34 + Math.sin(clock.elapsedTime * 1.2) * 0.035;
-    if (bobber.current)
-      bobber.current.position.y =
-        waterLevel - 0.06 + Math.sin(clock.elapsedTime * 2.4) * 0.035;
+    if (
+      !rod.current ||
+      !line.current ||
+      !bobber.current ||
+      !rod.current.parent?.visible
+    )
+      return;
+    const t = clock.elapsedTime;
+    rod.current.rotation.x = 1.18 + Math.sin(t * 1.15) * 0.012;
+    const float = bobber.current.position;
+    float.copy(water);
+    float.y += 0.012 + Math.sin(t * 2.4) * 0.018;
+    float.x += Math.sin(t * 0.84) * 0.05;
+    tip.copy(rodTip).applyQuaternion(rod.current.quaternion).add(grip);
+    direction.subVectors(float, tip);
+    direction.y += 0.148; // Tie the line to the top of the float.
+    line.current.position.copy(tip).addScaledVector(direction, 0.5);
+    line.current.scale.y = direction.length();
+    line.current.quaternion.setFromUnitVectors(up, direction.normalize());
   });
   return (
-    <group position={worldPoint(x, z)} rotation={worldSurfaceTilt(x, z)}>
+    <>
+      <group ref={anchor} position={[0, .79, .1]} />
+      <group ref={rod} position={grip} rotation={[1.18, -0.13, 0, "YXZ"]}>
+        <mesh position={[0, 0.03, 0]}>
+          <cylinderGeometry args={[0.028, 0.033, 0.4, 8]} />
+          <meshStandardMaterial color="#986037" />
+        </mesh>
+        <mesh position={[0, 0.82, 0]}>
+          <cylinderGeometry args={[0.015, 0.024, 1.2, 8]} />
+          <meshStandardMaterial color="#23364a" />
+        </mesh>
+        <mesh position={[0, 1.42, 0]}>
+          <cylinderGeometry args={[0.018, 0.018, 0.06, 8]} />
+          <meshStandardMaterial color="#f3ac36" />
+        </mesh>
+        <mesh position={[0, 1.84, 0.045]} rotation-x={Math.atan2(0.09, 0.84)}>
+          <cylinderGeometry args={[0.007, 0.015, Math.hypot(0.84, 0.09), 8]} />
+          <meshStandardMaterial color="#23364a" />
+        </mesh>
+        <mesh position={[0, 0.17, 0.068]} rotation-z={Math.PI / 2}>
+          <cylinderGeometry args={[0.056, 0.056, 0.072, 10]} />
+          <meshStandardMaterial color="#374657" />
+        </mesh>
+      </group>
+      <mesh ref={line}>
+        <cylinderGeometry args={[0.005, 0.005, 1, 5]} />
+        <meshBasicMaterial
+          color="#eefafa"
+          transparent
+          opacity={0.8}
+          depthWrite={false}
+        />
+      </mesh>
+      <group ref={bobber} position={water}>
+        <mesh>
+          <sphereGeometry args={[0.062, 10, 8]} />
+          <meshStandardMaterial color="#faf1d2" />
+        </mesh>
+        <mesh position-y={0.022}>
+          <sphereGeometry
+            args={[0.061, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2]}
+          />
+          <meshStandardMaterial color="#eb412a" />
+        </mesh>
+        <mesh position-y={0.098}>
+          <cylinderGeometry args={[0.011, 0.011, 0.1, 6]} />
+          <meshStandardMaterial color="#ed5625" />
+        </mesh>
+      </group>
+    </>
+  );
+}
+
+function FishingNpc() {
+  return (
+    <group
+      position={worldPoint(bankX, bankZ)}
+      rotation={worldSurfaceTilt(bankX, bankZ)}
+    >
       <mesh position={[0, 0.38, -0.1]} castShadow>
         <boxGeometry args={[1.2, 0.22, 0.48]} />
         <meshStandardMaterial color="#8b5c3f" />
       </mesh>
-      <group position={[0,.49,-.1]}><Resident role="visitor" /></group>
-      <group
-        ref={rod}
-        position={[0.32, 1.08, 0.25]}
-        rotation={[-0.34, 0, -0.14]}
-      >
-        <mesh position={[0, 1.5, 0]} castShadow>
-          <cylinderGeometry args={[0.025, 0.045, 3, 7]} />
-          <meshStandardMaterial color="#65442f" />
-        </mesh>
-        <mesh position={[0, 3, 1.2]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.008, 0.008, 2.4, 5]} />
-          <meshBasicMaterial color="#d9e0dc" transparent opacity={0.75} />
-        </mesh>
+      <group position={seat}>
+        <Resident role="visitor">
+          <FishingRig />
+        </Resident>
       </group>
-      <mesh ref={bobber} position={[0.32, waterLevel - 0.06, 2.35]} castShadow>
-        <sphereGeometry args={[0.08, 8, 6]} />
-        <meshStandardMaterial color="#e34b48" />
-      </mesh>
     </group>
   );
 }

@@ -1,3 +1,4 @@
+import { setDialogue, useDialogue } from "../street/dialogue";
 import { QuickChat } from "../avatar/QuickChat";
 import {Social} from "../avatar/Social";
 import {Editor} from "../avatar/Editor";
@@ -364,6 +365,7 @@ function NearbyPrompt() {
 }
 
 function HelpModal() {
+  const dialogue = useDialogue(s => s.enabled);
   const helpOpen = useExperience((state) => state.helpOpen);
   const setHelpOpen = useExperience((state) => state.setHelpOpen);
   if (!helpOpen) return null;
@@ -385,6 +387,11 @@ function HelpModal() {
         <div className="pass-meta"><GameController weight="fill" size={22}/> PANDUAN JELAJAH</div>
         <h2>Yuk, kenali kampusmu!</h2>
         <p>Kunjungi {locations.length} lokasi untuk melengkapi Paspor Jelajah.</p>
+        <label style={{ display: "flex", alignItems: "center", gap: 10, paddingBlock: 12, cursor: "pointer" }}>
+          <input type="checkbox" checked={dialogue} onChange={e => setDialogue(e.target.checked)}
+            style={{ width: 20, height: 20, accentColor: "#285bc3" }} />
+          Tampilkan sapaan NPC saat berpapasan
+        </label>
         <ul>
           {tips.map(({icon: Icon, title, text}) => (
             <li key={title}>

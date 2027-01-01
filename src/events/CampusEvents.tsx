@@ -1,3 +1,4 @@
+import { speakers, voices } from "../street/dialogue";
 import { live } from "../minimap/live";
 import { track, usePhoto } from "../photography/store";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
@@ -151,6 +152,9 @@ function setup(parent: T.Group, models: ReturnType<typeof useModels>) {
     return parts;
   });
   parent.add(cart.root, wall);
+  const graduatePoint = new T.Vector3(), vendorPoint = new T.Vector3();
+  speakers.set("graduation", { point: graduatePoint, voice: voices.graduate, height: 2.05 });
+  speakers.set("bakso", { point: vendorPoint, voice: voices.bakso });
   const sound = bowlSound(),
     pose = new T.Object3D(),
     right = new T.Vector3(),
@@ -230,6 +234,7 @@ function setup(parent: T.Group, models: ReturnType<typeof useModels>) {
         ringTime < (usePhoto.getState().assist ? 1.7 : 0.9),
         -1.34,
       );
+      vendorPoint.set(-1.34, 0, 0).applyMatrix4(root.matrix);
       track("bowl", root.matrix, 0.95, 1.65);
       if (root.visible) cart.update(path.distance, ringTime);
       wall.visible = camera.position.distanceToSquared(wall.position) < 48 ** 2;
@@ -242,6 +247,7 @@ function setup(parent: T.Group, models: ReturnType<typeof useModels>) {
       for (const parts of groups) for (const part of parts) part.count = 0;
       for (let i = 0; i < (light ? 12 : 24); i++) {
         const p = photoPose(i, light, photoTime);
+        if (i === (light ? 9 : 20)) graduatePoint.set(p.x, p.y, p.z).applyMatrix4(wall.matrix);
         track("grad" + i, wall.matrix, p.y + 1.42, 1.7, true, p.x, p.z);
         pose.position.set(p.x, p.y, p.z);
         pose.rotation.set(0, p.yaw, p.lean);
@@ -253,6 +259,8 @@ function setup(parent: T.Group, models: ReturnType<typeof useModels>) {
         for (const part of parts) part.instanceMatrix.needsUpdate = true;
     },
     dispose() {
+      speakers.delete("graduation");
+      speakers.delete("bakso");
       sound.dispose();
       const shared = models[roles.indexOf("vendor")].scene
         .children[0] as T.SkinnedMesh;

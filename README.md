@@ -197,7 +197,15 @@ Sebagian model 3D *low-poly* pada `public/models/` (kendaraan, pepohonan, dan pe
 - Sopaipilla Cart by Polyfork (<https://polyfork.dev/asset/sopaipilla-cart-712632>), CC BY 4.0
 - Welcome Week Tent Stall by Polyfork (<https://polyfork.dev/asset/welcome-week-tent-stall-c27020>), CC BY 4.0
 
+### Aset 3D Lokal Indonesia
+
+Aset 3D oleh chalidade, https://github.com/chalidade/character-3d (koperasi desa dan gudang, minimarket, Warung Madura, tenda penyetan, lapak kuliner, angkringan, gerobak bakso & mie, gerobak gorengan & es teh, stand kopi susu & bazar bambu, bangku kayu, halte bis, pangkalan ojol, bus, mobil LCGC, ambulans, motor matic, becak, pohon beringin & kelapa, bebek jawa, dan kucing oren).
+
+Model disesuaikan untuk game, termasuk perubahan skala, cat dan tulisan BST Solo, papan lapak, serta animasi roda dan pedal becak. [Lisensi](public/aset-3d/LICENSE.md) dan [kredit](public/aset-3d/CREDITS.md).
+
 ## NPC UMS dan Solo
+
+Saat pemain berpapasan dengan warga kampus atau Solo dalam jarak 3 meter, satu balon sapaan muncul selama 3,5 detik. Sapaan mengikuti NPC yang bergerak dan berhenti saat Quick Chat atau minigame aktif. Atur melalui **Panduan Jelajah → Tampilkan sapaan NPC saat berpapasan**. Pilihan tersimpan di peramban. Dialog berjalan lokal tanpa mengirim pesan ke pemain lain.
 
 Karakter dari Polyfork ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Mesh dan material digabung, warna dioptimalkan dan klip animasi ditambahkan melalui `scripts/prepare-crowd.mjs`. Animasi tambahan dari Quaternius Universal Animation Library (CC0) melalui [Polyfork](https://polyfork.dev/cdn/anim-index.json).
 

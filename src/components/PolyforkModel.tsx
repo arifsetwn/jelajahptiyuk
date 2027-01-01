@@ -40,6 +40,29 @@ export const POLYFORK_MODEL_IDS = [
   "ramen-yatai-stall-53974b",
   "sopaipilla-cart-712632",
   "welcome-week-tent-stall-c27020",
+  // Fase 1 & 2 Aset Lokal Indonesia (chalidade/character-3d)
+  "angkringan-jogja",
+  "gerobak-bakso-mie",
+  "gerobak-gorengan",
+  "gerobak-es-teh",
+  "stand-kopi-susu",
+  "stand-bazar-bambu",
+  "bangku-kayu",
+  "halte-bis",
+  "pangkalan-ojol",
+  "koperasi-desa-tutup",
+  "minimarket-sebelah",
+  "warung-madura",
+  "tenda-penyetan",
+  "bus-putih",
+  "mobil-lcgc",
+  "mobil-ambulans",
+  "motor-matic-ramping",
+  "becak",
+  "pohon-beringin",
+  "pohon-kelapa",
+  "bebek-jawa",
+  "kucing-oren",
 ] as const;
 
 export type PolyforkModelId = (typeof POLYFORK_MODEL_IDS)[number];
@@ -48,11 +71,10 @@ export function polyforkModelUrl(id: PolyforkModelId) {
   return `${import.meta.env.BASE_URL}models/${id}.glb`;
 }
 
+// Prime the vehicles at the gate. Other models load when first mounted.
 if (typeof window !== "undefined") {
-  POLYFORK_MODEL_IDS.forEach((id) => {
-    if (id.includes("tree-") || id.startsWith("broadleaf-oak")) return;
+  for (const id of ["bus-putih","mobil-lcgc","motor-matic-ramping"] as const)
     useGLTF.preload(polyforkModelUrl(id));
-  });
 }
 
 interface PolyforkModelProps {
@@ -81,8 +103,11 @@ export function PolyforkModel({
   const recolorKey = recolorMap ? JSON.stringify(recolorMap) : "";
 
   const cloned = useMemo(() => {
-    // A regular clone leaves the duck bound to bones in the cached GLB.
-    const root = id === "duck-base" ? cloneRig(scene) : scene.clone(true);
+    // A regular clone leaves rigged animals bound to bones in the cached GLB.
+    const root =
+      id === "duck-base" || id === "bebek-jawa" || id === "kucing-oren"
+        ? cloneRig(scene)
+        : scene.clone(true);
     const tintColor = tint ? new THREE.Color(tint) : null;
     const recolorEntries = recolorMap
       ? Object.entries(recolorMap).map(([fromHex, toHex]) => ({

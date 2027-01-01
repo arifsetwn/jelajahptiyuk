@@ -6,6 +6,8 @@ import { it, expect } from "vitest";
 import { roadGeometry } from "./curvedRoad";
 import {
   busStop,
+  busLoop,
+  isCampusLane,
   gateZ,
   footpaths,
   footprints,
@@ -99,8 +101,16 @@ it("drives the round trip from UMS to Solo without skipping the return leg", () 
   expect(vehiclePose(route, total).normal.distanceTo(first)).toBeLessThan(1e-6);
 });
 
-it("does not jump between lanes at corners", () => {
-  const route = routeSegments(["west", "east", "lake", "book"]);
+it("runs BST along every main road without shortcuts or U-turns", () => {
+  const route = routeSegments(busLoop);
+  const key = (a: NodeId, b: NodeId) => [a,b].sort().join("/");
+  const roads = new Set(edges.filter(([a,b]) => !isCampusLane(a,b)).map(([a,b]) => key(a,b)));
+  expect(new Set(route.map(({a,b}) => key(a,b)))).toEqual(roads);
+  route.forEach(({a}, i) => expect(route[(i+1)%route.length].b).not.toBe(a));
+});
+
+it("does not jump between lanes at BST corners", () => {
+  const route = routeSegments(busLoop);
   let s = 0;
   for (const e of route) {
     s += e.length;

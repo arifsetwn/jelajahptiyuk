@@ -1,3 +1,4 @@
+import { speakers, crowdVoice } from "../street/dialogue";
 import { cartObstacles } from "../events/schedule";
 import { bodyShadow } from "./bodyShadow";
 import {
@@ -45,10 +46,12 @@ export function Resident({
   role,
   pose = "sitting",
   yaw = 0,
+  children,
 }: {
   role: Role;
   pose?: Pose;
   yaw?: number;
+  children?: ReactNode;
 }) {
   const node = useRef<T.Group>(null);
   const registry = useContext(Registry);
@@ -67,7 +70,7 @@ export function Resident({
       registry.delete(entry);
     };
   }, [registry, role, pose]);
-  return <group ref={node} rotation-y={yaw} />;
+  return <group ref={node} rotation-y={yaw} visible={false}>{children}</group>;
 }
 
 function actor(source: T.Group, clips: T.AnimationClip[]) {
@@ -125,7 +128,10 @@ function Population({ registry }: { registry: Set<Anchor> }) {
   );
   useEffect(
     () => () => {
-      pool.forEach(clear);
+      pool.forEach((actor, person) => {
+        speakers.delete("walker-" + person.id);
+        clear(actor);
+      });
       free.forEach((list) => list.forEach(clear));
       pool.clear();
       free.clear();
@@ -181,6 +187,8 @@ function Population({ registry }: { registry: Set<Anchor> }) {
     const selected = new Set(candidates.slice(0, limit));
     for (const [person, a] of pool) {
       if (selected.has(person)) continue;
+      if ("node" in person) person.node.visible = false;
+      speakers.delete("walker-" + person.id);
       pool.delete(person);
       a.shadow.mesh.removeFromParent();
       a.object.removeFromParent();
@@ -204,6 +212,10 @@ function Population({ registry }: { registry: Set<Anchor> }) {
         a =
           free.get(person.role)?.pop() ?? actor(model.scene, model.animations);
         pool.set(person, a);
+        if ("route" in person) speakers.set("walker-" + person.id, {
+          point: a.object.position, head: a.skin.skeleton.getBoneByName("Head"),
+          voice: crowdVoice(person.role),
+        });
         a.material.color.set(
           ["#ffffff", "#f8e3cf", "#d9eafa", "#ffefeb"][person.id % 4],
         );
@@ -215,6 +227,7 @@ function Population({ registry }: { registry: Set<Anchor> }) {
       }
       const obj = a.object;
       if ("node" in person) {
+        person.node.visible = true;
         person.node.matrixWorld.decompose(
           obj.position,
           obj.quaternion,

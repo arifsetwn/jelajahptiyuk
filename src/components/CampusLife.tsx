@@ -1,3 +1,4 @@
+import { speakers, voices } from "../street/dialogue";
 import {StreetTraffic} from "../street/StreetTraffic";
 import { actor } from "../events/assets";
 import { useGLTF } from "@react-three/drei";
@@ -20,7 +21,8 @@ import { PolyforkModel } from "./PolyforkModel";
 import { busStop, riverZ, roadHeight, busLoop, campusLoop, routeSegments, tour, vehiclePose } from '../data/roadNetwork';
 import { atHeight } from '../worldGeometry';
 
-const busRoute=routeSegments(busLoop);
+const busRoute = routeSegments(busLoop);
+const busLength = busRoute.reduce((total, edge) => total + edge.length, 0);
 const localRoute=routeSegments(campusLoop);
 const soloRoute=routeSegments(tour);
 
@@ -102,36 +104,53 @@ function Airplane() {
   );
 }
 
-const BUS_LIVERIES: Record<"red" | "blue", Record<string, string>> = {
-  red: {
-    "#efeae3": "#d92f32",
-    "#eae2dc": "#e5484a",
-    "#697544": "#9b1c22",
-  },
-  blue: {
-    "#efeae3": "#2e70bd",
-    "#eae2dc": "#4689d6",
-    "#697544": "#1c4a82",
-  },
-};
+const oldBusDecals = new Set(["Name", "Big", "Mark", "MarkD", "Tour", "Stripe"]);
 
-function CampusBus({ variant = "red", phase = 0 }: { variant?: "red" | "blue"; phase?: number }) {
+function CampusBus({ phase = 0 }: { phase?: number }) {
+  const paint = useMemo(() => new THREE.MeshStandardMaterial({
+    color: "#d61927", roughness: 0.42, metalness: 0.12,
+  }), []);
+  const lettering = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d")!;
+    ctx.font = "italic 900 106px Arial, sans-serif";
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("BST Solo", 250, 69, 465);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }, []);
+  useEffect(() => () => {
+    paint.dispose();
+    lettering.dispose();
+  }, [paint, lettering]);
   const bus = useRef<RapierRigidBody>(null);
   const wheelGroups = useRef<THREE.Object3D[]>([]);
   const onSceneReady = useCallback((scene: THREE.Object3D) => {
-    wheelGroups.current = ["wheel-fl", "wheel-fr", "wheel-rl", "wheel-rr"]
+    // Modify the instance only, leaving the cached GLB materials intact.
+    scene.traverse((mesh) => {
+      if (!(mesh instanceof THREE.Mesh)) return;
+      const name = mesh.material.name;
+      if (oldBusDecals.has(name)) mesh.visible = false;
+      if (name === "Paint" || name === "White") mesh.material = paint;
+    });
+    wheelGroups.current = ["WheelFrontL", "WheelFrontR", "WheelRearL", "WheelRearR"]
       .map((name) => scene.getObjectByName(name))
       .filter((node): node is THREE.Object3D => Boolean(node));
-  }, []);
+  }, [paint]);
 
   useFrame(({ clock }, delta) => {
     if (!bus.current) return;
-    const pose=drive(busRoute,clock.elapsedTime*5 + phase*122);
+    const pose = drive(busRoute, clock.elapsedTime * 5 + phase * busLength);
     live[phase ? "blueBus" : "bus"].copy(pose.position);
     bus.current.setNextKinematicTranslation(pose.position);
     bus.current.setNextKinematicRotation(pose.rotation);
     wheelGroups.current.forEach((wheel) => {
-      wheel.rotation.x += delta * 8;
+      wheel.rotation.x += delta * 5 / .37;
     });
   });
 
@@ -139,10 +158,15 @@ function CampusBus({ variant = "red", phase = 0 }: { variant?: "red" | "blue"; p
     <RigidBody ref={bus} type="kinematicPosition" colliders={false} position={[-19, 0, -17]}>
       <CuboidCollider args={[1.37, 1.5, 4]} position={[0, 1.5, 0]} />
       <PolyforkModel
-        id="campus-shuttle-bus-27dcaa"
-        recolorMap={BUS_LIVERIES[variant]}
+        id="bus-putih"
         onSceneReady={onSceneReady}
       />
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.949, 0.85, 0]} rotation-y={side * Math.PI / 2}>
+          <planeGeometry args={[2.42, 0.605]} />
+          <meshBasicMaterial map={lettering} transparent depthWrite={false} toneMapped={false} />
+        </mesh>
+      ))}
     </RigidBody>
   );
 }
@@ -160,7 +184,7 @@ export function CampusBusStop() {
       context.textAlign = "center";
       context.textBaseline = "middle";
       context.font = "900 92px Arial, sans-serif";
-      context.fillText("HALTE UMS", canvas.width / 2, canvas.height / 2);
+      context.fillText("HALTE UMS", canvas.width / 2, canvas.height / 2, 440);
     }
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -170,12 +194,16 @@ export function CampusBusStop() {
 
   return (
     <group position={worldPoint(x,z)} rotation={worldSurfaceTilt(x, z)}>
-      <PolyforkModel id="bus-shelter-f786b4" />
+      <PolyforkModel id="halte-bis" />
       <group position={[0.45, 0.02, 0.9]}><Resident role="pupil" pose="arms-folded" yaw={-0.4} /></group>
       <group position={[-0.55, 0.02, 1.12]}><Resident role="visitor" pose="Idle" yaw={-0.6} /></group>
-      <mesh position={[0, 3.1, 0.2]} castShadow>
-        <planeGeometry args={[2.35, 0.72]} />
-        <meshBasicMaterial map={signTexture} toneMapped={false} side={THREE.DoubleSide} />
+      <mesh position={[0, 2.19, 0.32]} castShadow>
+        <boxGeometry args={[1.65, 0.48, 0.045]} />
+        <meshStandardMaterial color="#173456" />
+      </mesh>
+      <mesh position={[0, 2.19, 0.344]}>
+        <planeGeometry args={[1.61, 0.44]} />
+        <meshBasicMaterial map={signTexture} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -223,7 +251,7 @@ function GojekMotor() {
   return (
     <group ref={motor}>
       <PolyforkModel
-        id="rental-scooter-031ee2"
+        id="motor-matic-ramping"
         tint="#d8f5e5"
         onSceneReady={onSceneReady}
       />
@@ -256,7 +284,7 @@ function GardenStudents() {
   const z = -42;
   return (
     <group position={worldPoint(x,z)} rotation={worldSurfaceTilt(x, z)}>
-      <PolyforkModel id="campus-bench-0d6036" />
+      <PolyforkModel id="bangku-kayu" />
       <group position={[-0.65, 0.42, -0.02]} rotation={[0, 0.2, 0]}><Resident role="hoodie" pose="sitting-talking" /></group>
       <group position={[0.65, 0.42, -0.02]} rotation={[0, -0.2, 0]}><Resident role="scarf" /></group>
     </group>
@@ -318,7 +346,7 @@ function CampusCar() {
   const wheelGroups = useRef<THREE.Object3D[]>([]);
 
   const onSceneReady = useCallback((scene: THREE.Object3D) => {
-    wheelGroups.current = ["wheel-fl", "wheel-fr", "wheel-rl", "wheel-rr"]
+    wheelGroups.current = ["WheelFrontL", "WheelFrontR", "WheelRearL", "WheelRearR"]
       .map((name) => scene.getObjectByName(name))
       .filter((node): node is THREE.Object3D => Boolean(node));
   }, []);
@@ -338,7 +366,7 @@ function CampusCar() {
       <CuboidCollider args={[0.87, 0.66, 2.2]} position={[0, 0.66, 0]} />
       <Detailed distances={[0, 28]} hysteresis={.12}>
         <group>
-          <PolyforkModel id="town-car-56eeb6" onSceneReady={onSceneReady} />
+          <PolyforkModel id="mobil-lcgc" onSceneReady={onSceneReady} />
           {[-1,1].map(s => <group key={s}>
             <mesh position={[s*.56,.48,2.185]}>
               <boxGeometry args={[.29,.081,.042]}/>
@@ -358,91 +386,67 @@ function CampusCar() {
   );
 }
 
-function BecakWheel({ position, radius = 0.72 }: { position: [number, number, number]; radius?: number }) {
-  return (
-    <group position={position}>
-      <mesh rotation={[0, Math.PI / 2, 0]} castShadow><torusGeometry args={[radius, 0.075, 8, 24]} /><meshStandardMaterial color="#16877d" roughness={0.72} /></mesh>
-      <mesh rotation={[0, Math.PI / 2, 0]}><circleGeometry args={[0.13, 12]} /><meshStandardMaterial color="#54656a" side={THREE.DoubleSide} /></mesh>
-      {Array.from({ length: 10 }, (_, index) => (
-        <mesh key={index} rotation={[index * Math.PI / 10, 0, 0]}>
-          <boxGeometry args={[0.025, radius * 1.72, 0.025]} />
-          <meshStandardMaterial color="#d8dedb" metalness={0.25} roughness={0.5} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
+const becakSpeed = 3;
+const crankAngle = (time: number) => time * becakSpeed / (0.346 * 2.25);
 
 function BecakDriver() {
   const vendor = useGLTF(import.meta.env.BASE_URL + "models/crowd/vendor.glb");
   const rig = useMemo(() => actor(vendor, "sitting"), [vendor]);
-  const crank = useRef<THREE.Group>(null);
+
   useEffect(() => {
+    speakers.set("becak", { point: live.becak, voice: voices.becak, head: rig.mesh.skeleton.getBoneByName("Head") });
     rig.action.play();
     rig.mixer.update(.01);
     return () => {
+    speakers.delete("becak");
     rig.mixer.stopAllAction();
     rig.mesh.skeleton.dispose();
     (rig.mesh.material as THREE.Material).dispose();
   }}, [rig]);
   useFrame(({ clock, camera }, dt) => {
-    if (!crank.current || camera.position.distanceToSquared(live.becak) > 1600) return;
-    const angle = clock.elapsedTime * 3 / (0.82 * 0.6);
-    crank.current.rotation.x = angle;
+    if (camera.position.distanceToSquared(live.becak) > 1600) return;
+    const angle = crankAngle(clock.elapsedTime);
     rig.mixer.update(dt);
     for (const s of [-1, 1]) {
       const side = s > 0 ? "Left" : "Right";
-      rig.arm(side, [s * .32, .36 / 1.22, .72 / 1.22]);
-      rig.arm(side, [s * .21, (-.47 + s * .14 * Math.cos(angle)) / 1.22,
-        (.26 + s * .14 * Math.sin(angle)) / 1.22], true);
+      rig.arm(side, [s * .28, .075, .24]);
+      // Rotate the pedal offset around the GLB crank pivot, allowing for the shoe.
+      const y = -.157 * Math.cos(angle) - .095 * Math.sin(angle);
+      const z = -.157 * Math.sin(angle) + .095 * Math.cos(angle);
+      rig.arm(side, [s * .17, -.59 + s * y, .14 + s * z], true);
     }
   });
-  return <>
-    <group position={[0, 1.27, -1.23]} scale={1.22}><primitive object={rig.scene} /></group>
-    <group ref={crank} position={[0, .71, -.87]}>
-      {[-1, 1].map(s => <mesh key={s} position={[s * .2, s * .14, 0]}>
-        <boxGeometry args={[.32, .055, .08]} /><meshStandardMaterial color="#364452" />
-      </mesh>)}
-    </group>
-  </>;
+  return <group position={[0, .99, -.4]}><primitive object={rig.scene} /></group>;
 }
 
 function Becak() {
   const becak = useRef<RapierRigidBody>(null);
+  const parts = useRef<THREE.Object3D[]>([]);
+  const bindParts = useCallback((root: THREE.Object3D) => {
+    parts.current = ["WheelFrontL", "WheelFrontR", "WheelRear", "Crank"]
+      .map(name => root.getObjectByName(name)!);
+  }, []);
   useFrame(({ clock }) => {
     if (!becak.current) return;
-    const pose=drive(localRoute,clock.elapsedTime*3+82);
+    const distance = clock.elapsedTime * becakSpeed;
+    const pose = drive(localRoute, distance + 82);
+    const [left, right, rear, crank] = parts.current;
+    if (left && right && rear && crank) {
+      left.rotation.x = right.rotation.x = distance / .337;
+      rear.rotation.x = distance / .346;
+      crank.rotation.x = crankAngle(clock.elapsedTime);
+    }
     live.becak.copy(pose.position);
     becak.current.setNextKinematicTranslation(pose.position);
     becak.current.setNextKinematicRotation(pose.rotation);
   });
   return (
     <RigidBody ref={becak} type="kinematicPosition" colliders={false} position={[0, 0, 11.7]}>
-      <CuboidCollider args={[0.8, 1.05, 1.25]} position={[0, 1.12, -0.08]} />
-      <group scale={0.82}>
-      <BecakWheel position={[-0.93, 0.72, 0.65]} />
-      <BecakWheel position={[0.93, 0.72, 0.65]} />
-      <BecakWheel position={[0, 0.62, -1.45]} radius={0.6} />
-
-      <mesh position={[0, 0.7, 0.55]} castShadow><boxGeometry args={[1.62, 0.88, 1.2]} /><meshStandardMaterial color="#d8d4cc" flatShading /></mesh>
-      <mesh position={[0, 0.92, 1.12]} castShadow><boxGeometry args={[1.5, 0.78, 0.12]} /><meshStandardMaterial color="#bfc5c1" flatShading /></mesh>
-      <mesh position={[0, 0.54, 0.34]} castShadow><boxGeometry args={[1.28, 0.16, 0.72]} /><meshStandardMaterial color="#f0ede4" /></mesh>
-      {[-0.78, 0.78].map((postX) => (
-        <group key={postX}>
-          <mesh position={[postX, 1.62, 0.02]} castShadow><cylinderGeometry args={[0.04, 0.04, 2.1, 6]} /><meshStandardMaterial color="#237e88" /></mesh>
-          <mesh position={[postX, 1.62, 1.02]} castShadow><cylinderGeometry args={[0.04, 0.04, 2.1, 6]} /><meshStandardMaterial color="#237e88" /></mesh>
-        </group>
-      ))}
-      <mesh position={[0, 2.66, 0.48]} rotation={[0.05, 0, 0]} castShadow><boxGeometry args={[1.96, 0.12, 1.75]} /><meshStandardMaterial color="#53aeb0" flatShading /></mesh>
-
-      <mesh position={[0, .68, -.61]} castShadow><boxGeometry args={[.09, .09, 1.68]} /><meshStandardMaterial color="#246a78" /></mesh>
-      <mesh position={[0, 1.15, -.51]} castShadow><boxGeometry args={[.08, .96, .08]} /><meshStandardMaterial color="#246a78" /></mesh>
-      <mesh position={[0, 1.63, -.51]} castShadow><boxGeometry args={[.92, .065, .065]} /><meshStandardMaterial color="#283e4a" /></mesh>
-      <mesh position={[0, .95, -1.23]}><boxGeometry args={[.08, .55, .08]} /><meshStandardMaterial color="#246a78" /></mesh>
-      <mesh position={[0, 1.21, -1.23]} castShadow><boxGeometry args={[.42, .12, .32]} /><meshStandardMaterial color="#4a352d" /></mesh>
-      <mesh position={[0, .71, -.87]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[.14, .025, 7, 16]} /><meshStandardMaterial color="#d5b148" /></mesh>
-      <Suspense fallback={null}><BecakDriver /></Suspense>
-      </group>
+      <CuboidCollider args={[.51, .93, 1.1]} position={[0, .93, .05]} />
+      <Suspense fallback={null}>
+        <PolyforkModel id="becak" onSceneReady={bindParts} />
+        <BecakDriver />
+      </Suspense>
     </RigidBody>
   );
 }
@@ -461,8 +465,8 @@ export function CampusLife() {
       <Cloud base={[4, 10.5, -38]} speed={0.28} scale={0.9} />
       <Cloud base={[34, 13, -18]} speed={0.34} scale={1.1} />
       <Cloud base={[-18, 11.5, 22]} speed={0.24} scale={0.78} />
-      <CampusBus variant="red" />
-      <CampusBus variant="blue" phase={0.5} />
+      <CampusBus />
+      <CampusBus phase={0.5} />
       <GojekMotor />
       <CampusCar />
       <Becak />

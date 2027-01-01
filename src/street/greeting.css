@@ -1,0 +1,37 @@
+.npc-speech {
+  position: absolute;
+  width: min(260px, 75vw);
+  box-sizing: border-box;
+  transform: translate(calc(-50% + var(--shift, 0px)), -100%);
+  background: #fffbed;
+  color: #142e55;
+  padding: 9px 14px;
+  border: 2px solid #163666;
+  border-radius: 18px;
+  box-shadow: 0 4px 0 #142e5530;
+  text-align: center;
+  font: 700 clamp(12px, 3vw, 14px)/1.35 "Plus Jakarta Sans", sans-serif;
+  pointer-events: none;
+}
+.npc-speech strong {
+  display: block;
+  color: #2055ad;
+  font: 700 15px/1.2 Fredoka, sans-serif;
+  margin-bottom: 3px;
+}
+.npc-speech::after {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  left: clamp(16px, calc(50% - var(--shift) - 6px), 100% - 28px);
+  width: 12px;
+  height: 12px;
+  background: #fffbed;
+  border: solid #163666;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .npc-speech:not([hidden]) { animation: npc-appear .16s ease-out; }
+  @keyframes npc-appear { from { opacity: 0; } }
+}
