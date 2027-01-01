@@ -234,8 +234,12 @@ export function board(file, secret, now = Date.now) {
   server.on("close", () => db.close());
   return server;
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  board(
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const app = board(
     process.env.BOARD_DB || "menfess.sqlite",
     process.env.BOARD_ADMIN_KEY,
-  ).listen(8787, "127.0.0.1");
+  );
+  const {multiplayer} = await import("./live.mjs");
+  multiplayer(app);
+  app.listen(8787, "127.0.0.1");
+}

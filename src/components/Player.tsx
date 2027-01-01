@@ -1,3 +1,6 @@
+import {NameTag} from "../avatar/Multiplayer";
+import { useLive,publish } from "../avatar/live";
+import {useAvatar} from "../avatar/profile";
 import {boardSpot} from "../menfess/Mading";
 import {usePhoto} from "../photography/store";
 import {CameraReward} from "../photography/Camera";
@@ -53,7 +56,7 @@ const SITI_WALIDAH_ID = locations.find(
   (location) => location.kind === "siti-walidah",
 )?.id;
 const startFrame = surfaceFrame(surface(0, 42));
-const PLAYER_SPAWN = atHeight(surface(0, 42), BODY_HEIGHT + 0.11);
+const PLAYER_SPAWN = atHeight(surface((Math.random()-.5)*4, 42), BODY_HEIGHT + 0.11);
 
 export function Player() {
   const body = useRef<RapierRigidBody>(null);
@@ -143,7 +146,7 @@ export function Player() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if(usePhoto.getState().mode!=="off" || useExperience.getState().boardOpen)return;
+      if(useLive.getState().open || useAvatar.getState().editing || usePhoto.getState().mode!=="off" || useExperience.getState().boardOpen)return;
       if (event.code === "Space" && event.target instanceof HTMLButtonElement) return;
       keys.current[event.code] = true;
       if (
@@ -287,7 +290,7 @@ export function Player() {
       rigidBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
       return;
     }
-    const paused = state.boardOpen ||
+    const paused = useLive.getState().open || useAvatar.getState().editing || state.boardOpen ||
       state.cameraMode === "overview" ||
       !state.started ||
       Boolean(
@@ -352,6 +355,7 @@ export function Player() {
     if (!rigidBody) return;
     const state = useExperience.getState();
     const position = rigidBody.translation();
+    if(state.started) publish(wasActivity.current && returnPosition.current || position, wasActivity.current ? returnRotation.current : rigidBody.rotation(), isMoving.current);
     playerFeet.set(position.x,position.y,position.z);
     if(character.current)character.current.visible=usePhoto.getState().mode==="off";
     if(usePhoto.getState().mode!=="off")return;
@@ -599,6 +603,7 @@ export function Player() {
       canSleep={false}
       gravityScale={0}
     >
+      <NameTag/>
       <CapsuleCollider args={[0.51, 0.34]} />
       <group ref={character} position={[0, HERO_OFFSET, 0]} scale={HERO_SCALE}>
         <CameraReward/>

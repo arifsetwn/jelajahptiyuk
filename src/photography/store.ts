@@ -1,3 +1,4 @@
+import {useAvatar} from "../avatar/profile";
 import { create } from "zustand";
 import { useExperience } from "../store/useExperience";
 import { useFishing } from "../fishing/useFishing";
@@ -36,7 +37,7 @@ export function openLens() {
     !s.started ||
     s.flying ||
     s.mapOpen ||
-    s.helpOpen || s.boardOpen ||
+    s.helpOpen || s.boardOpen || useAvatar.getState().editing ||
     s.activeLocationId ||
     s.completionOpen ||
     s.cameraMode !== "follow" ||

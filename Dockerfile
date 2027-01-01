@@ -2,19 +2,21 @@ FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
+COPY server/package*.json ./server/
+RUN npm ci --prefix server --omit=dev --no-audit --no-fund
 COPY index.html vite.config.ts tsconfig*.json ./
 COPY src ./src
 COPY public ./public
 COPY scripts ./scripts
 COPY server ./server
-RUN node --test server/check.mjs
+RUN node --test server/check.mjs server/live-check.mjs
 RUN npm test -- --pool=threads --maxWorkers=2
 ARG BASE_PATH=/
 RUN npm run build -- --base="$BASE_PATH" --sourcemap=false
 
 FROM nginx:stable-alpine
 RUN apk add --no-cache nodejs && node -e 'require("node:sqlite")' && mkdir -p /data && chown nginx:nginx /data
-COPY server /srv/board
+COPY --from=build /app/server /srv/board
 ENV BOARD_DB=/data/menfess.sqlite
 VOLUME /data
 COPY nginx.conf /etc/nginx/nginx.conf

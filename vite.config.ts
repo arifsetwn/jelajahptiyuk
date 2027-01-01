@@ -6,6 +6,7 @@ export default defineConfig({
   base: "/jelajah/",
   server: {
     proxy: {
+      "/socket.io": {target:"http://127.0.0.1:8787",ws:true},
       "/api/menfess": {
         target: "http://127.0.0.1:8787",
         headers: { "X-Real-IP": "local" },

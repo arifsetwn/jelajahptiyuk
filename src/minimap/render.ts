@@ -1,3 +1,4 @@
+import {useLive} from "../avatar/live";
 import {areas} from "../photography/missions";
 import { Vector3 } from "three";
 import { CENTER, surface, WORLD_RADIUS } from "../worldGeometry";
@@ -222,6 +223,11 @@ export function renderer(
       if (p.dot(here) < 0.1) continue;
       if (pos === live.train || pos === live.parade || pos === live.bread) symbol(p, color);
       else dot(...xy(p), 3, color, navy);
+    }
+    for(const peer of useLive.getState().peers){
+      if(!peer.pose)continue;
+      const p=scratch.fromArray(peer.pose as number[]).sub(CENTER).normalize();
+      if(p.dot(here)>.1)dot(...xy(p),4,peer.afk?"#8995ab":"#00ddc4",navy);
     }
     for (const [p, icon] of games) symbol(p, icon);
     for (const { p } of solo) symbol(p, "★", "#7642b1");

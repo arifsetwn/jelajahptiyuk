@@ -1,0 +1,362 @@
+dialog.av {
+  margin: auto;
+  width: min(860px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #fffcf4;
+  border: 3px solid #16345d;
+  border-radius: 26px;
+  color: #143263;
+  font:
+    700 15px/1.4 "Plus Jakarta Sans",
+    sans-serif;
+  box-shadow: 0 9px #143263;
+  pointer-events: auto;
+  padding: 0;
+}
+.av::backdrop {
+  background: #081f42a8;
+  backdrop-filter: blur(5px);
+}
+.av form {
+  padding: clamp(12px, 2.5vw, 22px);
+}
+.av header,
+.av-name,
+.av nav,
+.av-actions,
+.av-turn,
+.av-swatches,
+.av button,
+.av-profile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.av header {
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.av h2 {
+  font:
+    700 30px/1 Fredoka,
+    sans-serif;
+  margin: 0;
+}
+.av button,
+.av-profile {
+  cursor: pointer;
+  justify-content: center;
+  min-height: 40px;
+  padding: 7px 11px;
+  border-radius: 13px;
+  background: #e5efff;
+  color: #194a98;
+  font:
+    700 14px "Plus Jakarta Sans",
+    sans-serif;
+  transition: background 0.16s;
+}
+.av button:focus-visible,
+.av input:focus,
+.av button:hover {
+  outline: 2px solid #2159bc;
+  outline-offset: 1px;
+}
+.av-body {
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  gap: 18px;
+}
+.av-stage {
+  position: relative;
+  min-height: 340px;
+  border-radius: 20px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 36% 5% at 50% 81%, #35679d46, transparent),
+    linear-gradient(#a5dbff, #eaf9ff 73%, #c1e8e1 73%);
+}
+.av-drag {
+  position: absolute;
+  inset: 0 0 32px;
+  touch-action: none;
+  cursor: grab;
+}
+.av-turn {
+  position: absolute;
+  bottom: 7px;
+  left: 0;
+  right: 0;
+  justify-content: center;
+}
+.av-turn button {
+  background: #fff9;
+  min-width: 40px;
+  font-size: 20px;
+}
+.av-turn button:nth-child(2) {
+  font-size: 12px;
+}
+.av fieldset {
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.av label {
+  display: block;
+  margin: 6px 0;
+}
+.av label small {
+  float: right;
+}
+.av-name input {
+  background: white;
+  min-width: 0;
+  flex: 1;
+  border: 2px solid #bed2eb;
+  border-radius: 12px;
+  padding: 9px;
+  font-size: 16px;
+}
+.av nav {
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 14px 0;
+}
+.av nav button {
+  font-size: 13px;
+  padding: 6px;
+  flex: auto;
+}
+.av-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.av-options button {
+  border: 2px solid #dae4ed;
+  background: white;
+  padding: 6px;
+  font-size: 13px;
+}
+.av button[aria-pressed="true"] {
+  background: #245bc1;
+  color: white;
+  border-color: #245bc1;
+}
+.av-swatches {
+  gap: 4px;
+}
+.av-swatches button {
+  flex: 1;
+  min-height: 32px;
+  padding: 0;
+  border: 2px solid #d1daea;
+}
+.av-swatches button[aria-pressed="true"] {
+  outline: 2px solid #143263;
+  border-color: white;
+}
+.av-actions {
+  margin-top: 14px;
+}
+.av-actions button {
+  flex: 1;
+  background: transparent;
+  font-size: 13px;
+}
+.av .av-save {
+  margin-top: 14px;
+  background: #ffdb4d;
+  color: #142f56;
+  width: 100%;
+  min-height: 48px;
+  font:
+    700 18px Fredoka,
+    sans-serif;
+  border-radius: 25px;
+}
+.av button:disabled {
+  opacity: 0.65;
+}
+.av-profile {
+  background: #fffcf4;
+  color: #143263;
+  box-shadow: 0 3px #143263;
+  max-width: 175px;
+}
+.av-profile span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.app-header .av-profile {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+}
+.planet nav .av-profile {
+  background: #ffdf59;
+}
+@media (max-width: 700px) {
+  .av-body {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .av-stage {
+    min-height: clamp(184px, 30dvh, 290px);
+  }
+  .av nav {
+    margin: 9px 0;
+  }
+  .av header,
+  .av-actions,
+  .av .av-save {
+    margin-block: 5px;
+  }
+  .av h2 {
+    font-size: 24px;
+  }
+  .av nav button,
+  .av-options button {
+    font-size: 12px;
+    padding: 4px;
+  }
+  .planet nav .av-profile span {
+    display: none;
+  }
+  .av-profile {
+    max-width: 128px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .av-body {
+    grid-template-columns: 34% 1fr;
+  }
+  .av-stage {
+    min-height: 240px;
+    max-height: 78dvh;
+    position: sticky;
+    top: 0;
+  }
+}
+.app-header .social-toggle {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 59px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(42vw, 175px);
+  background: #ffdf59;
+  color: #143263;
+  box-shadow: 0 3px #143263;
+  border-radius: 14px;
+  padding: 7px 12px;
+  min-height: 40px;
+  font:
+    800 12px "Plus Jakarta Sans",
+    sans-serif;
+  cursor: pointer;
+}
+.social-panel {
+  margin: auto;
+  width: min(400px, 92vw);
+  max-height: 82dvh;
+  overflow: auto;
+  border: 3px solid #143263;
+  border-radius: 24px;
+  background: #fffcf4;
+  color: #143263;
+  padding: 20px;
+  font:
+    600 14px/1.55 "Plus Jakarta Sans",
+    sans-serif;
+  box-shadow: 0 6px #143263;
+}
+.social-panel::backdrop {
+  background: #10295999;
+}
+.social-panel header,
+.social-panel li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.social-panel h2,
+.social-panel h3 {
+  font:
+    700 24px Fredoka,
+    sans-serif;
+  margin: 0;
+}
+.social-panel h3 {
+  font-size: 18px;
+  margin: 18px 0 8px;
+}
+.social-panel p {
+  margin: 10px 0;
+}
+.social-panel button {
+  cursor: pointer;
+  background: #e5efff;
+  border-radius: 14px;
+  color: inherit;
+  font-weight: 800;
+  min-width: 42px;
+  min-height: 42px;
+}
+.social-panel header button,
+.social-actions span {
+  display: block;
+  font-size: 24px;
+}
+.social-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.social-actions button {
+  font-size: 12px;
+  padding: 8px 0;
+}
+.social-panel button:enabled:hover {
+  background: #ffdf59;
+}
+.social-panel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.social-panel ul {
+  margin: 0;
+  padding: 0;
+}
+.social-panel li {
+  padding: 9px 10px;
+  border-bottom: 1px solid #d9e2ee;
+}
+.social-panel b {
+  color: #09685d;
+  font-size: 12px;
+}
+.peer-tag {
+  white-space: nowrap;
+  border-radius: 12px;
+  background: #143263ed;
+  color: white;
+  font:
+    700 12px/1.5 "Plus Jakarta Sans",
+    sans-serif;
+  padding: 3px 9px;
+  border: 1px solid #fff;
+  pointer-events: none;
+}
+.peer-tag strong {
+  display: block;
+  font-size: 25px;
+  text-align: center;
+}

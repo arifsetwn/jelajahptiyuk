@@ -1,6 +1,6 @@
 # Jelajah PTI UMS
 
-Jelajahi kampus Universitas Muhammadiyah Surakarta (UMS) dan Kota Solo dalam satu globe 3D. Mulai dari gerbang kampus, cari laboratorium Pendidikan Teknik Informatika (PTI), lalu kumpulkan **15 stempel** untuk melengkapi Paspor Jelajah.
+Jelajahi kampus Universitas Muhammadiyah Surakarta (UMS) dan Kota Solo dalam satu globe 3D. Buat avatar, temui pemain lain, dan saling sapa dengan reaksi cepat. Mulai dari gerbang kampus, cari laboratorium Pendidikan Teknik Informatika (PTI), lalu kumpulkan **15 stempel** untuk melengkapi Paspor Jelajah.
 
 ![Pemain di depan gerbang UMS dengan rute menuju Bookstore pada minimap](docs/visual/minimap/mini-wide.jpg)
 
@@ -8,7 +8,7 @@ Jelajahi kampus Universitas Muhammadiyah Surakarta (UMS) dan Kota Solo dalam sat
 
 ## Cara bermain
 
-1. Pilih **Mulai Jelajah**. Gunakan joystick di kiri bawah layar ponsel atau tekan **WASD** di komputer.
+1. Pilih **Mulai Jelajah**, buat avatar, lalu ketuk **Simpan & masuk kampus**. Gunakan joystick di kiri bawah layar ponsel atau tekan **WASD** di komputer.
 2. Ketuk minimap di kanan atas, lalu pilih pin atau nama lokasi. Ikuti garis oranye sampai ke pintu masuk.
 3. Berhenti di dekat pintu agar kamera menghadap fasad. Tekan **E** atau ketuk tombol informasi untuk memperoleh stempel. Tiba di lokasi saja belum mencatat kunjungan.
 4. Lihat foto, fungsi gedung, dan fakta menarik. Pilih rekomendasi berikutnya untuk melihat tujuan di peta, lalu tekan **Arahkan ke** untuk memulai rute.
@@ -64,6 +64,32 @@ Susuri jalan utama untuk melihat kereta Batara Kresna di sisi jalan. Di kawasan 
 
 Di komputer, gunakan **Space** untuk menarik ikan, melempar, atau menendang. Tekan **Esc** untuk mengakhiri sesi. Membuka peta atau panduan juga mengakhiri permainan yang sedang berlangsung.
 
+## Avatar mahasiswa
+
+Saat pertama memilih **Mulai Jelajah**, isi nama panggilan hingga 16 karakter. Pilih rambut atau hijab, topi, kacamata, dan tas. Seret pratinjau untuk memutar karakter. Ketuk **Simpan & masuk kampus** untuk menggunakan tampilan yang sama saat menjelajah dan bermain mini game.
+
+Gunakan ikon profil di halaman awal atau nama pemain di kiri atas saat bermain untuk mengedit avatar. Pilihan tersimpan di peramban ini.
+
+## Multiplayer dan Teman jelajah
+
+Setelah masuk, semua pemain otomatis berbagi satu dunia. Angka online di bawah nama mencakup dirimu. Coba buka game di dua jendela, lalu berjalan dan ubah aksesori di salah satunya. Saat bermain minigame, avatar terlihat menunggu di titik masuk.
+
+### Menyapa teman
+
+1. Ketuk jumlah pemain **online** di bawah profil untuk membuka **Teman jelajah**. Daftar menampilkan nama panggilan dan status setiap pemain.
+2. Cari titik toska di minimap. Saat mendekat, nama pemain muncul di atas avatar. Pemain yang diam selama tiga menit ditandai **AFK** dan titiknya menjadi abu-abu.
+3. Pilih **Halo**, **Keren**, **Haha**, atau **Suka**. Reaksi terlihat selama tiga detik. Setelah itu kamu bisa mengirim lagi. Interaksi ini tidak memakai chat bebas.
+
+Nama dan reaksi disembunyikan saat membidik foto. Gunakan nama panggilan yang aman untuk ditampilkan ke publik.
+
+### Performa dan koneksi
+
+Game merender hingga 6 avatar lain dalam mode **Ringan** atau 12 dalam mode **Detail**, dipilih dari pemain terdekat dalam radius 22 meter. Daftar online tetap menampilkan seluruh pemain. Server mengirim perubahan posisi dalam kelompok setiap 100 milidetik dan membatasi dunia hingga 80 koneksi. Batas ini merupakan pengaturan aplikasi, bukan hasil pengukuran kapasitas produksi.
+
+Jika jaringan terputus, kamu tetap bisa berjalan selama game mencoba tersambung kembali. Server menyimpan identitas sesi selama 15 detik setelah koneksi putus. Setelah 15 menit tanpa aktivitas, ketuk layar atau tekan tombol untuk terhubung lagi.
+
+Untuk Docker dan Dokploy, gunakan satu replika dengan dukungan WebSocket di `/socket.io/`. Nginx meneruskannya ke layanan Node bersama Menfess. Posisi pemain hanya disimpan di memori server.
+
 ## Menjalankan proyek
 
 Gunakan Node.js 22 versi terbaru dan npm. Untuk pengalaman 3D, buka di browser dengan WebGL aktif. Pilih kualitas grafis **Ringan** jika gerakan terasa tersendat.
@@ -72,6 +98,9 @@ Gunakan Node.js 22 versi terbaru dan npm. Untuk pengalaman 3D, buka di browser d
 git clone https://github.com/arifsetwn/jelajahptiyuk.git
 cd jelajahptiyuk
 npm ci
+npm ci --prefix server
+npm run board
+# Di terminal kedua, dari direktori proyek
 npm run dev
 ```
 
@@ -80,6 +109,7 @@ Buka alamat yang ditampilkan Vite. Jika port bawaan tersedia, gunakan [game loka
 ### Pengujian dan build
 
 ```bash
+node --test server/check.mjs server/live-check.mjs
 npm test
 npm run build
 npm run preview
@@ -91,7 +121,7 @@ Vite menghasilkan berkas statis di `dist/` dengan jalur bawaan `/jelajah/`. Tes 
 
 ```bash
 docker build -t jelajah-pti:dokploy .
-docker run --rm -p 127.0.0.1:18080:8080 jelajah-pti:dokploy
+docker run --rm -p 127.0.0.1:18080:8080 -v jelajah-data:/data -e BOARD_ADMIN_KEY jelajah-pti:dokploy
 ```
 
 Buka [game dalam kontainer](http://127.0.0.1:18080/) dan periksa [health check](http://127.0.0.1:18080/healthz). Image Docker menggunakan jalur `/` secara bawaan.
@@ -104,6 +134,8 @@ Antarmuka memakai React, TypeScript, dan Vite. Three.js, React Three Fiber, Drei
 
 | Modul | Fungsi |
 | --- | --- |
+| [src/avatar](src/avatar/) | Editor avatar, sinkronisasi pemain, nama dan reaksi |
+| [server/live.mjs](server/live.mjs) | Server Socket.IO, validasi gerakan, sesi dan pembatasan pesan |
 | [src/components](src/components/) | Adegan 3D, karakter, kamera, antarmuka, dan paspor |
 | [src/data/locations.ts](src/data/locations.ts) | Informasi gedung, foto, dan koordinat |
 | [src/data/roadNetwork.ts](src/data/roadNetwork.ts) | Jalan, simpang, jalur kendaraan, dan pintu masuk |

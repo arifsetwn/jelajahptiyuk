@@ -3,7 +3,7 @@
 // Coordinates are relative to the `character` group (feet near y = -0.19, front faces +z).
 
 export type Vec3 = [number, number, number];
-export type Part = { p: Vec3; s: Vec3; c: string };
+export type Part = { p: Vec3; s: Vec3; c: string; shape?: "crown" | "soft" };
 
 export const PALETTE = {
   skin: "#e9a56f",
@@ -32,21 +32,20 @@ export const PALETTE = {
 const { skin, skinShade, hair, cheek, mouth, eyeWhite, pupil } = PALETTE;
 const sides = [-1, 1] as const;
 
+export const EYES: Part[] = sides.flatMap((x): Part[] => [
+    { p: [x * 0.17, 1.75, 0.357], s: [0.13, 0.16, 0.02], c: eyeWhite },
+    { p: [x * 0.165, 1.745, 0.369], s: [0.08, 0.14, 0.02], c: pupil },
+    { p: [x * 0.185, 1.79, 0.38], s: [0.03, 0.04, 0.01], c: eyeWhite }, // eye highlight
+]);
+
 export const HEAD: Part[] = [
   { p: [0, 1.72, 0], s: [0.78, 0.7, 0.7], c: skin },
   { p: [0, 1.34, 0], s: [0.22, 0.14, 0.22], c: skinShade }, // neck
   // ears
   ...sides.map((x): Part => ({ p: [x * 0.41, 1.68, 0], s: [0.06, 0.16, 0.12], c: skin })),
-  // hair: sides, back and fringe peeking out below the cap
-  ...sides.map((x): Part => ({ p: [x * 0.395, 1.9, -0.02], s: [0.04, 0.2, 0.5], c: hair })),
-  { p: [0, 1.82, -0.36], s: [0.78, 0.38, 0.04], c: hair },
-  { p: [0, 1.965, 0.345], s: [0.62, 0.07, 0.05], c: hair },
   // face (front = +z)
   ...sides.flatMap((x): Part[] => [
     { p: [x * 0.17, 1.86, 0.362], s: [0.15, 0.03, 0.03], c: hair }, // eyebrow
-    { p: [x * 0.17, 1.75, 0.357], s: [0.13, 0.16, 0.02], c: eyeWhite },
-    { p: [x * 0.165, 1.745, 0.369], s: [0.08, 0.14, 0.02], c: pupil },
-    { p: [x * 0.185, 1.79, 0.38], s: [0.03, 0.04, 0.01], c: eyeWhite }, // eye highlight
     { p: [x * 0.26, 1.58, 0.353], s: [0.15, 0.1, 0.012], c: cheek },
     { p: [x * 0.06, 1.508, 0.356], s: [0.025, 0.022, 0.012], c: mouth }, // smile corner
   ]),

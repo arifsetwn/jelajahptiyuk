@@ -1,3 +1,6 @@
+import {Social} from "../avatar/Social";
+import {Editor} from "../avatar/Editor";
+import {editAvatar,useAvatar} from "../avatar/profile";
 import {Board,openBoard} from "../menfess/Board";
 import {areas as photoAreas} from "../photography/missions";
 import {PhotoUI} from "../photography/PhotoUI";
@@ -29,6 +32,7 @@ import {
   HandTap,
   Keyboard,
   ChatCircleText,
+  UserCircle,
   MapPin,
   MapTrifold,
   Question,
@@ -76,6 +80,12 @@ function Dialog({ title, onClose, children, className = "" }: { title: string; o
   );
 }
 
+function ProfileButton(){
+  const {saved,temporary}=useAvatar()
+  return <button type="button" className="av-profile" aria-label="Edit avatar" title={temporary?"Avatar hanya tersimpan untuk sesi ini":"Edit avatar"} onClick={()=>editAvatar()}>
+    <UserCircle size={22} weight="fill"/><span>{saved.name||"Edit avatar"}</span>
+  </button>
+}
 function StartScreen() {
   const ready = useExperience((s) => s.assetsLoaded);
   const flying = useExperience((s) => s.flying);
@@ -101,6 +111,7 @@ function StartScreen() {
             </span>
           </div>
           <nav aria-label="Pengaturan">
+            <ProfileButton/>
             <IconButton
               label={sound ? "Matikan suara" : "Aktifkan suara"}
               onClick={toggleSound}
@@ -135,7 +146,7 @@ function StartScreen() {
                 "primary-button " + (ready ? "is-ready" : "is-loading")
               }
               disabled={!ready}
-              onClick={launch}
+              onClick={()=>useAvatar.getState().saved.name?launch():editAvatar(true)}
             >
               {ready ? (
                 <>
@@ -246,6 +257,8 @@ function Header() {
         <img src={ptiIcon} alt="" />
         <span>jelajah<strong>PTI</strong></span>
       </a>
+      <ProfileButton/>
+      <Social/>
       <nav className="header-actions" aria-label="Kontrol pengalaman">
         <IconButton label={soundEnabled ? "Matikan suara" : "Aktifkan suara"} active={soundEnabled} onClick={toggleSound}>
           {soundEnabled ? <SpeakerHigh size={21} /> : <SpeakerSlash size={21} />}
@@ -593,21 +606,23 @@ function Joystick() {
 }
 
 export function Interface() {
+  const editing=useAvatar(s=>s.editing);
   const boardOpen=useExperience(s=>s.boardOpen);
   const photography=usePhoto(s=>s.mode!=="off");
   const fishingActive = useFishing(s => s.session.phase !== "idle");
   const sportsActive = useSports(s => s.session.phase !== "idle");
   const started = useExperience((state) => state.started);
   const overview=useExperience(s=>s.cameraMode==="overview");
-  if (!started) return <><BackgroundAudio /><StartScreen /></>;
+  if (!started) return <><BackgroundAudio /><StartScreen />{editing&&<Editor/>}</>;
 
   return (
     <>
       <BackgroundAudio />
       <div className="interface-layer">
         <PhotoUI/>
+        {editing && <Editor/>}
         {boardOpen && <Board/>}
-        {!photography&&!boardOpen&&<>
+        {!photography&&!boardOpen&&!editing&&<>
         {!fishingActive && !sportsActive && <Header />}
         <Minimap hidden={!!(overview || sportsActive || fishingActive)} />
         {!fishingActive && !sportsActive && !overview && <ProgressPanel />}

@@ -1,3 +1,4 @@
+import { Multiplayer } from "../avatar/Multiplayer";
 import {Mading} from "../menfess/Mading";
 import {PhotoCamera} from "../photography/Camera";
 import {usePhoto} from "../photography/store";
@@ -444,6 +445,7 @@ function World() {
       )}
       <FishingSpot showLabel={labels} />
       <Player />
+      <Multiplayer />
       <PhotoCamera/>
       {benchmark && <VisualRoute />}
       {!originalLighting && <MorningLight />}
