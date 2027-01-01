@@ -8,6 +8,7 @@ import {Crowd} from "../crowd/Crowd";
 import { lakeFence } from "../lake";
 import { BuildingMaterials, SurfaceMaterial } from "./SurfaceMaterial";
 import { MorningLight } from "./MorningLight";
+import { createDaylightSample, sampleDaylight } from "./dayCycle";
 import { ContactShadows } from "./ContactShadows";
 import { benchmark, legacySurfaces } from "../data/visualMode";
 import { VisualRoute } from "./VisualRoute";
@@ -92,9 +93,11 @@ const originalLighting =
   benchmark &&
   new URLSearchParams(location.search).get("lighting") === "original";
 function GradientSky() {
+  const sample = useMemo(createDaylightSample, []);
   const uniforms = useMemo(
     () => ({
       intro: {value: useExperience.getState().started ? 0 : 1},
+      starStrength: { value: 0 },
       horizonColor: {
         value: new THREE.Color(originalLighting ? "#c7ebf4" : "#e6efeb"),
       },
@@ -111,6 +114,13 @@ function GradientSky() {
   useFrame((_,dt)=>{
     const s=useExperience.getState();
     uniforms.intro.value=Math.max(0,uniforms.intro.value-(s.started||s.flying?dt:0));
+    if (!originalLighting) {
+      const day = sampleDaylight(s.timeOfDay, sample);
+      uniforms.horizonColor.value.copy(day.horizonColor);
+      uniforms.middleColor.value.copy(day.middleColor);
+      uniforms.zenithColor.value.copy(day.zenithColor);
+      uniforms.starStrength.value = day.starStrength;
+    }
   });
   return (
     <mesh frustumCulled={false} renderOrder={1000}>
@@ -128,14 +138,24 @@ function GradientSky() {
         `}
         fragmentShader={`
           uniform float intro;
+          uniform float starStrength;
           uniform vec3 horizonColor;
           uniform vec3 middleColor;
           uniform vec3 zenithColor;
           varying vec3 vDirection;
+          float starHash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+          }
           void main() {
             float height = clamp(vDirection.y * 0.5 + 0.5, 0.0, 1.0);
             vec3 lowerSky = mix(horizonColor, middleColor, smoothstep(0.38, 0.68, height));
             vec3 sky = mix(lowerSky, zenithColor, smoothstep(0.62, 1.0, height));
+            if (starStrength > 0.01) {
+              vec2 grid = floor((vDirection.xy * 0.5 + 0.5) * vec2(140.0, 90.0));
+              float h = starHash(grid);
+              float star = step(0.992, h) * smoothstep(0.45, 0.85, height);
+              sky += vec3(0.92, 0.96, 1.0) * star * starStrength * (0.45 + 0.55 * fract(h * 73.1));
+            }
             vec3 morning = mix(vec3(.88,.975,1.),vec3(.12,.52,.96),smoothstep(.02,1.1,height));
             gl_FragColor = vec4(mix(sky,morning,intro), 1.0);
             ${originalLighting ? "" : "#include <colorspace_fragment>"}

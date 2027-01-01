@@ -1,5 +1,14 @@
 import { speakers, crowdVoice } from "../street/dialogue";
 import { cartObstacles } from "../events/schedule";
+import {
+  applyBatikMaterial,
+  attachBatikSkirt,
+  getBatikPtiTexture,
+  isBatikRole,
+  prepareBatikGeometry,
+  usesBatikPti,
+  type BatikRole,
+} from "./batikPti";
 import { bodyShadow } from "./bodyShadow";
 import {
   createContext,
@@ -73,7 +82,12 @@ export function Resident({
   return <group ref={node} rotation-y={yaw} visible={false}>{children}</group>;
 }
 
-function actor(source: T.Group, clips: T.AnimationClip[]) {
+function actor(
+  source: T.Group,
+  clips: T.AnimationClip[],
+  poolKey: string,
+  batikRole?: BatikRole,
+) {
   const object = clone(source);
   const mixer = new T.AnimationMixer(object);
   const actions = new Map(
@@ -82,6 +96,12 @@ function actor(source: T.Group, clips: T.AnimationClip[]) {
   const skin = object.children[0] as T.SkinnedMesh;
   skin.frustumCulled = false;
   const material = (skin.material as T.MeshStandardMaterial).clone();
+  let skirt: T.SkinnedMesh | null = null;
+  if (batikRole) {
+    skin.geometry = prepareBatikGeometry(skin.geometry, batikRole);
+    applyBatikMaterial(material, getBatikPtiTexture(), batikRole);
+    if (batikRole === "scarf") skirt = attachBatikSkirt(object, skin);
+  }
   skin.material = material;
   material.flatShading = true;
   material.roughness = 0.91;
@@ -90,8 +110,10 @@ function actor(source: T.Group, clips: T.AnimationClip[]) {
     mixer,
     actions,
     skin,
+    skirt,
     shadow: bodyShadow(skin),
     material,
+    poolKey,
     previous: null as T.AnimationAction | null,
     elapsed: 0,
   };
@@ -112,7 +134,7 @@ function Population({ registry }: { registry: Set<Anchor> }) {
   const detail = useExperience((s) => s.quality === "detail");
   const walkers = useMemo(() => population(detail), [detail]);
   const pool = useMemo(() => new Map<Person, Actor>(), []);
-  const free = useMemo(() => new Map<Role, Actor[]>(), []);
+  const free = useMemo(() => new Map<string, Actor[]>(), []);
   const timer = useRef(0);
   const scratch = useMemo(
     () => ({
@@ -195,10 +217,10 @@ function Population({ registry }: { registry: Set<Anchor> }) {
       a.mixer.stopAllAction();
       a.previous = null;
       a.elapsed = 0;
-      const list = free.get(person.role) ?? [];
+      const list = free.get(a.poolKey) ?? [];
       if (list.length < 2) {
         list.push(a);
-        free.set(person.role, list);
+        free.set(a.poolKey, list);
       } else clear(a);
     }
     const occupied: T.Vector3[] = [playerFeet,...cartObstacles];
@@ -209,18 +231,26 @@ function Population({ registry }: { registry: Set<Anchor> }) {
       const fresh = !a;
       if (!a) {
         const model = models[roles.indexOf(person.role)];
+        const batik = usesBatikPti(person);
+        const batikRole =
+          batik && isBatikRole(person.role) ? person.role : undefined;
+        const poolKey = batikRole ? `${person.role}:batik` : person.role;
         a =
-          free.get(person.role)?.pop() ?? actor(model.scene, model.animations);
+          free.get(poolKey)?.pop() ??
+          actor(model.scene, model.animations, poolKey, batikRole);
         pool.set(person, a);
         if ("route" in person) speakers.set("walker-" + person.id, {
           point: a.object.position, head: a.skin.skeleton.getBoneByName("Head"),
           voice: crowdVoice(person.role),
         });
         a.material.color.set(
-          ["#ffffff", "#f8e3cf", "#d9eafa", "#ffefeb"][person.id % 4],
+          batikRole
+            ? "#ffffff"
+            : ["#ffffff", "#f8e3cf", "#d9eafa", "#ffefeb"][person.id % 4],
         );
         a.object.name =
           person.role +
+          (batikRole ? " (Batik PTI)" : "") +
           " · " +
           ("route" in person ? person.route.name : person.pose);
         root.current.add(a.object, a.shadow.mesh);
@@ -256,6 +286,7 @@ function Population({ registry }: { registry: Set<Anchor> }) {
       }
       if ("route" in person) occupied.push(obj.position);
       a.skin.receiveShadow = detail;
+      if (a.skirt) a.skirt.receiveShadow = detail;
       const action = a.actions.get(person.pose)!;
       if (action !== a.previous) {
         if (a.previous) a.previous.fadeOut(0.23);

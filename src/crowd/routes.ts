@@ -431,7 +431,14 @@ export function sample(w: Walker, time: number) {
   w.yaw = heading + (forward ? 0 : Math.PI);
   w.pose = route.run ? "Run" : "Walk";
   if (stopped) {
-    w.pose = id % 2 === 1 && route.stop === "talking" ? "agree" : route.stop;
+    w.pose =
+      route.stop === "talking"
+        ? id % 2 === 1
+          ? "agree"
+          : "talking"
+        : route.stop === "agree"
+          ? "agree"
+          : "Idle";
     w.yaw =
       route.face ??
       (route.pair
