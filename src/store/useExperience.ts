@@ -4,6 +4,7 @@ import { useSports } from "../sports/useSports";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { locations } from "../data/locations";
+import { DEFAULT_TIME_OF_DAY, normalizeHour } from "../components/dayCycle";
 import type { CameraMode, GraphicsQuality } from "../types";
 
 interface MoveInput {
@@ -31,6 +32,7 @@ interface ExperienceState {
   quality: GraphicsQuality;
   cameraMode: CameraMode;
   cameraHeight: number;
+  timeOfDay: number;
   moveInput: MoveInput;
   assetsLoaded: boolean;
   setAssetsLoaded: (loaded: boolean) => void;
@@ -45,6 +47,7 @@ interface ExperienceState {
   toggleQuality: () => void;
   toggleCamera: () => void;
   setCameraHeight: (height: number) => void;
+  setTimeOfDay: (hour: number) => void;
   setMoveInput: (input: MoveInput) => void;
   resetProgress: () => void;
 }
@@ -76,6 +79,7 @@ export const useExperience = create<ExperienceState>()(
       quality: "detail",
       cameraMode: campusPreview?"overview":"follow",
       cameraHeight: 18,
+      timeOfDay: DEFAULT_TIME_OF_DAY,
       moveInput: { x: 0, z: 0 },
       assetsLoaded: false,
       setAssetsLoaded: (loaded) => set({ assetsLoaded: loaded }),
@@ -108,6 +112,7 @@ export const useExperience = create<ExperienceState>()(
       toggleCamera: () =>
         set((state) => ({ cameraMode: state.cameraMode === "follow" ? "overview" : "follow" })),
       setCameraHeight: (height) => set({ cameraHeight: Math.min(30, Math.max(12, height)) }),
+      setTimeOfDay: (hour) => set({ timeOfDay: normalizeHour(hour) }),
       setMoveInput: (input) => set({ moveInput: input }),
       resetProgress: () => set({ visitedLocationIds: [], completionOpen: false, destination:null }),
     }),
@@ -118,6 +123,7 @@ export const useExperience = create<ExperienceState>()(
         soundEnabled: state.soundEnabled,
         quality: state.quality,
         cameraHeight: state.cameraHeight,
+        timeOfDay: state.timeOfDay,
       }),
     },
   ),

@@ -1,7 +1,10 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
+  AmbientLight,
+  Color,
   DirectionalLight,
+  Fog,
   HemisphereLight,
   Object3D,
   Quaternion,
@@ -9,6 +12,7 @@ import {
 } from "three";
 import { CENTER, WORLD_RADIUS, surfaceFrame, UP } from "../worldGeometry";
 import { useExperience } from "../store/useExperience";
+import { createDaylightSample, sampleDaylight } from "./dayCycle";
 
 export const sunlight = new Vector3(-0.78, 1, 0.62).normalize();
 const globalFrame = new Quaternion();
@@ -38,6 +42,7 @@ export function updateSunFrame(
 }
 
 export function MorningLight() {
+  const ambient = useRef<AmbientLight>(null);
   const sun = useRef<DirectionalLight>(null);
   const sky = useRef<HemisphereLight>(null);
   const detail = useExperience((s) => s.quality === "detail");
@@ -48,16 +53,18 @@ export function MorningLight() {
       dir: new Vector3(),
       up: new Vector3(),
       focus: new Vector3(),
+      daylight: createDaylightSample(),
       mix: 0,
       initialized: false,
     }),
     [],
   );
-  useFrame(({ camera }, dt) => {
+  useFrame(({ camera, scene }, dt) => {
     const light = sun.current;
     if (!light || !sky.current) return;
     const state=useExperience.getState();
     const overview = state.cameraMode === "overview" || (!state.started&&!state.flying);
+    const day = sampleDaylight(state.timeOfDay, rig.daylight);
     if (!rig.initialized) {
       rig.frame.copy(overview ? globalFrame : surfaceFrame(camera.up));
       rig.mix = Number(overview);
@@ -66,21 +73,29 @@ export function MorningLight() {
     updateSunFrame(rig.frame, camera.up, overview, dt);
     rig.mix += (Number(overview) - rig.mix) * (1 - Math.exp(-5 * dt));
     rig.up.copy(UP).applyQuaternion(rig.frame);
-    rig.dir.copy(sunlight).applyQuaternion(rig.frame);
+    rig.dir.copy(day.sunDir).applyQuaternion(rig.frame);
     rig.focus
       .copy(CENTER)
       .addScaledVector(rig.up, WORLD_RADIUS * (1 - rig.mix));
     rig.target.position.copy(rig.focus);
     light.position.copy(rig.focus).addScaledVector(rig.dir, 52);
+    light.color.copy(day.sunColor);
+    light.intensity = day.sunIntensity;
     sky.current.position.copy(rig.up);
+    sky.current.color.copy(day.skyColor);
+    sky.current.groundColor.copy(day.groundColor);
+    sky.current.intensity = day.hemiIntensity;
+    if (ambient.current) ambient.current.intensity = day.ambientIntensity;
+    if (scene.fog instanceof Fog) scene.fog.color.copy(day.fogColor);
+    if (scene.background instanceof Color) scene.background.copy(day.horizonColor);
     light.shadow.camera.up.copy(rig.up);
-    light.shadow.intensity = 0.8 * (1 - rig.mix);
+    light.shadow.intensity = day.shadowStrength * (1 - rig.mix);
     // Allocate the sampler even on a cold start in overview.
     light.shadow.autoUpdate = light.shadow.map === null || rig.mix < 0.995;
   });
   return (
     <>
-      <ambientLight intensity={0.56} />
+      <ambientLight ref={ambient} intensity={0.56} />
       <hemisphereLight ref={sky} args={["#e3f2ff", "#c0ac91", 1.34]} />
       <primitive object={rig.target} />
       <directionalLight

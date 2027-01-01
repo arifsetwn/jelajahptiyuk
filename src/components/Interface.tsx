@@ -29,14 +29,18 @@ import {
   Keyboard,
   MapPin,
   MapTrifold,
+  MoonStars,
   Question,
   SpeakerHigh,
   SpeakerSlash,
+  Sun,
+  SunHorizon,
   X,
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { getLocation, locations } from "../data/locations";
 import { useExperience } from "../store/useExperience";
+import { TIME_PRESETS, formatClock, timeLabel } from "./dayCycle";
 
 function IconButton({ label, onClick, active = false, children }: { label: string; onClick: () => void; active?: boolean; children: ReactNode }) {
   return (
@@ -226,17 +230,32 @@ function BackgroundAudio() {
 
 function Header() {
   const [cameraSettingsOpen, setCameraSettingsOpen] = useState(false);
+  const [timePanelOpen, setTimePanelOpen] = useState(false);
   const soundEnabled = useExperience((state) => state.soundEnabled);
   const quality = useExperience((state) => state.quality);
   const cameraMode = useExperience((state) => state.cameraMode);
   const cameraHeight = useExperience((state) => state.cameraHeight);
+  const timeOfDay = useExperience((state) => state.timeOfDay);
   const mapOpen = useExperience((state) => state.mapOpen);
   const toggleSound = useExperience((state) => state.toggleSound);
   const toggleQuality = useExperience((state) => state.toggleQuality);
   const toggleCamera = useExperience((state) => state.toggleCamera);
   const setCameraHeight = useExperience((state) => state.setCameraHeight);
+  const setTimeOfDay = useExperience((state) => state.setTimeOfDay);
   const setMapOpen = useExperience((state) => state.setMapOpen);
   const setHelpOpen = useExperience((state) => state.setHelpOpen);
+
+  const hourMod = timeOfDay % 24;
+  const TimeIcon =
+    hourMod >= 6 && hourMod < 17
+      ? Sun
+      : hourMod >= 17 && hourMod < 19
+        ? SunHorizon
+        : MoonStars;
+  const applyRealtimeClock = () => {
+    const now = new Date();
+    setTimeOfDay(now.getHours() + now.getMinutes() / 60);
+  };
 
   return (
     <header className="app-header">
@@ -254,11 +273,65 @@ function Header() {
         <IconButton label={cameraMode === "follow" ? "Lihat globe" : "Ikuti karakter"} active={cameraMode === "overview"} onClick={toggleCamera}>
           {cameraMode === "follow" ? <GlobeHemisphereEast size={21} /> : <Camera size={21} />}
         </IconButton>
+        <div className="time-control">
+          <IconButton
+            label={`Atur waktu (${formatClock(timeOfDay)} · ${timeLabel(timeOfDay)})`}
+            active={timePanelOpen}
+            onClick={() => {
+              setTimePanelOpen((open) => !open);
+              setCameraSettingsOpen(false);
+            }}
+          >
+            <TimeIcon size={21} />
+          </IconButton>
+          {timePanelOpen && (
+            <div className="camera-height-panel time-control-panel">
+              <div className="camera-height-heading">
+                <span>Waktu kampus</span>
+                <strong>{formatClock(timeOfDay)} · {timeLabel(timeOfDay)}</strong>
+              </div>
+              <input
+                aria-label="Atur jam waktu kampus"
+                type="range"
+                min="0"
+                max="24"
+                step="0.25"
+                value={timeOfDay}
+                onChange={(event) => setTimeOfDay(Number(event.target.value))}
+              />
+              <div className="camera-height-scale" aria-hidden="true">
+                <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>
+              </div>
+              <div className="time-presets">
+                {TIME_PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    className={`time-preset-btn ${Math.abs(timeOfDay - preset.hour) < 0.2 ? "is-active" : ""}`}
+                    onClick={() => setTimeOfDay(preset.hour)}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="time-preset-btn time-preset-now"
+                  onClick={applyRealtimeClock}
+                >
+                  Sekarang
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
         <div className="camera-height-control">
           <IconButton
             label="Atur ketinggian kamera"
             active={cameraSettingsOpen}
-            onClick={() => setCameraSettingsOpen((open) => !open)}
+            onClick={() => {
+              setCameraSettingsOpen((open) => !open);
+              setTimePanelOpen(false);
+            }}
           >
             <ArrowsOutLineVertical size={21} />
           </IconButton>
