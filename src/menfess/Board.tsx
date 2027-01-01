@@ -261,10 +261,6 @@ export function Board({ admin = false }: { admin?: boolean }) {
                 Moderator memeriksa kiriman sebelum tayang. Pesan dihapus
                 setelah 30 hari.
               </p>
-              <p>
-                Cookie anonim menghubungkan pesanmu dengan peramban ini. Batas 3
-                pesan per 24 jam dengan jeda 5 menit.
-              </p>
               <button
                 className="mf-send"
                 disabled={busy || !ready || !body.trim()}

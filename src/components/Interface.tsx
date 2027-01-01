@@ -28,6 +28,7 @@ import {
   Gauge,
   HandTap,
   Keyboard,
+  ChatCircleText,
   MapPin,
   MapTrifold,
   Question,
@@ -370,7 +371,6 @@ function HelpModal() {
         <div className="pass-meta"><GameController weight="fill" size={22}/> PANDUAN JELAJAH</div>
         <h2>Yuk, kenali kampusmu!</h2>
         <p>Kunjungi {locations.length} lokasi untuk melengkapi Paspor Jelajah.</p>
-        <button className="primary-button" onClick={openBoard}>Buka Menfess PTI</button>
         <ul>
           {tips.map(({icon: Icon, title, text}) => (
             <li key={title}>
@@ -378,6 +378,17 @@ function HelpModal() {
               <div><strong>{title}</strong>{text}</div>
             </li>
           ))}
+          <li className="guide-menfess">
+            <ChatCircleText size={28} weight="duotone" aria-hidden="true" />
+            <div>
+              <strong>
+                <button type="button" onClick={openBoard}>
+                  Buka Menfess PTI <span aria-hidden="true">→</span>
+                </button>
+              </strong>
+              Baca cerita warga kampus atau kirim pesan anonim ke mading PTI.
+            </div>
+          </li>
         </ul>
       </div>
       <footer>
