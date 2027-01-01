@@ -1,3 +1,4 @@
+import { QuickChat } from "../avatar/QuickChat";
 import {Social} from "../avatar/Social";
 import {Editor} from "../avatar/Editor";
 import {editAvatar,useAvatar} from "../avatar/profile";
@@ -626,6 +627,7 @@ export function Interface() {
         {!fishingActive && !sportsActive && <Header />}
         <Minimap hidden={!!(overview || sportsActive || fishingActive)} />
         {!fishingActive && !sportsActive && !overview && <ProgressPanel />}
+        {!fishingActive && !sportsActive && !overview && <QuickChat />}
         <NearbyPrompt />
         {overview ? <div className="globe-tip">Seret untuk memutar · Cubit atau gulir untuk zoom
           <button onClick={()=>useExperience.getState().toggleCamera()}>Kembali ke karakter</button>

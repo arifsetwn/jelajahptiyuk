@@ -76,9 +76,9 @@ Setelah masuk, semua pemain otomatis berbagi satu dunia. Angka online di bawah n
 
 ### Menyapa teman
 
-1. Ketuk jumlah pemain **online** di bawah profil untuk membuka **Teman jelajah**. Daftar menampilkan nama panggilan dan status setiap pemain.
+1. Dekati pemain lain hingga sekitar 6 meter. **Quick Chat** muncul otomatis di bagian bawah layar. Ketuk satu reaksi untuk langsung menyapa. Pilihan menghilang setelah semua pemain berjarak lebih dari 8 meter.
 2. Cari titik toska di minimap. Saat mendekat, nama pemain muncul di atas avatar. Pemain yang diam selama tiga menit ditandai **AFK** dan titiknya menjadi abu-abu.
-3. Pilih **Halo**, **Keren**, **Haha**, atau **Suka**. Reaksi terlihat selama tiga detik. Setelah itu kamu bisa mengirim lagi. Interaksi ini tidak memakai chat bebas.
+3. Kamu juga bisa mengetuk jumlah pemain **online** untuk melihat daftar pemain dan mengirim reaksi dari panel **Teman jelajah**. Pilih **Halo**, **Keren**, **Haha**, atau **Suka**. Reaksi terlihat selama tiga detik. Setelah itu kamu bisa mengirim lagi. Interaksi ini tidak memakai chat bebas.
 
 Nama dan reaksi disembunyikan saat membidik foto. Gunakan nama panggilan yang aman untuk ditampilkan ke publik.
 
