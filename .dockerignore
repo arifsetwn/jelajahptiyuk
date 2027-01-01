@@ -13,3 +13,4 @@ public/.htaccess
 
 # Abaikan salinan lokal dari sinkronisasi folder
 **/* 2.*
+!server/**

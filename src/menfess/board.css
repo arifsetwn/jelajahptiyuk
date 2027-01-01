@@ -1,0 +1,138 @@
+dialog.mf {
+  pointer-events: auto;
+  margin: auto;
+  width: min(780px, 96vw);
+  max-height: 90dvh;
+  padding: clamp(14px, 3vw, 28px);
+  border: 3px solid #143263;
+  border-radius: 26px;
+  background: #fffcf5;
+  color: #143263;
+  font: 600 14px/1.5 system-ui;
+  overscroll-behavior: contain;
+  overflow: auto;
+}
+.mf::backdrop {
+  background: #071c43a6;
+}
+.mf header,
+.mf-tools,
+.mf nav,
+.mf footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin: 0 0 15px;
+  flex-wrap: wrap;
+}
+.mf h2 {
+  font:
+    700 clamp(24px, 5vw, 36px)/1.2 Fredoka,
+    system-ui;
+  margin: 0;
+}
+.mf small {
+  font-size: 12px;
+  color: #334c73;
+}
+.mf button,
+.mf select,
+.mf input,
+.mf textarea {
+  color: #143263;
+  background: #edf3ff;
+  border: 1px solid #14326322;
+  border-radius: 14px;
+  padding: 8px;
+  font: inherit;
+  min-height: 42px;
+  cursor: pointer;
+}
+.mf button:focus-visible,
+.mf button:hover {
+  outline: 2px solid #245ccd;
+}
+.mf button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.mf nav button {
+  flex: auto;
+  font-size: 13px;
+  padding: 5px;
+}
+.mf button[aria-pressed="true"] {
+  background: #245ccd;
+  color: white;
+}
+.mf button.mf-send {
+  background: #ffda48;
+  border: 2px solid #143263;
+  box-shadow: 0 3px #143263;
+  padding: 10px 20px;
+  display: block;
+  margin: 15px auto;
+}
+.mf section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 16px;
+}
+.mf article {
+  border-radius: 5px 5px 22px 5px;
+  padding: 16px;
+  box-shadow: 0 4px 0 #1432631a;
+  overflow-wrap: anywhere;
+  position: relative;
+}
+.mf article:before {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 12px;
+  background: #ffffffa6;
+  position: absolute;
+  top: -5px;
+  left: 44%;
+  transform: rotate(-5deg);
+}
+.mf article p {
+  font-size: 17px;
+  font-weight: 500;
+  margin: 14px 0;
+}
+.mf article button {
+  background: #ffffff99;
+  font-size: 12px;
+  padding: 5px;
+}
+.mf footer {
+  justify-content: start;
+  margin: 12px 0 6px;
+}
+.mf form {
+  max-width: 500px;
+  margin: auto;
+}
+.mf form :is(textarea, input, select) {
+  display: block;
+  width: 100%;
+  margin: 5px 0 12px;
+  font-size: 16px;
+  cursor: auto;
+}
+.mf textarea {
+  min-height: 130px;
+  resize: vertical;
+}
+.mf-empty {
+  text-align: center;
+  padding: 36px 4px;
+}
+.mf [role="alert"] {
+  color: #9a202c;
+}
+.mf [role="status"]:not(:empty) {
+  margin: 12px 0;
+}

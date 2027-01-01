@@ -1,3 +1,4 @@
+import {boardSpot} from "../menfess/Mading";
 import {usePhoto} from "../photography/store";
 import {CameraReward} from "../photography/Camera";
 import {gameNow} from "../minigames/time";
@@ -142,7 +143,7 @@ export function Player() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if(usePhoto.getState().mode!=="off")return;
+      if(usePhoto.getState().mode!=="off" || useExperience.getState().boardOpen)return;
       if (event.code === "Space" && event.target instanceof HTMLButtonElement) return;
       keys.current[event.code] = true;
       if (
@@ -167,6 +168,12 @@ export function Player() {
           useSports.getState().session.phase !== "idle"
         )
           return;
+        if(state.boardNear && !state.mapOpen && !state.helpOpen && !state.activeLocationId && !state.completionOpen){
+          event.preventDefault();
+          keys.current = {};
+          useExperience.setState({boardOpen:true,moveInput:{x:0,z:0}});
+          return;
+        }
         const sport = useSports.getState().nearby;
         if (
           state.started &&
@@ -280,7 +287,7 @@ export function Player() {
       rigidBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
       return;
     }
-    const paused =
+    const paused = state.boardOpen ||
       state.cameraMode === "overview" ||
       !state.started ||
       Boolean(
@@ -428,6 +435,8 @@ export function Player() {
     }
     // Keep the approach spot selected while the player is placed on the court.
     if (!sportsActive) useSports.getState().setNearby(nearestSport);
+    const boardNear = onCampus && here.distanceTo(boardSpot) < 2.55;
+    if (state.boardNear !== boardNear) useExperience.setState({boardNear});
     let nearestId: string | null = null;
     let nearestDistance = 3.8;
     for (const location of onCampus ? entrances : []) {

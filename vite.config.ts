@@ -4,6 +4,14 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   base: "/jelajah/",
+  server: {
+    proxy: {
+      "/api/menfess": {
+        target: "http://127.0.0.1:8787",
+        headers: { "X-Real-IP": "local" },
+      },
+    },
+  },
   plugins: [react(), tailwindcss()],
   build: {
     target: "es2022",

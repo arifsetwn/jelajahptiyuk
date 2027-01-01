@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./styles.css";
 
 async function start() {
-  const Page = ["1", "2", "3", "4"].includes(
+  const Page = new URLSearchParams(location.search).has("moderator") ? (await import("./menfess/Board")).Moderator : ["1", "2", "3", "4"].includes(
     new URLSearchParams(location.search).get("batch") ?? "",
   )
     ? (await import("./components/BatchPreview")).BatchPreview

@@ -25,6 +25,8 @@ interface ExperienceState {
   navigateTo: (id: string | null) => void;
   discovery: boolean;
   openPassport: () => void;
+  boardOpen: boolean;
+  boardNear: boolean;
   helpOpen: boolean;
   completionOpen: boolean;
   soundEnabled: boolean;
@@ -70,6 +72,7 @@ export const useExperience = create<ExperienceState>()(
       navigateTo: (id) => set({destination:id, mapTarget:null, mapOpen:false, cameraMode:"follow"}),
       discovery: false,
       openPassport: () => set({ mapOpen: true, mapView: "passport", mapTarget: null }),
+      boardOpen: false, boardNear: false,
       helpOpen: false,
       completionOpen: false,
       soundEnabled: false,

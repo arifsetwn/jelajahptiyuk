@@ -1,3 +1,4 @@
+import {Board,openBoard} from "../menfess/Board";
 import {areas as photoAreas} from "../photography/missions";
 import {PhotoUI} from "../photography/PhotoUI";
 import {openLens,usePhoto} from "../photography/store";
@@ -330,6 +331,9 @@ function NearbyPrompt() {
   const mapOpen = useExperience((state) => state.mapOpen);
   const helpOpen = useExperience((state) => state.helpOpen);
   const openLocation = useExperience((state) => state.openLocation);
+  const nearBoard = useExperience(s => s.boardNear && s.cameraMode === "follow");
+  if(nearBoard && !activeId && !mapOpen && !helpOpen && !fishingBusy && !sportsBusy)
+    return <div className="nearby-prompt"><span>Mading PTI</span><button onClick={openBoard}>Baca menfess <kbd>E</kbd></button></div>;
   const location = getLocation(nearbyId);
 
   if (!location || activeId || mapOpen || helpOpen || fishingBusy || sportsBusy) return null;
@@ -366,6 +370,7 @@ function HelpModal() {
         <div className="pass-meta"><GameController weight="fill" size={22}/> PANDUAN JELAJAH</div>
         <h2>Yuk, kenali kampusmu!</h2>
         <p>Kunjungi {locations.length} lokasi untuk melengkapi Paspor Jelajah.</p>
+        <button className="primary-button" onClick={openBoard}>Buka Menfess PTI</button>
         <ul>
           {tips.map(({icon: Icon, title, text}) => (
             <li key={title}>
@@ -577,6 +582,7 @@ function Joystick() {
 }
 
 export function Interface() {
+  const boardOpen=useExperience(s=>s.boardOpen);
   const photography=usePhoto(s=>s.mode!=="off");
   const fishingActive = useFishing(s => s.session.phase !== "idle");
   const sportsActive = useSports(s => s.session.phase !== "idle");
@@ -589,7 +595,8 @@ export function Interface() {
       <BackgroundAudio />
       <div className="interface-layer">
         <PhotoUI/>
-        {!photography&&<>
+        {boardOpen && <Board/>}
+        {!photography&&!boardOpen&&<>
         {!fishingActive && !sportsActive && <Header />}
         <Minimap hidden={!!(overview || sportsActive || fishingActive)} />
         {!fishingActive && !sportsActive && !overview && <ProgressPanel />}

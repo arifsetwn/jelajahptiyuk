@@ -36,7 +36,7 @@ export function openLens() {
     !s.started ||
     s.flying ||
     s.mapOpen ||
-    s.helpOpen ||
+    s.helpOpen || s.boardOpen ||
     s.activeLocationId ||
     s.completionOpen ||
     s.cameraMode !== "follow" ||

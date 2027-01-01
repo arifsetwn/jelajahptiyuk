@@ -180,3 +180,9 @@ Tekan **C** atau ketuk ikon kamera saat menjelajah. Pilih misi, dekati subjek, l
 ## Aset ikan
 
 Model [Koi](https://polyfork.dev/asset/koi-base) dan [Reef Fish](https://polyfork.dev/asset/reef-fish-base) karya Polyfork digunakan dengan lisensi [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Gim menyesuaikan warna, proporsi, dan gerak renang untuk lima variasi ikan serta menambahkan kumis pada lele.
+
+## Menfess PTI
+
+Dekati mading di samping Kantor Prodi PTI, lalu tekan **E** atau ketuk **Baca menfess**. Akses alternatif tersedia di Panduan. Tab Pesanku hanya mengenali sesi peramban yang sama. Pesan harus disetujui moderator sebelum tampil. Pengguna bisa memberi satu reaksi per pesan, melaporkan, atau menghapus pesan sendiri.
+
+Untuk pengembangan, gunakan Node.js 22.13+ dengan modul SQLite. Jalankan `npm run dev` dan `npm run board` di dua terminal. Tetapkan `BOARD_ADMIN_KEY` minimal 24 karakter di lingkungan proses board. Buka `/jelajah/?moderator` pada server Vite untuk meninjau kiriman. Jalankan `node --test server/check.mjs` untuk menguji API dengan database sementara. Lihat [konfigurasi produksi](DOKPLOY.md) sebelum deploy.

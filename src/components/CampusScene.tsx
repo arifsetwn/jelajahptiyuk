@@ -1,3 +1,4 @@
+import {Mading} from "../menfess/Mading";
 import {PhotoCamera} from "../photography/Camera";
 import {usePhoto} from "../photography/store";
 import { podiumHull } from "./walidahSteps";
@@ -326,6 +327,7 @@ function World() {
         light && <ContactShadows />
       )}
       <RigidBody type="fixed" colliders={false}>
+        <Mading />
         <Terrain />
         <CampusRoads />
         <GlobeDistrict />
