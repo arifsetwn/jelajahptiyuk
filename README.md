@@ -4,7 +4,13 @@ Jelajahi kampus Universitas Muhammadiyah Surakarta (UMS) dan Kota Solo dalam sat
 
 ![Pemain di depan gerbang UMS dengan rute menuju Bookstore pada minimap](docs/visual/minimap/mini-wide.jpg)
 
-[Panduan bermain](#cara-bermain) · [Menjalankan proyek](#menjalankan-proyek) · [Deployment Dokploy](DOKPLOY.md) · [Kontribusi](cara_kontribusi.md)
+[Main sekarang](https://jelajah.ptiums.id/?main=1) · [Panduan bermain](#cara-bermain) · [Menjalankan proyek](#menjalankan-proyek) · [Deployment Dokploy](DOKPLOY.md) · [Contributor](#contributor) · [Dokumentasi program untuk agen AI](docs/DOKUMENTASI-PROGRAM.md)
+
+## Yang baru
+
+- **Waktu kampus** — buka menu jam dan pilih Pagi, Siang, Senja, atau Malam. Geser pengatur jam untuk melihat perubahan cahaya. Pilihanmu tersimpan di peramban.
+- **Batik PTI** — sebagian mahasiswa yang berjalan di kampus kini mengenakan batik, termasuk karakter berhijab.
+- **Suasana Solo** — ikuti bus merah BST Solo atau cari becak yang melintas. Di luar kampus, temukan Koperasi Desa, Sebelah Mart, Warung Madura, dan Tenda Penyetan. Dekati penjual untuk membaca sapaan mereka. Keempat tempat ini tidak menambah target stempel paspor.
 
 ## Cara bermain
 
@@ -12,7 +18,7 @@ Jelajahi kampus Universitas Muhammadiyah Surakarta (UMS) dan Kota Solo dalam sat
 2. Ketuk minimap di kanan atas, lalu pilih pin atau nama lokasi. Ikuti garis oranye sampai ke pintu masuk.
 3. Berhenti di dekat pintu agar kamera menghadap fasad. Tekan **E** atau ketuk tombol informasi untuk memperoleh stempel. Tiba di lokasi saja belum mencatat kunjungan.
 4. Lihat foto, fungsi gedung, dan fakta menarik. Pilih rekomendasi berikutnya untuk melihat tujuan di peta, lalu tekan **Arahkan ke** untuk memulai rute.
-5. Buka **Paspor Jelajah** di kiri bawah untuk melihat pencapaian atau membuka kembali informasi tempat yang sudah dikunjungi.
+5. Buka **Paspor Jelajah** untuk melihat pencapaian atau membuka kembali informasi tempat yang sudah dikunjungi.
 
 ### Kontrol dan navigasi
 
@@ -89,6 +95,15 @@ Game merender hingga 6 avatar lain dalam mode **Ringan** atau 12 dalam mode **De
 Jika jaringan terputus, kamu tetap bisa berjalan selama game mencoba tersambung kembali. Server menyimpan identitas sesi selama 15 detik setelah koneksi putus. Setelah 15 menit tanpa aktivitas, ketuk layar atau tekan tombol untuk terhubung lagi.
 
 Untuk Docker dan Dokploy, gunakan satu replika dengan dukungan WebSocket di `/socket.io/`. Nginx meneruskannya ke layanan Node bersama Menfess. Posisi pemain hanya disimpan di memori server.
+
+## Contributor
+
+| Kontributor | Kontribusi |
+| --- | --- |
+| [Arif Setiawan](https://github.com/arifsetwn) | Pengembangan dunia 3D, permainan, multiplayer, dan Menfess PTI |
+| [Miftah](https://github.com/itsmifai) | Batik PTI untuk NPC dan pengaturan waktu kampus melalui [PR #1](https://github.com/arifsetwn/jelajahptiyuk/pull/1) |
+
+Lihat [daftar kontributor di GitHub](https://github.com/arifsetwn/jelajahptiyuk/graphs/contributors). Untuk ikut mengembangkan game, ikuti [panduan kontribusi melalui pull request dan contoh prompt agen AI](cara_kontribusi.md). Mulai dari [peta kode dan pengujian per fitur](docs/DOKUMENTASI-PROGRAM.md) untuk menentukan berkas yang perlu dibaca.
 
 ## Menjalankan proyek
 
@@ -225,7 +240,7 @@ Karakter dari Polyfork ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/
 
 Tekan **C** atau ketuk ikon kamera saat menjelajah. Pilih misi, dekati subjek, lalu atur sudut dan zoom. Lengkapi tujuh misi untuk mengumpulkan sembilan stempel. Foto yang diterima dapat diganti dan diunduh dari album. Foto tersimpan di IndexedDB pada peramban dan perangkat yang digunakan. Menghapus data situs juga menghapus album.
 
-[Lihat rencana dan skenario uji](docs/PLAN-FOTOGRAFER-KAMPUS.md) · [Album lengkap](docs/visual/fotografer/album-lengkap.jpg)
+[Album lengkap](docs/visual/fotografer/album-lengkap.jpg)
 
 ## Aset ikan
 

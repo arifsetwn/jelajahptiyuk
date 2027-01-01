@@ -2,12 +2,14 @@
 
 Terima kasih telah tertarik membantu mengembangkan **Jelajah PTI UMS**. Kontribusi dapat berupa perbaikan bug, peningkatan aksesibilitas, optimasi performa, penambahan informasi lokasi, penyempurnaan lingkungan 3D, dokumentasi, maupun pengujian.
 
+Sebelum mengubah kode, baca [peta modul dan pengujian per fitur](docs/DOKUMENTASI-PROGRAM.md). Jika memakai agen AI, minta agen memulai dari bagian yang sesuai dengan tugasnya.
+
 ## Persiapan
 
 Pastikan perangkat sudah memiliki:
 
 - Git
-- Node.js versi yang didukung oleh Vite
+- Node.js 22.13+ (gunakan rilis terbaru seri 22)
 - npm
 - Browser modern dengan dukungan WebGL
 
@@ -35,15 +37,16 @@ Repositori proyek tersedia di:
 
    ```bash
    npm ci
+   npm ci --prefix server
    ```
 
-5. Jalankan server pengembangan:
+5. Jalankan layanan Menfess dan multiplayer dengan `npm run board`. Di terminal kedua, jalankan Vite dari direktori proyek yang sama.
 
    ```bash
    npm run dev
    ```
 
-Buka alamat lokal yang ditampilkan Vite dengan akhiran `/jelajah/`. Gunakan terminal kedua untuk perintah Git selama server berjalan.
+Buka alamat lokal yang ditampilkan Vite dengan akhiran `/jelajah/`.
 
 ## Membuat perubahan
 
@@ -162,7 +165,7 @@ npm run build
 
 Periksa perubahan secara manual pada desktop dan mobile, terutama:
 
-- Kontrol keyboard dan tombol arah sentuh
+- Kontrol keyboard dan joystick sentuh
 - Kamera follow dan overview
 - Collision pemain, gedung, sungai, dan kendaraan
 - Popup informasi dan carousel foto
