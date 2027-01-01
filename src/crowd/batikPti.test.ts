@@ -10,9 +10,12 @@ import {
 } from "./batikPti";
 
 describe("Batik PTI UMS NPC outfit selection", () => {
-  it("always dresses student and scarf NPCs on Prodi PTI and FKIP routes in batik", () => {
+  it("dresses student and scarf NPCs on PTI and FKIP routes in batik", () => {
     expect(
       usesBatikPti({ role: "student", id: 1, route: { name: "Prodi PTI" } }),
+    ).toBe(true);
+    expect(
+      usesBatikPti({ role: "student", id: 2, route: { name: "Gedung B" } }),
     ).toBe(true);
     expect(
       usesBatikPti({ role: "scarf", id: 3, route: { name: "Gedung C" } }),
@@ -22,7 +25,7 @@ describe("Batik PTI UMS NPC outfit selection", () => {
     ).toBe(true);
   });
 
-  it("excludes Solo routes and non-student roles from Batik PTI", () => {
+  it("excludes Solo routes, non-PTI campus routes, anchors, and non-student roles", () => {
     expect(
       usesBatikPti({
         role: "student",
@@ -31,23 +34,18 @@ describe("Batik PTI UMS NPC outfit selection", () => {
       }),
     ).toBe(false);
     expect(
+      usesBatikPti({ role: "student", id: 0, route: { name: "Gerbang" } }),
+    ).toBe(false);
+    expect(
+      usesBatikPti({ role: "scarf", id: 4, route: { name: "Siti Walidah" } }),
+    ).toBe(false);
+    expect(usesBatikPti({ role: "student", id: 0 })).toBe(false);
+    expect(
       usesBatikPti({ role: "guard", id: 2, route: { name: "Prodi PTI" } }),
     ).toBe(false);
     expect(
       usesBatikPti({ role: "lecturer", id: 2, route: { name: "Prodi PTI" } }),
     ).toBe(false);
-  });
-
-  it("assigns Batik PTI to a subset of students across other campus routes", () => {
-    expect(
-      usesBatikPti({ role: "student", id: 0, route: { name: "Gerbang" } }),
-    ).toBe(true);
-    expect(
-      usesBatikPti({ role: "student", id: 1, route: { name: "Gerbang" } }),
-    ).toBe(false);
-    expect(
-      usesBatikPti({ role: "scarf", id: 4, route: { name: "Siti Walidah" } }),
-    ).toBe(true);
   });
 });
 

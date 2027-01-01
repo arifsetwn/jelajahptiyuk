@@ -5,9 +5,9 @@ export type BatikRole = "student" | "scarf";
 
 const PTI_ROUTES = new Set([
   "Prodi PTI",
+  "Gedung B",
   "Gedung C",
   "Gedung E",
-  "Griya Mahasiswa",
 ]);
 
 export function isBatikRole(role: Role): role is BatikRole {
@@ -20,11 +20,8 @@ export function usesBatikPti(person: {
   route?: { name: string; solo?: boolean };
 }): boolean {
   if (!isBatikRole(person.role)) return false;
-  if (person.route) {
-    if (person.route.solo) return false;
-    if (PTI_ROUTES.has(person.route.name)) return true;
-  }
-  return person.id % 2 === 0;
+  if (!person.route || person.route.solo) return false;
+  return PTI_ROUTES.has(person.route.name);
 }
 
 /**
