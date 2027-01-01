@@ -1,3 +1,5 @@
+import { playerFeet } from "../crowd/routes";
+import { roadDriver } from "../street/routes";
 import { speakers, voices } from "../street/dialogue";
 import {StreetTraffic} from "../street/StreetTraffic";
 import { actor } from "../events/assets";
@@ -143,14 +145,15 @@ function CampusBus({ phase = 0 }: { phase?: number }) {
       .filter((node): node is THREE.Object3D => Boolean(node));
   }, [paint]);
 
-  useFrame(({ clock }, delta) => {
+  const advance = useMemo(() => roadDriver(d => drive(busRoute, d + phase * busLength), 5, 1.37, 4), [phase]);
+  useFrame((_, delta) => {
     if (!bus.current) return;
-    const pose = drive(busRoute, clock.elapsedTime * 5 + phase * busLength);
+    const { pose, step } = advance(playerFeet, delta);
     live[phase ? "blueBus" : "bus"].copy(pose.position);
     bus.current.setNextKinematicTranslation(pose.position);
     bus.current.setNextKinematicRotation(pose.rotation);
     wheelGroups.current.forEach((wheel) => {
-      wheel.rotation.x += delta * 5 / .37;
+      wheel.rotation.x += step / .37;
     });
   });
 
@@ -237,14 +240,15 @@ function GojekMotor() {
       .filter((node): node is THREE.Object3D => Boolean(node));
   }, []);
 
-  useFrame(({ clock }, delta) => {
+  const advance = useMemo(() => roadDriver(d => drive(localRoute, d), 6, .48, 1), []);
+  useFrame((_, delta) => {
     if (!motor.current) return;
-    const pose=drive(localRoute,clock.elapsedTime*6);
+    const { pose, step } = advance(playerFeet, delta);
     live.motor.copy(pose.position);
     motor.current.position.copy(pose.position);
     motor.current.quaternion.copy(pose.rotation);
     wheelGroups.current.forEach((wheel) => {
-      wheel.rotation.x += delta * 12;
+      wheel.rotation.x += step / .5;
     });
   });
 
@@ -351,14 +355,15 @@ function CampusCar() {
       .filter((node): node is THREE.Object3D => Boolean(node));
   }, []);
 
-  useFrame(({ clock }, delta) => {
+  const advance = useMemo(() => roadDriver(d => drive(soloRoute, d + 15), 9, .87, 2.2), []);
+  useFrame((_, delta) => {
     if (!car.current) return;
-    const pose=drive(soloRoute,clock.elapsedTime*9+15);
+    const { pose, step } = advance(playerFeet, delta);
     live.car.copy(pose.position);
     car.current.setNextKinematicTranslation(pose.position);
     car.current.setNextKinematicRotation(pose.rotation);
     wheelGroups.current.forEach((wheel) => {
-      wheel.rotation.x += delta * (9 / .264);
+      wheel.rotation.x += step / .264;
     });
   });
   return (
@@ -389,7 +394,7 @@ function CampusCar() {
 const becakSpeed = 3;
 const crankAngle = (time: number) => time * becakSpeed / (0.346 * 2.25);
 
-function BecakDriver() {
+function BecakDriver({ pedal }: { pedal: { current: number } }) {
   const vendor = useGLTF(import.meta.env.BASE_URL + "models/crowd/vendor.glb");
   const rig = useMemo(() => actor(vendor, "sitting"), [vendor]);
 
@@ -403,9 +408,9 @@ function BecakDriver() {
     rig.mesh.skeleton.dispose();
     (rig.mesh.material as THREE.Material).dispose();
   }}, [rig]);
-  useFrame(({ clock, camera }, dt) => {
+  useFrame(({ camera }, dt) => {
     if (camera.position.distanceToSquared(live.becak) > 1600) return;
-    const angle = crankAngle(clock.elapsedTime);
+    const angle = pedal.current;
     rig.mixer.update(dt);
     for (const s of [-1, 1]) {
       const side = s > 0 ? "Left" : "Right";
@@ -420,21 +425,23 @@ function BecakDriver() {
 }
 
 function Becak() {
+  const pedal = useRef(0);
   const becak = useRef<RapierRigidBody>(null);
   const parts = useRef<THREE.Object3D[]>([]);
   const bindParts = useCallback((root: THREE.Object3D) => {
     parts.current = ["WheelFrontL", "WheelFrontR", "WheelRear", "Crank"]
       .map(name => root.getObjectByName(name)!);
   }, []);
-  useFrame(({ clock }) => {
+  const advance = useMemo(() => roadDriver(d => drive(localRoute, d + 82), becakSpeed, .51, 1.15), []);
+  useFrame((_, delta) => {
     if (!becak.current) return;
-    const distance = clock.elapsedTime * becakSpeed;
-    const pose = drive(localRoute, distance + 82);
+    const { pose, distance } = advance(playerFeet, delta);
+    pedal.current = crankAngle(distance / becakSpeed);
     const [left, right, rear, crank] = parts.current;
     if (left && right && rear && crank) {
       left.rotation.x = right.rotation.x = distance / .337;
       rear.rotation.x = distance / .346;
-      crank.rotation.x = crankAngle(clock.elapsedTime);
+      crank.rotation.x = pedal.current;
     }
     live.becak.copy(pose.position);
     becak.current.setNextKinematicTranslation(pose.position);
@@ -445,7 +452,7 @@ function Becak() {
       <CuboidCollider args={[.51, .93, 1.1]} position={[0, .93, .05]} />
       <Suspense fallback={null}>
         <PolyforkModel id="becak" onSceneReady={bindParts} />
-        <BecakDriver />
+        <BecakDriver pedal={pedal} />
       </Suspense>
     </RigidBody>
   );

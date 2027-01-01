@@ -111,3 +111,39 @@ export function ahead(
     p.z < (wide ? 2.5 : 2.85)
   );
 }
+
+// Predict the swept front on bends, where the bumper can turn into the player
+// even when the current forward ray would miss them.
+export function roadDriver(
+  sample: (distance: number) => ReturnType<typeof parade.pose>,
+  cruise: number, halfWidth: number, nose: number,
+) {
+  let pose = sample(0);
+  let distance = 0;
+  let speed = cruise;
+  const local = new Vector3();
+  const inverse = new Quaternion();
+  function blocked(at: typeof pose, player: Vector3) {
+    local.copy(player).sub(at.position).applyQuaternion(inverse.copy(at.rotation).invert());
+    return local.z > 0 && local.z < nose + .95 &&
+      Math.abs(local.x) < halfWidth + .5 && Math.abs(local.y) < 2;
+  }
+  return (player: Vector3, delta: number) => {
+    const dt = Math.min(delta, .1);
+    let limit = cruise;
+    const look = cruise ** 2 / 12 + 1;
+    if (pose.position.distanceToSquared(player) < (nose + look + 4) ** 2) {
+      for (let ahead = 0; ahead <= look; ahead += .35) {
+        if (blocked(ahead ? sample(distance + ahead) : pose, player)) {
+          limit = Math.sqrt(12 * Math.max(0, ahead - .35));
+          break;
+        }
+      }
+    }
+    speed = Math.min(limit, speed + dt * 3);
+    const step = dt * speed;
+    distance += step;
+    if (step) pose = sample(distance);
+    return { pose, distance, step };
+  };
+}

@@ -52,6 +52,8 @@ function SoloShop({ shop }: { shop: (typeof soloShops)[number] }) {
   const normal = surface(x, z, true);
   const centre = atHeight(normal);
   const entrance = surface(...shopEntrance(shop));
+  // Extend the foundation below the globe at all four corners.
+  const depth = WORLD_RADIUS - Math.sqrt(WORLD_RADIUS ** 2 - (w*w + d*d) / 4) + .1;
   const [near, setNear] = useState(false);
   const distant = <group>
     <mesh position-y={h * .36}>
@@ -70,9 +72,9 @@ function SoloShop({ shop }: { shop: (typeof soloShops)[number] }) {
   });
   return <>
     <group position={centre} quaternion={surfaceFrame(normal)}>
-      <CuboidCollider args={[w / 2, h / 2 + .4, d / 2]} position={[0, h / 2 - .4, 0]} />
-      <mesh position={[0, -.38, 0]}>
-        <boxGeometry args={[w, .8, d]} />
+      <CuboidCollider args={[w / 2, (h + depth) / 2, d / 2]} position={[0, (h - depth) / 2, 0]} />
+      <mesh position={[0, .02 - depth / 2, 0]}>
+        <boxGeometry args={[w, depth, d]} />
         <meshStandardMaterial color="#cbbba4" />
       </mesh>
       {near ? <Suspense fallback={distant}>

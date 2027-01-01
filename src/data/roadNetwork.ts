@@ -270,21 +270,21 @@ export const facultyDoors: Record<string, number> = {
 };
 // North of the lake road, both counters face south toward the water.
 export const kiosks = {
-  liwet: [-11.6, 0, -25],
-  tea: [-18.2, 0, -26],
-  angkringan: [-15, 0, -25],
+  liwet: [-11.6, 0, -27.5],
+  tea: [-18.2, 0, -26.9],
+  angkringan: [-15, 0, -27],
   batik: [-31, 0, -23],
 } as const;
 // West-side plots. Half extents include the off-centre parking apron and tree canopy.
 export const westProps = [
-  { id: "gerobak-bakso-mie", x: -15, z: 57, rot: -Math.PI / 2, half: [1.06, 0.5, 2.15] },
+  { id: "gerobak-bakso-mie", x: -15, z: 54.9, rot: -Math.PI / 2, half: [1.06, 0.5, 2.15] },
   { id: "becak", x: -28, z: 58, rot: -Math.PI / 2, half: [0.55, 1.16, 1.67] },
-  { id: "pangkalan-ojol", x: -21, z: 59, rot: -Math.PI / 2, half: [1.8, 3.68, 1.95] },
+  { id: "pangkalan-ojol", x: -21, z: 57.2, rot: -Math.PI / 2, half: [1.8, 3.68, 1.95] },
   { id: "pohon-beringin", x: -18, z: 77, rot: 0, half: [5.4, 5.1, 8.5] },
 ] as const;
 export const busStop = { x: -17, z: -20 };
 export const canteen = { x: 25.9, z: -17.6, yaw: 0 };
-export const coffee = { x: 20.1, z: -13.5, yaw: 0 };
+export const coffee = { x: 20.1, z: -13.1, yaw: 0 };
 
 export const entrances = locations.map(({ id, position: [x, , z] }) => {
   const offsets: Record<string, number> = {
