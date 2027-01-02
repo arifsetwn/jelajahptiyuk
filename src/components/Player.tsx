@@ -20,6 +20,7 @@ import {
   FISHING_BODY,
 } from "../fishing/geometry";
 import { useSports } from "../sports/useSports";
+import { teachingActive, useTeaching } from "../teaching/useTeaching";
 import {
   courtOrigin,
   sportBody,
@@ -157,6 +158,11 @@ export function Player() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (teachingActive()) {
+        // Like the other mini games, opening the map ends the session.
+        if (event.code === "KeyM" && !event.repeat) useExperience.getState().setMapOpen(true);
+        return;
+      }
       if(useLive.getState().open || useAvatar.getState().editing || usePhoto.getState().mode!=="off" || useExperience.getState().boardOpen)return;
       if (event.code === "Space" && event.target instanceof HTMLButtonElement) return;
       keys.current[event.code] = true;
@@ -239,10 +245,15 @@ export function Player() {
     const clearKeys = () => {
       keys.current = {};
     };
+    // The class overlay swallows keyup events, so drop held keys as it opens.
+    const unsubscribe = useTeaching.subscribe((now, before) => {
+      if (before.session.phase === "idle" && now.session.phase !== "idle") clearKeys();
+    });
     window.addEventListener("blur", clearKeys);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     return () => {
+      unsubscribe();
       window.removeEventListener("blur", clearKeys);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);

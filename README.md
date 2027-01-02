@@ -69,6 +69,7 @@ Susuri jalan utama untuk melihat kereta Batara Kresna di sisi jalan. Di kawasan 
 | Dermaga danau | Pilih **Mancing**, lalu **Lempar umpan**. Setelah ikan menyambar, tekan **Tarik!** saat indikator masuk zona hijau. Kumpulkan nila, mujair, lele, patin, dan gurame. |
 | Lapangan basket | Pilih **Main** lalu **Siap lempar**. Tekan **Lempar!** di zona hijau. Lima lemparan memberi maksimal 10 poin. |
 | Lapangan sepak bola | Pilih arah tendangan, perhatikan kiper, lalu tekan **Siap tendang** dan **Tendang!** di zona hijau. Lima tendangan memberi maksimal 5 poin. |
+| Gedung B | Pilih **Jadi guru** atau tekan **G**. Hadapi lima situasi kelas, pilih tindakan, lalu amati reaksi siswa. Kuasai delapan keterampilan dasar mengajar dan raih tiga bintang. |
 
 Di komputer, gunakan **Space** untuk menarik ikan, melempar, atau menendang. Tekan **Esc** untuk mengakhiri sesi. Membuka peta atau panduan juga mengakhiri permainan yang sedang berlangsung.
 

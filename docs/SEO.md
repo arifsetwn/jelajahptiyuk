@@ -21,4 +21,4 @@ Pada tiga pengukuran ponsel berurutan dalam satu sesi Chrome, skor performa 72, 
 4. Periksa halaman /lokasi/siti-walidah/ dan klik tombol permainan. Pastikan minimap memiliki tujuan Siti Walidah.
 5. Setelah deploy, periksa sitemap.xml, robots.txt, URL kanonis, dan status indeks di Search Console. Periksa Core Web Vitals produksi setelah data pengguna tersedia.
 
-Pemeriksaan build memvalidasi 25 halaman. Respons HTTP diuji melalui Nginx lokal, termasuk halaman moderator, mode pratinjau, rute tujuan, dan URL yang tidak ditemukan. API PageSpeed Insights mengembalikan HTTP 429. Belum ada pengukuran INP lapangan atau verifikasi indeks produksi.
+Pemeriksaan build memvalidasi 26 halaman. Respons HTTP diuji melalui Nginx lokal, termasuk halaman moderator, mode pratinjau, rute tujuan, dan URL yang tidak ditemukan. API PageSpeed Insights mengembalikan HTTP 429. Belum ada pengukuran INP lapangan atau verifikasi indeks produksi.

@@ -26,6 +26,7 @@ Panduan untuk pengembang dan agen AI. Semua jalur kode dan perintah dihitung dar
 | Menfess dan moderasi | `src/menfess/Board.tsx` | `src/menfess/Mading.tsx`, `server/menfess.mjs` | Tes server di bawah |
 | Basket dan sepak bola | `src/sports/game.ts` | `src/sports/flight.ts`, `src/sports/SportsScene.tsx`, `src/sports/SportsOverlay.tsx` | src/sports src/minigames |
 | Memancing | `src/fishing/game.ts` | `src/fishing/FishingSpot.tsx`, `src/fishing/FishModel.tsx`, `src/fishing/FishingOverlay.tsx` | src/fishing src/minigames |
+| Guru Sehari (microteaching) | `src/teaching/scenarios.ts` untuk materi, `src/teaching/game.ts` untuk aturan | `src/teaching/useTeaching.ts`, `src/teaching/TeachingOverlay.tsx`, `src/teaching/Classroom.tsx`, `src/teaching/TeachButton.tsx` | src/teaching |
 | Kamera, misi dan album | `src/photography/missions.ts` | `src/photography/Camera.tsx`, `src/photography/PhotoUI.tsx`, `src/photography/album.ts` | photography.test |
 | Beranda dan SEO | `scripts/seo.mjs` | `scripts/check-seo.mjs`, [panduan SEO](SEO.md) | npm run build |
 

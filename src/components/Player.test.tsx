@@ -163,6 +163,24 @@ it("freezes movement while fishing and restores position and input afterwards", 
   expect(useExperience.getState().moveInput).toEqual({ x: 0, z: 0 });
 });
 
+it("releases held keys when a class starts and lets M open the map", async () => {
+  const { useTeaching } = await import("../teaching/useTeaching");
+  useExperience.setState({ started: true, mapOpen: false, cameraMode: "follow" });
+  window.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowUp" }));
+  step();
+  expect(simulation.body.linvel().z).not.toBe(0);
+  // The class overlay swallows the matching keyup event.
+  useTeaching.getState().start();
+  window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyW" }));
+  useTeaching.getState().close();
+  step();
+  expect(new Vector3().copy(simulation.body.linvel()).length()).toBe(0);
+  useTeaching.getState().start();
+  window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM" }));
+  expect(useExperience.getState().mapOpen).toBe(true);
+  expect(useTeaching.getState().session.phase).toBe("idle");
+});
+
 it("travels around both hemispheres on continuous input and pauses in global view", () => {
   useExperience.setState({
     started: true,

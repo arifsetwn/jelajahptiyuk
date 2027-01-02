@@ -1,6 +1,7 @@
 import { benchmark } from "../data/visualMode";
 import { useFishing } from "../fishing/useFishing";
 import { useSports } from "../sports/useSports";
+import { teachingActive, useTeaching } from "../teaching/useTeaching";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { locations } from "../data/locations";
@@ -106,7 +107,7 @@ export const useExperience = create<ExperienceState>()(
         if (get().nearbyLocationId !== id) set({ nearbyLocationId: id });
       },
       openLocation: (id) => {
-        if (useFishing.getState().session.phase !== "idle" || useSports.getState().session.phase !== "idle") return;
+        if (useFishing.getState().session.phase !== "idle" || useSports.getState().session.phase !== "idle" || teachingActive()) return;
         if (get().activeLocationId === id || get().mapOpen || !locations.some(l => l.id === id)) return;
         const visited = get().visitedLocationIds;
         set({
@@ -119,8 +120,8 @@ export const useExperience = create<ExperienceState>()(
         const complete = get().visitedLocationIds.length === locations.length;
         set({ activeLocationId: null, completionOpen: complete && get().discovery, discovery: false });
       },
-      setMapOpen: (open, target) => { if (open) { useFishing.getState().close(); useSports.getState().close(); } set({ mapOpen: open, mapView: "map", mapTarget: target ?? get().destination, helpOpen: false }); },
-      setHelpOpen: (open) => { if (open) { useFishing.getState().close(); useSports.getState().close(); } set({ helpOpen: open, mapOpen: false }); },
+      setMapOpen: (open, target) => { if (open) { useFishing.getState().close(); useSports.getState().close(); useTeaching.getState().close(); } set({ mapOpen: open, mapView: "map", mapTarget: target ?? get().destination, helpOpen: false }); },
+      setHelpOpen: (open) => { if (open) { useFishing.getState().close(); useSports.getState().close(); useTeaching.getState().close(); } set({ helpOpen: open, mapOpen: false }); },
       setCompletionOpen: (open) => set({ completionOpen: open }),
       toggleSound: () => set((state) => ({ soundEnabled: !state.soundEnabled })),
       toggleQuality: () =>

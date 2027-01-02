@@ -12,7 +12,7 @@ const urls = [...sitemap.window.document.querySelectorAll("loc")].map(
   (node) => node.textContent,
 );
 const { scope } = JSON.parse(read("site.webmanifest"));
-assert.equal(urls.length, locations.length + 10);
+assert.equal(urls.length, locations.length + 11);
 assert.equal(new Set(urls).size, urls.length);
 assert(read("robots.txt").includes(site + "sitemap.xml"));
 const titles = new Set();
