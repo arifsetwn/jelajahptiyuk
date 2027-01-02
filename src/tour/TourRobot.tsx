@@ -92,6 +92,9 @@ export function TourRobot() {
   const { startTour, dismissPrompt, beginGuiding } = useTour.getState();
 
   const started = useExperience((s) => s.started);
+  const allVisited = useExperience(
+    (s) => s.visitedLocationIds.length >= TOUR_STOPS.length,
+  );
   const overview = useExperience((s) => s.cameraMode === "overview");
   const photoMode = usePhoto((s) => s.mode !== "off");
   const fishingActive = useFishing((s) => s.session.phase !== "idle");
@@ -467,8 +470,17 @@ export function TourRobot() {
           {phase === "prompt" ? (
             <div ref={bubbleRef} className="tour-speech-bubble tour-speech-intro">
               <p>
-                <strong>Hai! Aku RoboPTI</strong> — mau eksplorasi sendiri atau
-                mau aku pandu keliling kampus?
+                {allVisited ? (
+                  <>
+                    <strong>Wah, semua 15 stempel sudah lengkap!</strong> Mau
+                    keliling santai lagi bareng RoboPTI?
+                  </>
+                ) : (
+                  <>
+                    <strong>Hai! Aku RoboPTI</strong> — mau eksplorasi sendiri
+                    atau mau aku pandu keliling kampus?
+                  </>
+                )}
               </p>
               <div className="tour-speech-actions">
                 <button
@@ -476,7 +488,7 @@ export function TourRobot() {
                   className="tour-speech-cta"
                   onClick={startTour}
                 >
-                  Ikuti Tur
+                  {allVisited ? "Keliling Lagi" : "Ikuti Tur"}
                 </button>
                 <button
                   type="button"
@@ -490,9 +502,18 @@ export function TourRobot() {
           ) : phase === "intro" && stop ? (
             <div ref={bubbleRef} className="tour-speech-bubble tour-speech-intro">
               <p>
-                <strong>Asyik!</strong> Ikuti aku &amp; garis oranye ke{" "}
-                <strong>{stop.mapLabel}</strong> ya — nanti aku jelaskan infonya
-                dan kamu langsung dapat stempel!
+                {allVisited ? (
+                  <>
+                    <strong>Siap, Ahli UMS!</strong> Yuk jalan-jalan santai lagi
+                    ikuti aku ke <strong>{stop.mapLabel}</strong>!
+                  </>
+                ) : (
+                  <>
+                    <strong>Asyik!</strong> Ikuti aku &amp; garis oranye ke{" "}
+                    <strong>{stop.mapLabel}</strong> ya — nanti aku jelaskan
+                    infonya dan kamu langsung dapat stempel!
+                  </>
+                )}
               </p>
               <button
                 type="button"
@@ -509,7 +530,9 @@ export function TourRobot() {
                 : phase === "summoning"
                   ? "Sebentar, aku ke sana!"
                   : phase === "celebrating"
-                    ? `Stempel ${lastStop?.mapLabel ?? "lokasi"} aman! ✨ Lanjut ke ${stop?.mapLabel ?? "tujuan"} ya!`
+                    ? allVisited
+                      ? `Seru di ${lastStop?.mapLabel ?? "lokasi"}! ✨ Lanjut ke ${stop?.mapLabel ?? "tujuan"} ya!`
+                      : `Stempel ${lastStop?.mapLabel ?? "lokasi"} aman! ✨ Lanjut ke ${stop?.mapLabel ?? "tujuan"} ya!`
                     : phase === "guiding"
                       ? arrived
                         ? `Sampai di ${stop?.mapLabel ?? "tujuan"}! Dekati aku ya`

@@ -97,6 +97,23 @@ describe("Robot Tour Guide (RoboPTI)", () => {
     expect(useExperience.getState().destination).toBeNull();
   });
 
+  it("supports a replay tour cleanly when all 15 passport stamps are already collected", () => {
+    useExperience.setState({ visitedLocationIds: [...TOUR_STOPS] });
+    const tour = useTour.getState();
+    tour.startTour();
+    expect(useTour.getState().phase).toBe("intro");
+    expect(useTour.getState().stopIndex).toBe(0);
+    expect(useExperience.getState().destination).toBe(TOUR_STOPS[0]);
+
+    tour.beginGuiding();
+    tour.triggerStopInfo();
+    useExperience.getState().closeLocation();
+    tour.advanceAfterInfo();
+    expect(useTour.getState().phase).toBe("celebrating");
+    expect(useTour.getState().stopIndex).toBe(1);
+    expect(useExperience.getState().visitedLocationIds).toHaveLength(15);
+  });
+
   it("sidesteps left/right cleanly at constant hover height to avoid passing buses", () => {
     const up = surface(0, 10);
     const robotPos = atHeight(up, 1.2);
