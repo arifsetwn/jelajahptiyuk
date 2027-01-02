@@ -31,3 +31,36 @@ it.each(["pupil","scarf","hoodie","student"] as const)("seats %s above the chair
     mixer.stopAllAction();
   }
 });
+
+import { actor } from "../events/assets";
+import { emptyHands, wristPose } from "./hands";
+
+it.each(["pupil","scarf","hoodie","student"] as const)("keeps %s wrists aligned during a question", async model => {
+  const bytes = readFileSync("public/models/crowd/" + model + ".glb");
+  const source = await new GLTFLoader().parseAsync(new Uint8Array(bytes).buffer, "");
+  const rig = actor(source, "sitting");
+  const scale = seatedScale(model);
+  rig.scene.scale.setScalar(scale);
+  rig.scene.position.y = seatOrigin;
+  if (model === "hoodie") {
+    const bare = emptyHands(rig.mesh);
+    const original = rig.mesh.geometry;
+    expect(bare.index!.count).toBeLessThan(original.index?.count ?? original.attributes.position.count);
+    expect(bare.index!.count).toBeGreaterThan(0.9 * (original.index?.count ?? original.attributes.position.count));
+    rig.mesh.geometry = bare;
+  }
+  for (const side of ["Right","Left"] as const) {
+    const right = side === "Right";
+    const hand = rig.mesh.skeleton.getBoneByName(side + "Hand")!;
+    const pose = wristPose(hand, right);
+    for (const t of right ? [0,.25,.5,.75,1] : [0]) {
+      rig.arm(side, [(right ? -.13-.18*t : .18)/scale, (.795-seatOrigin)/scale*(1-t)+1.04*t, .41/scale*(1-t)+.17*t+Math.sin(Math.PI*t)*.08]);
+      pose(t);
+      const fingers = new Vector3(right ? -1 : 1,0,0).applyQuaternion(hand.quaternion);
+      expect(fingers.angleTo(hand.position)).toBeLessThan(.321);
+      rig.scene.updateMatrixWorld(true);
+      if (t === 1) expect(fingers.transformDirection(hand.parent!.matrixWorld).y).toBeGreaterThan(.8);
+      if (t === 0) expect(fingers.transformDirection(hand.parent!.matrixWorld).z).toBeGreaterThan(.65);
+    }
+  }
+});

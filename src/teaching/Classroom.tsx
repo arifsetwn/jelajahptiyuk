@@ -6,6 +6,7 @@ import { PolyforkModel } from "../components/PolyforkModel";
 import { VoxelHero } from "../components/VoxelHero";
 import { actor, kit } from "../events/assets";
 import { deskTop, seatOrigin, seatTop, seatZ, seatedScale } from "./seating";
+import { emptyHands, wristPose } from "./hands";
 import { modelUrl } from "../modelUrl";
 import { useExperience } from "../store/useExperience";
 import { Built } from "../street/Market";
@@ -64,15 +65,20 @@ function Student({ seat, index, mood }: { seat: (typeof seats)[number]; index: n
     const talk = clip ? person.mixer.clipAction(clip).play() : null;
     talk?.setEffectiveWeight(0);
     (person.mesh.material as T.MeshStandardMaterial).color.set(tints[index]);
-    const bones = ["Head", "Spine1", "RightArm", "RightForeArm", "LeftArm", "LeftForeArm"].map(
+    const bones = ["Head", "Spine1", "RightArm", "RightForeArm", "LeftArm", "LeftForeArm", "LeftHand", "RightHand"].map(
       (name) => person.mesh.skeleton.getBoneByName(name)!,
     );
-    return { ...person, scale, talk, bones, pose: bones.map((b) => b.quaternion.clone()), raise: 0, nod: 0, tilt: 0 };
+    const bare = seat.model === "hoodie" ? emptyHands(person.mesh) : null;
+    if (bare) person.mesh.geometry = bare;
+    const left = wristPose(bones[6], false);
+    const right = wristPose(bones[7], true);
+    return { ...person, bare, left, right, scale, talk, bones, pose: bones.map((b) => b.quaternion.clone()), raise: 0, nod: 0, tilt: 0 };
   }, [source, index, seat.model]);
   useEffect(
     () => () => {
       rig.mixer.stopAllAction();
       rig.mixer.uncacheRoot(rig.scene);
+      rig.bare?.dispose();
       rig.mesh.skeleton.dispose();
       (rig.mesh.material as T.Material).dispose();
     },
@@ -117,10 +123,12 @@ function Student({ seat, index, mood }: { seat: (typeof seats)[number]; index: n
     const reach = (0.36 - seatZ) / rig.scale;
     rig.arm("Left", [0.18 / rig.scale, wrist, reach]);
     rig.arm("Right", [
-      T.MathUtils.lerp(-0.16, -0.28, rig.raise) / rig.scale,
+      T.MathUtils.lerp(-0.13, -0.31, rig.raise) / rig.scale,
       T.MathUtils.lerp(wrist, 1.04, rig.raise),
-      T.MathUtils.lerp(reach, 0.12, rig.raise) + Math.sin(time * 5) * 0.03 * rig.raise,
+      T.MathUtils.lerp(reach, 0.17, rig.raise) + Math.sin(Math.PI * rig.raise) * 0.08,
     ]);
+    rig.left(0);
+    rig.right(rig.raise);
     if (sprite.current) {
       shownAt.current += dt;
       const t = Math.min(1, shownAt.current / 0.25);
