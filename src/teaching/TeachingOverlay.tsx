@@ -91,8 +91,8 @@ export function TeachingOverlay() {
     (v) => !v.started || !!(v.activeLocationId || v.mapOpen || v.helpOpen || v.completionOpen),
   );
   useEffect(() => {
-    if (blocked) close();
-  }, [blocked, close]);
+    if (active && blocked) close();
+  }, [active, blocked, close]);
   useEffect(() => {
     if (s.phase === "feedback" && last)
       cue(last.choice.quality === "tepat" ? "net" : last.choice.quality === "cukup" ? "reel" : "miss");

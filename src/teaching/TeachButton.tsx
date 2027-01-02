@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useLive } from "../avatar/live";
 import { unlock } from "../minigames/Kit";
 import { useExperience } from "../store/useExperience";
 import { useTeaching } from "./useTeaching";
@@ -6,6 +7,7 @@ import { useTeaching } from "./useTeaching";
 /** Hanya dipasang saat ajakan Gedung B terlihat, jadi tombol G tidak aktif di tempat lain. */
 export function TeachButton() {
   function enter() {
+    if (useExperience.getState().completionOpen || useLive.getState().open) return;
     unlock();
     useExperience.getState().setMoveInput({ x: 0, z: 0 });
     useTeaching.getState().start();
