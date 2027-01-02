@@ -6,6 +6,7 @@ import "./tour.css";
 
 export function TourUI() {
   const started = useExperience((s) => s.started);
+  const completionOpen = useExperience((s) => s.completionOpen);
   const phase = useTour((s) => s.phase);
   const stopIndex = useTour((s) => s.stopIndex);
   const arrived = useTour((s) => s.arrived);
@@ -81,7 +82,7 @@ export function TourUI() {
           </div>
         )}
 
-      {phase === "done" && (
+      {phase === "done" && !completionOpen && (
         <div className="tour-backdrop" role="dialog" aria-modal="true">
           <div className="tour-card">
             <div className="tour-badge">
