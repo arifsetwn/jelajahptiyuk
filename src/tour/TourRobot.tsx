@@ -30,7 +30,7 @@ const CRUISE_SPEED = 3.5; // comfortable walking guide speed (m/s)
 // Hysteresis prevents rapid start/stop glitching around the threshold
 const WAIT_START_DISTANCE = 8.2;
 const WAIT_RESUME_DISTANCE = 5.4;
-const ARRIVAL_TRIGGER_DISTANCE = 4.4;
+const ARRIVAL_TRIGGER_DISTANCE = 2.2;
 
 export interface AvoidanceResult {
   hoverHeight: number;
