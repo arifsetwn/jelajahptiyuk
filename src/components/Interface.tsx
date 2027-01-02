@@ -45,7 +45,7 @@ import {
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { getLocation, locations } from "../data/locations";
 import { useExperience } from "../store/useExperience";
-import { TIME_PRESETS, formatClock, timeLabel } from "./dayCycle";
+import { TIME_PRESETS, formatClock, isDarkSky, timeLabel } from "./dayCycle";
 
 const Board = lazy(() => import("../menfess/Board").then(m => ({ default: m.Board })));
 const PhotoUI = lazy(() => import("../photography/PhotoUI").then(m => ({ default: m.PhotoUI })));
@@ -114,6 +114,8 @@ function StartScreen() {
     return () => clearTimeout(timer);
   }, [ready]);
   const flying = useExperience((s) => s.flying);
+  const timeOfDay = useExperience((s) => s.timeOfDay);
+  const darkSky = isDarkSky(timeOfDay);
   const sound = useExperience((s) => s.soundEnabled);
   const quality = useExperience((s) => s.quality);
   const help = useExperience((s) => s.helpOpen);
@@ -134,7 +136,7 @@ function StartScreen() {
   return (
     <>
       <section
-        className={"planet" + (flying ? " departing" : "")}
+        className={"planet" + (flying ? " departing" : "") + (darkSky ? " is-night" : "")}
         inert={flying || help}
         aria-labelledby="welcome-title"
       >

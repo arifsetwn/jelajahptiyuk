@@ -193,6 +193,39 @@
 .planet footer svg {
   font-size: 1.36em;
 }
+.planet.is-night {
+  color: #f1f5ff;
+  text-shadow: 0 2px 10px rgba(3, 6, 14, 0.75);
+}
+.planet.is-night .planet-brand {
+  color: #f6f8ff;
+}
+.planet.is-night .planet-brand small {
+  color: #c7d5f2;
+}
+.planet.is-night .planet-copy p,
+.planet.is-night .planet-help,
+.planet.is-night .planet-hint,
+.planet.is-night footer {
+  color: #eef3ff;
+}
+.planet.is-night footer span + span {
+  border-left-color: rgba(238, 243, 255, 0.35);
+}
+.planet.is-night .icon-button {
+  background: rgba(20, 27, 44, 0.84);
+  border-color: rgba(214, 226, 255, 0.45);
+  color: #f3f6ff;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.38);
+}
+.planet.is-night .icon-button.is-active {
+  background: #ffda41;
+  border-color: #fff2a8;
+  color: #102f61;
+}
+.planet.is-night h1 {
+  filter: drop-shadow(0 0.054em 0 #092d64) drop-shadow(0 0 18px rgba(140, 185, 255, 0.35));
+}
 @media (aspect-ratio < 103/100) {
   .planet header {
     top: max(2vh, env(safe-area-inset-top));

@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_TIME_OF_DAY,
+  currentLocalHour,
   formatClock,
+  isDarkSky,
   normalizeHour,
   sampleDaylight,
   sunDirectionForHour,
   timeLabel,
 } from "./dayCycle";
+import { LAMP_SPOTS } from "./NightLamps";
 
 describe("Day cycle clock & labels", () => {
   it("formats hours and minutes cleanly across 24 hours", () => {
@@ -31,6 +34,7 @@ describe("Day cycle clock & labels", () => {
     expect(normalizeHour(25)).toBe(1);
     expect(normalizeHour(-1)).toBe(23);
     expect(normalizeHour(Number.NaN)).toBe(DEFAULT_TIME_OF_DAY);
+    expect(currentLocalHour(new Date(2027, 0, 2, 13, 30))).toBeCloseTo(13.5, 4);
   });
 });
 
@@ -41,11 +45,12 @@ describe("Day cycle lighting & sky sampling", () => {
     expect(sample.hemiIntensity).toBeCloseTo(1.34, 2);
     expect(sample.ambientIntensity).toBeCloseTo(0.56, 2);
     expect(sample.starStrength).toBe(0);
+    expect(sample.lampStrength).toBe(0);
     expect(sample.sunDir.x).toBeLessThan(0);
     expect(sample.sunDir.y).toBeGreaterThan(0.5);
   });
 
-  it("transitions smoothly from golden sunset to starry night", () => {
+  it("renders a genuinely dark night sky with lamps turned on at night", () => {
     const sunset = sampleDaylight(17.75);
     const night = sampleDaylight(21);
     const midnight0 = sampleDaylight(0);
@@ -55,13 +60,28 @@ describe("Day cycle lighting & sky sampling", () => {
     expect(sunset.sunColor.r).toBeGreaterThan(sunset.sunColor.b);
     expect(sunset.sunIntensity).toBeGreaterThan(night.sunIntensity);
 
-    // Night has stars and cooler sky
+    // Night sky is genuinely dark (not bright blue) with stars & street lamps active
     expect(night.starStrength).toBeCloseTo(1, 2);
-    expect(night.zenithColor.b).toBeGreaterThan(night.zenithColor.r);
+    expect(night.lampStrength).toBeCloseTo(1, 2);
+    expect(night.zenithColor.b).toBeLessThan(0.05);
+    expect(night.middleColor.b).toBeLessThan(0.08);
+    expect(night.horizonColor.b).toBeLessThan(0.12);
+    expect(sunset.lampStrength).toBeGreaterThan(0);
+    expect(sunset.lampStrength).toBeLessThan(1);
+    expect(isDarkSky(9)).toBe(false);
+    expect(isDarkSky(12.5)).toBe(false);
+    expect(isDarkSky(17.75)).toBe(true);
+    expect(isDarkSky(21)).toBe(true);
+    expect(isDarkSky(2)).toBe(true);
 
     // Seamless wrap between 00:00 and 24:00
     expect(midnight0.sunIntensity).toBeCloseTo(midnight24.sunIntensity, 4);
     expect(midnight0.starStrength).toBeCloseTo(midnight24.starStrength, 4);
+    expect(midnight0.lampStrength).toBeCloseTo(midnight24.lampStrength, 4);
+
+    // Street lamps cover both UMS campus and Kota Solo
+    expect(LAMP_SPOTS.some((s) => !s.solo)).toBe(true);
+    expect(LAMP_SPOTS.some((s) => s.solo)).toBe(true);
   });
 
   it("moves the sun from east (-X) in the morning to west (+X) in the afternoon", () => {
