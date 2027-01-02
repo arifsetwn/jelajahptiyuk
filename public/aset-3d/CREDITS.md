@@ -8,3 +8,5 @@ Halaman ini hanya untuk bahan dasar buatan orang lain. Aturan memakai aset di re
 - **Latar dan cahaya demo:** panorama "Spruit Sunrise" dari [Poly Haven](https://polyhaven.com/a/spruit_sunrise) (CC0), berkas Ultra HDR diambil dari contoh [three.js](https://github.com/mrdoob/three.js).
 - **Huruf halaman demo:** [Geist](https://github.com/vercel/geist-font), SIL Open Font License 1.1 (`LICENSES/OFL-1.1-Geist.txt`).
 - **Wajah:** diproyeksikan dari potret depan pada model sheet milik pemilik repo.
+
+Pengemudi ojol berasal dari [Chalidade](https://github.com/chalidade/character-3d/blob/main/assets/ringan/pengemudi-ojol.glb). Copyright (c) 2026 chalidade. Adaptasi berupa pose berkendara statis, tiga tingkat detail dan tekstur WebP.

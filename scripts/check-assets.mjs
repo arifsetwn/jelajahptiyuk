@@ -38,6 +38,17 @@ for (const file of await readdir("dist/models", {recursive: true})) {
   assert.equal(failures.length, 0, file);
   assert(model.scene.children.length, file);
   if (/^(crowd|fishing)[/\\]/.test(file)) assert(model.animations.length, file);
+  if (file === "riders/pengemudi-ojol.glb") {
+    assert(bytes.length <= 300000 && (await readFile(path + ".gz")).length <= 200000);
+    for (const budget of [4400, 1200, 280]) {
+      const rider = model.scene.getObjectByName("Rider" + budget);
+      assert(rider?.isMesh && !rider.isSkinnedMesh && rider.material.map);
+      assert(rider.geometry.index.count <= budget * 3 && rider.geometry.attributes.color);
+    }
+  }
+  if (file === "motor-matic-ramping.glb") {
+    for (const name of ["WheelFront", "WheelRear"]) assert(model.scene.getObjectByName(name));
+  }
   if (file === "becak.glb") {
     for (const name of ["WheelFrontL", "WheelFrontR", "WheelRear", "Crank"])
       assert(model.scene.getObjectByName(name), name);
