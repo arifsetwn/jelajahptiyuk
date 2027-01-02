@@ -7,10 +7,19 @@ import { teachingActive } from "../teaching/useTeaching";
 import { access, type Album, type Photo } from "./album";
 import { staticSubjects } from "./missions";
 import { Vector3, type Matrix4 } from "three";
+export type SelfiePose = "wave" | "cheer" | "relax";
+
+export const SELFIE_POSES: readonly { id: SelfiePose; label: string }[] = [
+  { id: "wave", label: "Dadah" },
+  { id: "cheer", label: "Hore" },
+  { id: "relax", label: "Santai" },
+];
+
 export const lens = {
   yaw: 0,
   pitch: 0,
   zoom: 1,
+  alignInit: false,
   points: staticSubjects(),
   fresh: new Set<string>(),
   request: false,
@@ -22,6 +31,8 @@ export const usePhoto = create(() => ({
   ready: false,
   storageError: false,
   zoom: 1,
+  selfie: false,
+  pose: "wave" as SelfiePose,
   paused: false,
   busy: false,
   hint: "Arahkan kamera ke subjek",
@@ -32,6 +43,26 @@ export const usePhoto = create(() => ({
   wear: true,
 }));
 export const setPhoto = usePhoto.setState;
+export function toggleSelfie() {
+  const s = usePhoto.getState();
+  if (s.mode !== "aim" || s.busy || s.paused) return;
+  const next = !s.selfie;
+  lens.zoom = 1;
+  lens.pitch = next ? 0.14 : 0;
+  lens.alignInit = true;
+  setPhoto({
+    selfie: next,
+    zoom: 1,
+    hits: [],
+    hint: next ? "Atur sudut selfie · Ketuk rana" : "Arahkan kamera ke subjek",
+  });
+}
+export function cycleSelfiePose() {
+  const s = usePhoto.getState();
+  const idx = SELFIE_POSES.findIndex((p) => p.id === s.pose);
+  const next = SELFIE_POSES[(idx + 1) % SELFIE_POSES.length].id;
+  setPhoto({ pose: next });
+}
 export function openLens() {
   const s = useExperience.getState();
   if (
@@ -53,8 +84,10 @@ export function openLens() {
   lens.request = false;
   lens.zoom = 1;
   lens.pitch = 0;
+  lens.alignInit = true;
   setPhoto({
     zoom: 1,
+    selfie: false,
     mode: "aim",
     paused: false,
     hits: [],
@@ -65,7 +98,8 @@ export function openLens() {
 export function leave() {
   lens.version++;
   lens.request = false;
-  setPhoto({ mode: "off", paused: false, busy: false, shot: null, hits: [] });
+  lens.alignInit = false;
+  setPhoto({ mode: "off", selfie: false, paused: false, busy: false, shot: null, hits: [] });
 }
 export function track(
   id: string,

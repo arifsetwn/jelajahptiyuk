@@ -1,3 +1,5 @@
+import { TourUI } from "../tour/TourUI";
+import { useTour } from "../tour/store";
 import { LoadingProgress, LoadingTip } from "./Loading";
 import { fetchPlayCount } from "../playCount";
 import { setDialogue, useDialogue } from "../street/dialogue";
@@ -39,6 +41,7 @@ import {
   MapTrifold,
   MoonStars,
   Question,
+  Robot,
   SpeakerHigh,
   SpeakerSlash,
   Sun,
@@ -48,7 +51,7 @@ import {
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { getLocation, locations } from "../data/locations";
 import { useExperience } from "../store/useExperience";
-import { TIME_PRESETS, formatClock, timeLabel } from "./dayCycle";
+import { TIME_PRESETS, formatClock, isDarkSky, timeLabel } from "./dayCycle";
 
 const Board = lazy(() => import("../menfess/Board").then(m => ({ default: m.Board })));
 const PhotoUI = lazy(() => import("../photography/PhotoUI").then(m => ({ default: m.PhotoUI })));
@@ -118,6 +121,8 @@ function StartScreen() {
     return () => clearTimeout(timer);
   }, [ready]);
   const flying = useExperience((s) => s.flying);
+  const timeOfDay = useExperience((s) => s.timeOfDay);
+  const darkSky = isDarkSky(timeOfDay);
   const sound = useExperience((s) => s.soundEnabled);
   const quality = useExperience((s) => s.quality);
   const help = useExperience((s) => s.helpOpen);
@@ -138,7 +143,7 @@ function StartScreen() {
   return (
     <>
       <section
-        className={"planet" + (flying ? " departing" : "")}
+        className={"planet" + (flying ? " departing" : "") + (darkSky ? " is-night" : "")}
         inert={flying || help}
         aria-labelledby="welcome-title"
       >
@@ -287,6 +292,13 @@ function Header() {
   const cameraHeight = useExperience((state) => state.cameraHeight);
   const timeOfDay = useExperience((state) => state.timeOfDay);
   const mapOpen = useExperience((state) => state.mapOpen);
+  const tourPhase = useTour((state) => state.phase);
+  const tourActive =
+    tourPhase === "summoning" ||
+    tourPhase === "intro" ||
+    tourPhase === "guiding" ||
+    tourPhase === "explaining" ||
+    tourPhase === "celebrating";
   const toggleSound = useExperience((state) => state.toggleSound);
   const toggleQuality = useExperience((state) => state.toggleQuality);
   const toggleCamera = useExperience((state) => state.toggleCamera);
@@ -324,6 +336,17 @@ function Header() {
         </IconButton>
         <IconButton label={cameraMode === "follow" ? "Lihat globe" : "Ikuti karakter"} active={cameraMode === "overview"} onClick={toggleCamera}>
           {cameraMode === "follow" ? <GlobeHemisphereEast size={21} /> : <Camera size={21} />}
+        </IconButton>
+        <IconButton
+          label={tourActive ? "Berhenti Tur Robot" : "Panggil Robot Tour Guide"}
+          active={tourActive}
+          onClick={() => {
+            const t = useTour.getState();
+            if (tourActive) t.stopTour();
+            else t.summonRobot();
+          }}
+        >
+          <Robot size={21} />
         </IconButton>
         <div className="time-control">
           <IconButton
@@ -731,6 +754,14 @@ export function Interface() {
   const photography=usePhoto(s=>s.mode!=="off");
   const fishingActive = useFishing(s => s.session.phase !== "idle");
   const sportsActive = useSports(s => s.session.phase !== "idle");
+  const tourGuiding = useTour(
+    (s) =>
+      s.phase === "summoning" ||
+      s.phase === "intro" ||
+      s.phase === "guiding" ||
+      s.phase === "explaining" ||
+      s.phase === "celebrating",
+  );
   const teaching = useTeaching(s => s.session.phase !== "idle");
   const started = useExperience((state) => state.started);
   const overview=useExperience(s=>s.cameraMode==="overview");
@@ -748,7 +779,8 @@ export function Interface() {
         <Minimap hidden={!!(overview || sportsActive || fishingActive || teaching)} />
         {!fishingActive && !sportsActive && !teaching && !overview && <ProgressPanel />}
         {!fishingActive && !sportsActive && !teaching && !overview && <QuickChat />}
-        <NearbyPrompt />
+        {!fishingActive && !sportsActive && !teaching && !overview && <TourUI />}
+        {!tourGuiding && <NearbyPrompt />}
         {overview ? <div className="globe-tip">Seret untuk memutar · Cubit atau gulir untuk zoom
           <button onClick={()=>useExperience.getState().toggleCamera()}>Kembali ke karakter</button>
         </div> : <TouchControls />}

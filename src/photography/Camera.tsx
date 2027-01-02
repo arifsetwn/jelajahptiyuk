@@ -11,6 +11,7 @@ import {
 } from "three";
 import { CENTER, surfaceFrame } from "../worldGeometry";
 import { playerFeet } from "../crowd/routes";
+import { live } from "../minimap/live";
 import { lens, usePhoto, setPhoto } from "./store";
 import { capture } from "./album";
 import { evaluate, allSlots, lensFov } from "./missions";
@@ -60,6 +61,25 @@ function inspect(camera: PerspectiveCamera, scene: Scene) {
     lens.fresh,
   );
 }
+export function computeSelfieCamera(
+  feet: Vector3,
+  up: Vector3,
+  basis: Quaternion,
+  yaw: number,
+  pitch: number,
+  distance = 3.5,
+) {
+  const clampedPitch = Math.max(-0.18, Math.min(0.72, pitch));
+  const cosP = Math.cos(clampedPitch);
+  const localOffset = new Vector3(
+    Math.sin(yaw) * cosP * distance,
+    Math.sin(clampedPitch) * distance,
+    Math.cos(yaw) * cosP * distance,
+  );
+  const target = feet.clone().addScaledVector(up, 1.22);
+  const position = target.clone().add(localOffset.applyQuaternion(basis));
+  return { position, target, pitch: clampedPitch };
+}
 export function PhotoCamera() {
   const { camera, gl, scene } = useThree();
   const saved = useRef<PerspectiveCamera | null>(null);
@@ -81,22 +101,48 @@ export function PhotoCamera() {
     const basis = surfaceFrame(up);
     if (!saved.current) {
       saved.current = camera.clone();
-      const dir = camera
-        .getWorldDirection(new Vector3())
-        .applyQuaternion(basis.clone().invert());
-      lens.yaw = Math.atan2(-dir.x, -dir.z);
+      lens.alignInit = true;
+    }
+    if (lens.alignInit) {
+      lens.alignInit = false;
+      const invBasis = basis.clone().invert();
+      const localFace = live.facing.clone().applyQuaternion(invBasis);
+      if (localFace.lengthSq() > 1e-4) {
+        lens.yaw = s.selfie
+          ? Math.atan2(localFace.x, localFace.z) + 0.16
+          : Math.atan2(-localFace.x, -localFace.z);
+      } else {
+        const dir = camera.getWorldDirection(new Vector3()).applyQuaternion(invBasis);
+        lens.yaw = s.selfie
+          ? Math.atan2(dir.x, dir.z) + 0.16
+          : Math.atan2(-dir.x, -dir.z);
+      }
     }
     if (camera.view?.enabled) camera.clearViewOffset();
-    camera.position.copy(playerFeet).addScaledVector(up, 0.78);
-    camera.up.copy(up);
-    camera.quaternion
-      .copy(basis)
-      .multiply(
-        new Quaternion().setFromEuler(
-          new Euler(lens.pitch, lens.yaw, 0, "YXZ"),
-        ),
+    if (s.selfie) {
+      const { position, target, pitch } = computeSelfieCamera(
+        playerFeet,
+        up,
+        basis,
+        lens.yaw,
+        lens.pitch,
       );
-    const fov = lensFov(camera.aspect, lens.zoom);
+      lens.pitch = pitch;
+      camera.position.copy(position);
+      camera.up.copy(up);
+      camera.lookAt(target);
+    } else {
+      camera.position.copy(playerFeet).addScaledVector(up, 0.78);
+      camera.up.copy(up);
+      camera.quaternion
+        .copy(basis)
+        .multiply(
+          new Quaternion().setFromEuler(
+            new Euler(lens.pitch, lens.yaw, 0, "YXZ"),
+          ),
+        );
+    }
+    const fov = Math.min(100, lensFov(camera.aspect, lens.zoom));
     if (camera.fov !== fov) {
       camera.fov = fov;
       camera.updateProjectionMatrix();

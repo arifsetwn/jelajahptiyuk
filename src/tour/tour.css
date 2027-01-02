@@ -1,0 +1,272 @@
+.tour-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(11, 24, 52, 0.5);
+  backdrop-filter: blur(5px);
+  pointer-events: auto;
+}
+
+.tour-card {
+  width: min(92vw, 430px);
+  padding: 24px 24px 22px;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 1.5px solid rgba(22, 59, 122, 0.16);
+  box-shadow: 0 20px 50px rgba(10, 26, 62, 0.28);
+  color: #132c52;
+  text-align: center;
+}
+
+.tour-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #1d4db7;
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.tour-card h2 {
+  margin: 4px 0 8px;
+  font: 700 1.4rem/1.18 Fredoka, "Plus Jakarta Sans", sans-serif;
+  color: #102f61;
+}
+
+.tour-card p {
+  margin: 0 0 18px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #465b7d;
+}
+
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.tour-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border-radius: 13px;
+  border: 1.5px solid transparent;
+  font: 700 0.92rem/1.1 "Plus Jakarta Sans", sans-serif;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.tour-btn:hover {
+  transform: translateY(-1px);
+}
+
+.tour-btn-primary {
+  background: #ffda41;
+  color: #102f61;
+  border-color: #173b82;
+  box-shadow: 0 3px 0 #173b82;
+}
+
+.tour-btn-secondary {
+  background: #f1f5fb;
+  color: #1a3a72;
+  border-color: #d6e1f2;
+}
+
+/* Clean minimalist light-glass tour dock at top-center */
+.tour-dock {
+  position: fixed;
+  top: max(18px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(20, 50, 99, 0.14);
+  box-shadow: 0 10px 28px rgba(15, 36, 78, 0.16);
+  backdrop-filter: blur(10px);
+  color: #132c52;
+  pointer-events: auto;
+  max-width: min(92vw, 440px);
+}
+
+.tour-dock-dot {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #1d4db7;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.tour-dock-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+  padding-right: 4px;
+}
+
+.tour-dock-meta {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #5b6f91;
+}
+
+.tour-dock-info strong {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #102f61;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tour-dock-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.tour-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(20, 50, 99, 0.14);
+  background: #f2f6fc;
+  color: #173b78;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.tour-dock-btn:hover {
+  background: #e4ecf8;
+}
+
+.tour-dock-stop {
+  background: #fff1f2;
+  border-color: rgba(210, 48, 63, 0.24);
+  color: #c12636;
+}
+
+.tour-dock-stop:hover {
+  background: #ffe1e4;
+}
+
+/* Crisp white comic speech bubble floating directly above RoboPTI */
+.tour-speech-bubble {
+  position: relative;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1.5px solid rgba(20, 50, 99, 0.18);
+  color: #132c52;
+  font: 700 13px/1.35 "Plus Jakarta Sans", sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 8px 22px rgba(10, 26, 62, 0.22);
+}
+
+.tour-speech-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 11px;
+  height: 11px;
+  background: #ffffff;
+  border-right: 1.5px solid rgba(20, 50, 99, 0.18);
+  border-bottom: 1.5px solid rgba(20, 50, 99, 0.18);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.tour-speech-intro {
+  width: 268px;
+  white-space: normal;
+  padding: 12px 14px 11px;
+  text-align: left;
+  border-radius: 18px;
+}
+
+.tour-speech-intro p {
+  margin: 0 0 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #263d63;
+}
+
+.tour-speech-intro strong {
+  color: #102f61;
+  font-weight: 800;
+}
+
+.tour-speech-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tour-speech-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #123e80;
+  background: #ffda41;
+  color: #102f61;
+  font: 700 12px/1 "Plus Jakarta Sans", sans-serif;
+  cursor: pointer;
+}
+
+.tour-speech-cta:hover {
+  background: #ffe56b;
+}
+
+.tour-speech-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd7ec;
+  background: #f2f6fc;
+  color: #243e6b;
+  font: 700 12px/1 "Plus Jakarta Sans", sans-serif;
+  cursor: pointer;
+}
+
+.tour-speech-secondary:hover {
+  background: #e4ecf8;
+}
+
+@media (max-width: 720px) {
+  .tour-dock {
+    top: max(74px, calc(env(safe-area-inset-top) + 62px));
+  }
+  .tour-dock-btn span {
+    display: none;
+  }
+}
