@@ -5,6 +5,7 @@ import * as T from "three";
 import { PolyforkModel } from "../components/PolyforkModel";
 import { VoxelHero } from "../components/VoxelHero";
 import { actor, kit } from "../events/assets";
+import { deskTop, seatOrigin, seatTop, seatZ, seatedScale } from "./seating";
 import { modelUrl } from "../modelUrl";
 import { useExperience } from "../store/useExperience";
 import { Built } from "../street/Market";
@@ -56,6 +57,9 @@ function Student({ seat, index, mood }: { seat: (typeof seats)[number]; index: n
   const shownAt = useRef(0);
   const rig = useMemo(() => {
     const person = actor(source, "sitting");
+    const scale = seatedScale(seat.model);
+    person.scene.position.set(0, seatOrigin, seatZ);
+    person.scene.scale.setScalar(scale);
     const clip = source.animations.find((a) => a.name === "sitting-talking");
     const talk = clip ? person.mixer.clipAction(clip).play() : null;
     talk?.setEffectiveWeight(0);
@@ -63,8 +67,8 @@ function Student({ seat, index, mood }: { seat: (typeof seats)[number]; index: n
     const bones = ["Head", "Spine1", "RightArm", "RightForeArm", "LeftArm", "LeftForeArm"].map(
       (name) => person.mesh.skeleton.getBoneByName(name)!,
     );
-    return { ...person, talk, bones, pose: bones.map((b) => b.quaternion.clone()), raise: 0, nod: 0, tilt: 0 };
-  }, [source, index]);
+    return { ...person, scale, talk, bones, pose: bones.map((b) => b.quaternion.clone()), raise: 0, nod: 0, tilt: 0 };
+  }, [source, index, seat.model]);
   useEffect(
     () => () => {
       rig.mixer.stopAllAction();
@@ -108,14 +112,14 @@ function Student({ seat, index, mood }: { seat: (typeof seats)[number]; index: n
     head.rotateX(rig.nod);
     head.rotateZ(rig.tilt);
     if (mood === "bosan") spine.rotateX(0.08);
-    // Tangan bertumpu di meja, kecuali saat mengacung.
-    rig.scene.updateWorldMatrix(true, true);
-    rig.arm("Left", [0.17, 0.8, 0.42]);
-    rig.scene.updateWorldMatrix(true, true);
+    // arm() expects model-local coordinates, while the desk is in room units.
+    const wrist = (deskTop + 0.045 - seatOrigin) / rig.scale;
+    const reach = (0.36 - seatZ) / rig.scale;
+    rig.arm("Left", [0.18 / rig.scale, wrist, reach]);
     rig.arm("Right", [
-      T.MathUtils.lerp(-0.17, -0.27, rig.raise),
-      T.MathUtils.lerp(0.8, 1.72, rig.raise),
-      T.MathUtils.lerp(0.42, 0.12, rig.raise) + Math.sin(time * 5) * 0.03 * rig.raise,
+      T.MathUtils.lerp(-0.16, -0.28, rig.raise) / rig.scale,
+      T.MathUtils.lerp(wrist, 1.04, rig.raise),
+      T.MathUtils.lerp(reach, 0.12, rig.raise) + Math.sin(time * 5) * 0.03 * rig.raise,
     ]);
     if (sprite.current) {
       shownAt.current += dt;
@@ -127,7 +131,7 @@ function Student({ seat, index, mood }: { seat: (typeof seats)[number]; index: n
     <group position={[seat.x, 0, seat.z]}>
       <primitive object={rig.scene} />
       {map && (
-        <sprite ref={sprite} position={index < 3 ? [0.5, 1.28, 0.1] : [0.45, 1.68, 0.1]} scale={0.01} renderOrder={5}>
+        <sprite ref={sprite} position={index < 3 ? [0.47, 1.48, 0.1] : [0.45, 1.68, 0.1]} scale={0.01} renderOrder={5}>
           <spriteMaterial map={map} depthTest={false} transparent toneMapped={false} />
         </sprite>
       )}
@@ -163,13 +167,13 @@ function room() {
   for (let i = 0; i < 6; i++)
     k.oval([-3.6 + Math.sin(i) * 0.2, 0.8 + (i % 3) * 0.2, -3.8 + Math.cos(i) * 0.16], [0.2, 0.3, 0.2], i % 2 ? "#2f8a57" : "#47a56c");
   for (const { x, z } of seats) {
-    k.box([x, 0.72, z + 0.62], [1.28, 0.06, 0.62], wood);
+    k.box([x, deskTop - 0.03, z + 0.62], [1.28, 0.06, 0.62], wood);
     k.box([x, 0.5, z + 0.88], [1.2, 0.36, 0.035], navy);
     for (const s of [-1, 1]) {
       k.box([x + s * 0.57, 0.35, z + 0.4], [0.05, 0.7, 0.05], leg);
       k.box([x + s * 0.57, 0.35, z + 0.86], [0.05, 0.7, 0.05], leg);
     }
-    k.box([x, 0.4, z - 0.06], [0.48, 0.05, 0.46], navy);
+    k.box([x, seatTop - 0.025, z - 0.06], [0.48, 0.05, 0.46], navy);
     k.box([x, 0.76, z - 0.3], [0.48, 0.42, 0.04], navy);
     for (const a of [-1, 1]) for (const b of [-1, 1])
       k.box([x + a * 0.2, 0.19, z - 0.06 + b * 0.19], [0.04, 0.38, 0.04], leg);
@@ -249,7 +253,7 @@ export default function Classroom() {
       <Built make={room} />
       <Suspense fallback={null}>
         {seats.map((seat, i) => (
-          <PolyforkModel key={i} id="laptop-e775ba" position={[seat.x - 0.3, 0.75, seat.z + 0.66]} rotation={[0, Math.PI, 0]} />
+          <PolyforkModel key={i} id="laptop-e775ba" position={[seat.x - 0.3, deskTop, seat.z + 0.66]} rotation={[0, Math.PI, 0]} />
         ))}
       </Suspense>
       <Suspense fallback={null}>
