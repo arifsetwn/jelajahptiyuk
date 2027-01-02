@@ -1,3 +1,5 @@
+import { TourUI } from "../tour/TourUI";
+import { useTour } from "../tour/store";
 import { LoadingProgress, LoadingTip } from "./Loading";
 import { fetchPlayCount } from "../playCount";
 import { setDialogue, useDialogue } from "../street/dialogue";
@@ -36,6 +38,7 @@ import {
   MapTrifold,
   MoonStars,
   Question,
+  Robot,
   SpeakerHigh,
   SpeakerSlash,
   Sun,
@@ -285,6 +288,13 @@ function Header() {
   const cameraHeight = useExperience((state) => state.cameraHeight);
   const timeOfDay = useExperience((state) => state.timeOfDay);
   const mapOpen = useExperience((state) => state.mapOpen);
+  const tourPhase = useTour((state) => state.phase);
+  const tourActive =
+    tourPhase === "summoning" ||
+    tourPhase === "intro" ||
+    tourPhase === "guiding" ||
+    tourPhase === "explaining" ||
+    tourPhase === "celebrating";
   const toggleSound = useExperience((state) => state.toggleSound);
   const toggleQuality = useExperience((state) => state.toggleQuality);
   const toggleCamera = useExperience((state) => state.toggleCamera);
@@ -322,6 +332,17 @@ function Header() {
         </IconButton>
         <IconButton label={cameraMode === "follow" ? "Lihat globe" : "Ikuti karakter"} active={cameraMode === "overview"} onClick={toggleCamera}>
           {cameraMode === "follow" ? <GlobeHemisphereEast size={21} /> : <Camera size={21} />}
+        </IconButton>
+        <IconButton
+          label={tourActive ? "Berhenti Tur Robot" : "Panggil Robot Tour Guide"}
+          active={tourActive}
+          onClick={() => {
+            const t = useTour.getState();
+            if (tourActive) t.stopTour();
+            else t.summonRobot();
+          }}
+        >
+          <Robot size={21} />
         </IconButton>
         <div className="time-control">
           <IconButton
@@ -725,6 +746,14 @@ export function Interface() {
   const photography=usePhoto(s=>s.mode!=="off");
   const fishingActive = useFishing(s => s.session.phase !== "idle");
   const sportsActive = useSports(s => s.session.phase !== "idle");
+  const tourGuiding = useTour(
+    (s) =>
+      s.phase === "summoning" ||
+      s.phase === "intro" ||
+      s.phase === "guiding" ||
+      s.phase === "explaining" ||
+      s.phase === "celebrating",
+  );
   const started = useExperience((state) => state.started);
   const overview=useExperience(s=>s.cameraMode==="overview");
   if (!started) return <><BackgroundAudio /><StartScreen />{editing&&<Editor/>}</>;
@@ -741,7 +770,8 @@ export function Interface() {
         <Minimap hidden={!!(overview || sportsActive || fishingActive)} />
         {!fishingActive && !sportsActive && !overview && <ProgressPanel />}
         {!fishingActive && !sportsActive && !overview && <QuickChat />}
-        <NearbyPrompt />
+        {!fishingActive && !sportsActive && !overview && <TourUI />}
+        {!tourGuiding && <NearbyPrompt />}
         {overview ? <div className="globe-tip">Seret untuk memutar · Cubit atau gulir untuk zoom
           <button onClick={()=>useExperience.getState().toggleCamera()}>Kembali ke karakter</button>
         </div> : <TouchControls />}

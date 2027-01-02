@@ -70,6 +70,7 @@ const CampusLife = lazy(() => import("./CampusLife").then(m => ({default: m.Camp
 const CampusBusStop = lazy(() => import("./CampusLife").then(m => ({default: m.CampusBusStop})));
 import { CampusRiver } from "./CampusRiver";
 import { Player } from "./Player";
+import { TourRobot } from "../tour/TourRobot";
 import { SceneReady } from "./SceneReady";
 
 function CampusRoads() {
@@ -519,6 +520,7 @@ function World() {
       )}
       <Nearby at={LAKE_ORIGIN}><FishingSpot showLabel={labels} /></Nearby>
       <Player />
+      <TourRobot />
       <Multiplayer />
       <PhotoCamera/>
       <SceneReady />
