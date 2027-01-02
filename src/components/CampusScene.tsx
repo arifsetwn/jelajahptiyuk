@@ -14,7 +14,8 @@ import {Crowd} from "../crowd/Crowd";
 import { lakeFence } from "../lake";
 import { BuildingMaterials, SurfaceMaterial } from "./SurfaceMaterial";
 import { MorningLight } from "./MorningLight";
-import { createDaylightSample, sampleDaylight } from "./dayCycle";
+import { NightLamps } from "./NightLamps";
+import { DEFAULT_TIME_OF_DAY, createDaylightSample, sampleDaylight } from "./dayCycle";
 import { ContactShadows } from "./ContactShadows";
 import { benchmark, legacySurfaces } from "../data/visualMode";
 import { VisualRoute } from "./VisualRoute";
@@ -102,25 +103,34 @@ const originalLighting =
 function GradientSky() {
   const sample = useMemo(createDaylightSample, []);
   const uniforms = useMemo(
-    () => ({
-      intro: {value: useExperience.getState().started ? 0 : 1},
-      starStrength: { value: 0 },
-      horizonColor: {
-        value: new THREE.Color(originalLighting ? "#c7ebf4" : "#e6efeb"),
-      },
-      middleColor: {
-        value: new THREE.Color(originalLighting ? "#86cbed" : "#b1d6eb"),
-      },
-      zenithColor: {
-        value: new THREE.Color(originalLighting ? "#3b9dde" : "#699fd0"),
-      },
-    }),
+    () => {
+      const s = useExperience.getState();
+      const atDefaultMorning = Math.abs(s.timeOfDay - DEFAULT_TIME_OF_DAY) < 0.05;
+      return {
+        intro: { value: s.started || !atDefaultMorning ? 0 : 1 },
+        starStrength: { value: 0 },
+        horizonColor: {
+          value: new THREE.Color(originalLighting ? "#c7ebf4" : "#e6efeb"),
+        },
+        middleColor: {
+          value: new THREE.Color(originalLighting ? "#86cbed" : "#b1d6eb"),
+        },
+        zenithColor: {
+          value: new THREE.Color(originalLighting ? "#3b9dde" : "#699fd0"),
+        },
+      };
+    },
     [],
   );
 
   useFrame((_,dt)=>{
     const s=useExperience.getState();
-    uniforms.intro.value=Math.max(0,uniforms.intro.value-(s.started||s.flying?dt:0));
+    const atDefaultMorning = Math.abs(s.timeOfDay - DEFAULT_TIME_OF_DAY) < 0.05;
+    if (!atDefaultMorning) {
+      uniforms.intro.value = 0;
+    } else {
+      uniforms.intro.value = Math.max(0, uniforms.intro.value - (s.started || s.flying ? dt : 0));
+    }
     if (!originalLighting) {
       const day = sampleDaylight(s.timeOfDay, sample);
       uniforms.horizonColor.value.copy(day.horizonColor);
@@ -158,10 +168,15 @@ function GradientSky() {
             vec3 lowerSky = mix(horizonColor, middleColor, smoothstep(0.38, 0.68, height));
             vec3 sky = mix(lowerSky, zenithColor, smoothstep(0.62, 1.0, height));
             if (starStrength > 0.01) {
-              vec2 grid = floor((vDirection.xy * 0.5 + 0.5) * vec2(140.0, 90.0));
-              float h = starHash(grid);
-              float star = step(0.992, h) * smoothstep(0.45, 0.85, height);
-              sky += vec3(0.92, 0.96, 1.0) * star * starStrength * (0.45 + 0.55 * fract(h * 73.1));
+              vec2 uv = vDirection.xy * 0.5 + 0.5;
+              vec2 grid1 = floor(uv * vec2(150.0, 95.0));
+              float h1 = starHash(grid1);
+              float star1 = step(0.991, h1) * smoothstep(0.32, 0.82, height);
+              vec2 grid2 = floor((uv + vec2(0.37, 0.19)) * vec2(240.0, 150.0));
+              float h2 = starHash(grid2);
+              float star2 = step(0.995, h2) * smoothstep(0.40, 0.90, height) * 0.65;
+              float stars = star1 * (0.55 + 0.45 * fract(h1 * 73.1)) + star2;
+              sky += vec3(0.94, 0.96, 1.0) * stars * starStrength;
             }
             vec3 morning = mix(vec3(.88,.975,1.),vec3(.12,.52,.96),smoothstep(.02,1.1,height));
             gl_FragColor = vec4(mix(sky,morning,intro), 1.0);
@@ -480,6 +495,7 @@ function World() {
       <WalidahGrounds />
       <CampusOneGate />
       <CampusTrees />
+      {!originalLighting && <NightLamps />}
       <BataraKresna />
       </>}
       {layer >= 2 && <>

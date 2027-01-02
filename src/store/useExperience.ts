@@ -4,7 +4,11 @@ import { useSports } from "../sports/useSports";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { locations } from "../data/locations";
-import { DEFAULT_TIME_OF_DAY, normalizeHour } from "../components/dayCycle";
+import {
+  DEFAULT_TIME_OF_DAY,
+  currentLocalHour,
+  normalizeHour,
+} from "../components/dayCycle";
 import type { CameraMode, GraphicsQuality } from "../types";
 
 interface MoveInput {
@@ -56,6 +60,15 @@ interface ExperienceState {
 
 export const campusPreview = typeof window !== "undefined" &&
   new URLSearchParams(window.location.search).get("view") === "kampus1";
+function initialTimeOfDay(): number {
+  if (typeof window !== "undefined") {
+    const raw = new URLSearchParams(window.location.search).get("jam");
+    if (raw !== null && raw.trim() !== "" && Number.isFinite(Number(raw))) {
+      return normalizeHour(Number(raw));
+    }
+  }
+  return benchmark ? DEFAULT_TIME_OF_DAY : currentLocalHour();
+}
 export const useExperience = create<ExperienceState>()(
   persist(
     (set, get) => ({
@@ -82,7 +95,7 @@ export const useExperience = create<ExperienceState>()(
       quality: "detail",
       cameraMode: campusPreview?"overview":"follow",
       cameraHeight: 18,
-      timeOfDay: DEFAULT_TIME_OF_DAY,
+      timeOfDay: initialTimeOfDay(),
       moveInput: { x: 0, z: 0 },
       assetsLoaded: false,
       setAssetsLoaded: (loaded) => set({ assetsLoaded: loaded }),
@@ -126,7 +139,6 @@ export const useExperience = create<ExperienceState>()(
         soundEnabled: state.soundEnabled,
         quality: state.quality,
         cameraHeight: state.cameraHeight,
-        timeOfDay: state.timeOfDay,
       }),
     },
   ),

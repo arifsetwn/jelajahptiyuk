@@ -23,6 +23,7 @@ export interface DaylightSample {
   zenithColor: Color;
   fogColor: Color;
   starStrength: number;
+  lampStrength: number;
 }
 
 interface Stop {
@@ -39,38 +40,41 @@ interface Stop {
   zenithColor: string;
   fogColor: string;
   starStrength: number;
+  lampStrength: number;
 }
 
 const STOPS: Stop[] = [
   {
     hour: 0,
-    sunColor: "#9ab8eb",
-    sunIntensity: 0.72,
-    shadowStrength: 0.35,
-    skyColor: "#263a66",
-    groundColor: "#1b2434",
-    hemiIntensity: 0.52,
-    ambientIntensity: 0.34,
-    horizonColor: "#182742",
-    middleColor: "#0e1a33",
-    zenithColor: "#060c1b",
-    fogColor: "#16233b",
+    sunColor: "#9fb6de",
+    sunIntensity: 0.34,
+    shadowStrength: 0.28,
+    skyColor: "#111521",
+    groundColor: "#0a0b0f",
+    hemiIntensity: 0.26,
+    ambientIntensity: 0.18,
+    horizonColor: "#090b10",
+    middleColor: "#040509",
+    zenithColor: "#010205",
+    fogColor: "#080a10",
     starStrength: 1,
+    lampStrength: 1,
   },
   {
-    hour: 5,
-    sunColor: "#a8b8e4",
-    sunIntensity: 0.78,
-    shadowStrength: 0.38,
-    skyColor: "#3a4c78",
-    groundColor: "#2a2c3a",
-    hemiIntensity: 0.62,
-    ambientIntensity: 0.38,
-    horizonColor: "#46496e",
-    middleColor: "#263258",
-    zenithColor: "#101a36",
-    fogColor: "#384162",
-    starStrength: 0.65,
+    hour: 4.75,
+    sunColor: "#a2b2d8",
+    sunIntensity: 0.42,
+    shadowStrength: 0.32,
+    skyColor: "#1c2338",
+    groundColor: "#14151c",
+    hemiIntensity: 0.36,
+    ambientIntensity: 0.24,
+    horizonColor: "#1a1d2b",
+    middleColor: "#0c0f1b",
+    zenithColor: "#04060d",
+    fogColor: "#161926",
+    starStrength: 0.72,
+    lampStrength: 0.85,
   },
   {
     hour: 6.25,
@@ -86,6 +90,7 @@ const STOPS: Stop[] = [
     zenithColor: "#5b7bb5",
     fogColor: "#e6cfc3",
     starStrength: 0,
+    lampStrength: 0,
   },
   {
     // Exact original Jelajah PTI UMS morning lighting
@@ -102,6 +107,7 @@ const STOPS: Stop[] = [
     zenithColor: "#699fd0",
     fogColor: "#d6e7ec",
     starStrength: 0,
+    lampStrength: 0,
   },
   {
     hour: 12.5,
@@ -117,6 +123,7 @@ const STOPS: Stop[] = [
     zenithColor: "#478ed1",
     fogColor: "#d9eef5",
     starStrength: 0,
+    lampStrength: 0,
   },
   {
     hour: 15.75,
@@ -132,67 +139,72 @@ const STOPS: Stop[] = [
     zenithColor: "#5a8bc2",
     fogColor: "#dfd9cf",
     starStrength: 0,
+    lampStrength: 0,
   },
   {
     // Golden hour / Senja Solo
     hour: 17.75,
     sunColor: "#ff9b57",
-    sunIntensity: 2.25,
-    shadowStrength: 0.72,
+    sunIntensity: 2.15,
+    shadowStrength: 0.7,
     skyColor: "#ffc9a3",
     groundColor: "#8a6d62",
-    hemiIntensity: 0.98,
-    ambientIntensity: 0.44,
-    horizonColor: "#f59d6c",
-    middleColor: "#c47e96",
-    zenithColor: "#425285",
-    fogColor: "#d99e8b",
-    starStrength: 0.1,
+    hemiIntensity: 0.94,
+    ambientIntensity: 0.42,
+    horizonColor: "#f09460",
+    middleColor: "#9c6278",
+    zenithColor: "#283052",
+    fogColor: "#cf937e",
+    starStrength: 0.15,
+    lampStrength: 0.45,
   },
   {
     hour: 19,
-    sunColor: "#98a9df",
-    sunIntensity: 0.92,
-    shadowStrength: 0.42,
-    skyColor: "#434f7d",
-    groundColor: "#2d2f42",
-    hemiIntensity: 0.64,
-    ambientIntensity: 0.36,
-    horizonColor: "#48446e",
-    middleColor: "#242c54",
-    zenithColor: "#0e1630",
-    fogColor: "#333859",
-    starStrength: 0.75,
+    sunColor: "#96a6d4",
+    sunIntensity: 0.48,
+    shadowStrength: 0.32,
+    skyColor: "#1b2033",
+    groundColor: "#12131a",
+    hemiIntensity: 0.34,
+    ambientIntensity: 0.22,
+    horizonColor: "#181a26",
+    middleColor: "#0a0c16",
+    zenithColor: "#03050a",
+    fogColor: "#141621",
+    starStrength: 0.82,
+    lampStrength: 0.95,
   },
   {
     hour: 21,
-    sunColor: "#9ab8eb",
-    sunIntensity: 0.75,
-    shadowStrength: 0.35,
-    skyColor: "#2a3f6e",
-    groundColor: "#1d2638",
-    hemiIntensity: 0.54,
-    ambientIntensity: 0.34,
-    horizonColor: "#1a2a47",
-    middleColor: "#101d38",
-    zenithColor: "#070e20",
-    fogColor: "#182640",
+    sunColor: "#9fb6de",
+    sunIntensity: 0.34,
+    shadowStrength: 0.28,
+    skyColor: "#111521",
+    groundColor: "#0a0b0f",
+    hemiIntensity: 0.26,
+    ambientIntensity: 0.18,
+    horizonColor: "#090b10",
+    middleColor: "#040509",
+    zenithColor: "#010205",
+    fogColor: "#080a10",
     starStrength: 1,
+    lampStrength: 1,
   },
   {
     hour: 24,
-    sunColor: "#9ab8eb",
-    sunIntensity: 0.72,
-    shadowStrength: 0.35,
-    skyColor: "#263a66",
-    groundColor: "#1b2434",
-    hemiIntensity: 0.52,
-    ambientIntensity: 0.34,
-    horizonColor: "#182742",
-    middleColor: "#0e1a33",
-    zenithColor: "#060c1b",
-    fogColor: "#16233b",
+    sunColor: "#9fb6de",
+    sunIntensity: 0.34,
+    shadowStrength: 0.28,
+    skyColor: "#111521",
+    groundColor: "#0a0b0f",
+    hemiIntensity: 0.26,
+    ambientIntensity: 0.18,
+    horizonColor: "#090b10",
+    middleColor: "#040509",
+    zenithColor: "#010205",
+    fogColor: "#080a10",
     starStrength: 1,
+    lampStrength: 1,
   },
 ];
 
@@ -211,6 +223,14 @@ export function normalizeHour(hour: number): number {
   if (!Number.isFinite(hour)) return DEFAULT_TIME_OF_DAY;
   if (hour === 24) return 24;
   return ((hour % 24) + 24) % 24;
+}
+
+export function currentLocalHour(date = new Date()): number {
+  return normalizeHour(date.getHours() + date.getMinutes() / 60);
+}
+
+export function isDarkSky(hour: number): boolean {
+  return sampleDaylight(hour).lampStrength >= 0.35;
 }
 
 export function formatClock(hour: number): string {
@@ -246,6 +266,7 @@ export function createDaylightSample(): DaylightSample {
     zenithColor: new Color("#699fd0"),
     fogColor: new Color("#d6e7ec"),
     starStrength: 0,
+    lampStrength: 0,
   };
 }
 
@@ -300,5 +321,6 @@ export function sampleDaylight(
   out.zenithColor.copy(a.zenithColorObj).lerp(b.zenithColorObj, t);
   out.fogColor.copy(a.fogColorObj).lerp(b.fogColorObj, t);
   out.starStrength = a.starStrength + (b.starStrength - a.starStrength) * t;
+  out.lampStrength = a.lampStrength + (b.lampStrength - a.lampStrength) * t;
   return out;
 }
