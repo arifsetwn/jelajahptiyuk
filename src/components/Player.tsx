@@ -363,8 +363,60 @@ export function Player() {
     const position = rigidBody.translation();
     if(state.started) publish(wasActivity.current && returnPosition.current || position, wasActivity.current ? returnRotation.current : rigidBody.rotation(), isMoving.current);
     playerFeet.set(position.x,position.y,position.z);
-    if(character.current)character.current.visible=usePhoto.getState().mode==="off";
-    if(usePhoto.getState().mode!=="off")return;
+    const photo = usePhoto.getState();
+    if (character.current)
+      character.current.visible = photo.mode === "off" || photo.selfie;
+    if (photo.mode !== "off") {
+      if (photo.selfie) {
+        const poseSpeed = 1 - Math.pow(0.0001, delta);
+        const t = gameNow() * 0.0045;
+        const wave = photo.pose === "wave";
+        const cheer = photo.pose === "cheer";
+        if (leftArm.current) {
+          leftArm.current.rotation.x = THREE.MathUtils.lerp(
+            leftArm.current.rotation.x,
+            wave ? -2.35 + Math.sin(t * 1.8) * 0.16 : cheer ? -2.65 + Math.sin(t) * 0.1 : -0.12,
+            poseSpeed,
+          );
+          leftArm.current.rotation.z = THREE.MathUtils.lerp(
+            leftArm.current.rotation.z,
+            wave ? -0.32 : cheer ? -0.22 : -0.06,
+            poseSpeed,
+          );
+        }
+        if (rightArm.current) {
+          rightArm.current.rotation.x = THREE.MathUtils.lerp(
+            rightArm.current.rotation.x,
+            cheer ? -2.65 - Math.sin(t) * 0.1 : wave ? -0.95 : -0.12,
+            poseSpeed,
+          );
+          rightArm.current.rotation.z = THREE.MathUtils.lerp(
+            rightArm.current.rotation.z,
+            cheer ? 0.22 : wave ? 0.18 : 0.06,
+            poseSpeed,
+          );
+        }
+        if (leftLeg.current)
+          leftLeg.current.rotation.x = THREE.MathUtils.lerp(leftLeg.current.rotation.x, 0, poseSpeed);
+        if (rightLeg.current)
+          rightLeg.current.rotation.x = THREE.MathUtils.lerp(rightLeg.current.rotation.x, 0, poseSpeed);
+        if (character.current) {
+          character.current.position.y = THREE.MathUtils.lerp(
+            character.current.position.y,
+            HERO_OFFSET + (cheer ? Math.abs(Math.sin(t)) * 0.04 : 0),
+            poseSpeed,
+          );
+          character.current.rotation.z = THREE.MathUtils.lerp(
+            character.current.rotation.z,
+            wave ? -0.05 : 0,
+            poseSpeed,
+          );
+        }
+      }
+      return;
+    }
+    if (leftArm.current) leftArm.current.rotation.z = 0;
+    if (rightArm.current) rightArm.current.rotation.z = 0;
     live.facing.set(Math.sin(heading.current),0,Math.cos(heading.current)).applyQuaternion(frame.current);
     camera.getWorldDirection(live.camera);
 

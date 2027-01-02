@@ -13,7 +13,8 @@ import {
   evaluate,
 } from "./missions";
 import { access, savePhoto, type Photo } from "./album";
-import { surfaceFrame, surface, worldPoint } from "../worldGeometry";
+import { computeSelfieCamera } from "./Camera";
+import { CENTER, WORLD_RADIUS, surfaceFrame, surface, worldPoint } from "../worldGeometry";
 import { snap, route } from "../minimap/network";
 const shot: Photo = { blob: new Blob(), thumb: new Blob(), date: 1 };
 const empty = { images: {}, done: [] };
@@ -157,4 +158,45 @@ it("retains the in-memory album if local storage fails", async () => {
   await persist(savePhoto(empty, shot, ["gate"]));
   expect(usePhoto.getState().storageError).toBe(true);
   expect(usePhoto.getState().album.done).toEqual(["gate"]);
+});
+
+describe("Selfie mode (front camera)", () => {
+  it("toggles selfie mode, cycles poses, and resets cleanly on leave", async () => {
+    const { usePhoto, openLens, leave, toggleSelfie, cycleSelfiePose, lens } =
+      await import("./store");
+    const { useExperience } = await import("../store/useExperience");
+    useExperience.setState({
+      started: true,
+      helpOpen: false,
+      flying: false,
+      mapOpen: false,
+      cameraMode: "follow",
+    });
+    leave();
+    openLens();
+    expect(usePhoto.getState().selfie).toBe(false);
+
+    toggleSelfie();
+    expect(usePhoto.getState().selfie).toBe(true);
+    expect(lens.alignInit).toBe(true);
+
+    const firstPose = usePhoto.getState().pose;
+    cycleSelfiePose();
+    expect(usePhoto.getState().pose).not.toBe(firstPose);
+
+    leave();
+    expect(usePhoto.getState().selfie).toBe(false);
+    expect(usePhoto.getState().mode).toBe("off");
+  });
+
+  it("positions the selfie camera at tripod/selfie-stick distance above the curved surface and clamps pitch", () => {
+    const feet = worldPoint(0, 42);
+    const up = feet.clone().sub(CENTER).normalize();
+    const basis = surfaceFrame(up);
+    const res = computeSelfieCamera(feet, up, basis, 0.3, -2.5);
+    expect(res.pitch).toBe(-0.18);
+    expect(res.position.distanceTo(res.target)).toBeCloseTo(3.5, 2);
+    // Camera stays safely above the globe ground surface
+    expect(res.position.distanceTo(CENTER) - WORLD_RADIUS).toBeGreaterThan(0.4);
+  });
 });

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
   Camera,
+  CameraRotate,
   Images,
   GridFour,
   CheckCircle,
@@ -17,12 +18,14 @@ import {
   Buildings,
   Feather,
   Bank,
+  Smiley,
 } from "@phosphor-icons/react";
 import { useExperience } from "../store/useExperience";
 import { cue, unlock } from "../minigames/Kit";
 import { badges, missions, slots, title, areas } from "./missions";
 import { savePhoto, type Photo } from "./album";
 import {
+  SELFIE_POSES,
   usePhoto,
   setPhoto,
   lens,
@@ -30,6 +33,8 @@ import {
   leave,
   loadAlbum,
   persist,
+  toggleSelfie,
+  cycleSelfiePose,
 } from "./store";
 import "./photo.css";
 
@@ -102,7 +107,9 @@ function Picture({
           ? title(id)
           : ids.length
             ? ids.map(title).join(" · ")
-            : "Foto bebas"}
+            : s.selfie
+              ? "Swafoto Kampus"
+              : "Foto bebas"}
       </h2>
       <small>
         {id
@@ -127,7 +134,7 @@ function Picture({
         )}
         <a
           download={
-            "Jelajah-UMS-" +
+            (s.selfie && !id ? "Selfie-Jelajah-UMS-" : "Jelajah-UMS-") +
             photo.date +
             "." +
             (photo.blob.type === "image/webp" ? "webp" : "png")
@@ -308,16 +315,31 @@ function snap() {
   setPhoto({ busy: true });
 }
 function zoom(value: number) {
-  lens.zoom = Math.max(1, Math.min(3, value));
+  const selfie = usePhoto.getState().selfie;
+  lens.zoom = selfie
+    ? Math.max(0.5, Math.min(1.5, value))
+    : Math.max(1, Math.min(3, value));
   setPhoto({ zoom: lens.zoom });
 }
 function aim(x: number, y: number) {
+  const s = usePhoto.getState();
+  if (s.selfie) {
+    lens.yaw -= x / lens.zoom;
+    lens.pitch = Math.max(-0.18, Math.min(0.72, lens.pitch - y / lens.zoom));
+    return;
+  }
   lens.yaw += x / lens.zoom;
   lens.pitch = Math.max(-1.43, Math.min(1.43, lens.pitch + y / lens.zoom));
 }
 function Viewfinder() {
   const s = usePhoto(),
     points = useRef(new Map<number, [number, number]>());
+  const [showSelfieTip, setShowSelfieTip] = useState(() => !s.selfie);
+  useEffect(() => {
+    if (!showSelfieTip) return;
+    const timer = window.setTimeout(() => setShowSelfieTip(false), 2400);
+    return () => window.clearTimeout(timer);
+  }, [showSelfieTip]);
   const target = useExperience((a) => a.destination);
   const task = areas.find((a) => a.id === target);
   const pointers = points.current;
@@ -350,36 +372,72 @@ function Viewfinder() {
         <button onClick={leave} aria-label="Tutup kamera">
           <X />
         </button>
-        <strong>{task?.name ?? "Fotografer Kampus"}</strong>
-        <button
-          aria-label="Kisi"
-          aria-pressed={s.grid}
-          onClick={() => setPhoto({ grid: !s.grid })}
-        >
-          <GridFour />
-        </button>
+        <strong>
+          {s.selfie ? "Mode Selfie" : (task?.name ?? "Fotografer Kampus")}
+        </strong>
+        <div className="photo-top-actions">
+          <div className="photo-selfie-wrap">
+            {showSelfieTip && !s.selfie && (
+              <span className="photo-selfie-tip" aria-hidden="true">
+                Selfie!
+              </span>
+            )}
+            <button
+              aria-label={s.selfie ? "Kamera belakang (F)" : "Kamera depan / Selfie (F)"}
+              aria-pressed={s.selfie}
+              onClick={() => {
+                setShowSelfieTip(false);
+                toggleSelfie();
+              }}
+              disabled={s.busy}
+            >
+              <CameraRotate weight="bold" />
+            </button>
+          </div>
+          <button
+            aria-label="Kisi"
+            aria-pressed={s.grid}
+            onClick={() => setPhoto({ grid: !s.grid })}
+          >
+            <GridFour />
+          </button>
+        </div>
       </div>
-      <div className={"photo-focus" + (s.hits.length ? " sharp" : "")} />
+      {(!s.selfie || s.hits.length > 0) && (
+        <div className={"photo-focus" + (s.hits.length ? " sharp" : "")} />
+      )}
       <div className="photo-bar">
         <strong role="status" className={s.hits.length ? "focused" : ""}>
           {s.hits.length ? <CheckCircle weight="fill" /> : null}
           {s.hits.includes("cart") ? "🥣 " : ""}
           {s.busy
             ? "Memproses…"
-            : s.assist && s.hint === "Arahkan kamera ke subjek"
-              ? "Seret untuk membidik · Ketuk rana"
-              : s.hint}
+            : s.selfie && !s.hits.length
+              ? "Seret untuk putar sudut · F balik kamera"
+              : s.assist && s.hint === "Arahkan kamera ke subjek"
+                ? "Seret untuk membidik · Ketuk rana"
+                : s.hint}
         </strong>
         <div className="photo-zoom">
-          {[1, 2, 3].map((z) => (
+          {(s.selfie ? [0.5, 1] : [1, 2, 3]).map((z) => (
             <button
               key={z}
-              aria-pressed={Math.round(s.zoom) === z}
+              aria-pressed={Math.abs(s.zoom - z) < 0.15}
               onClick={() => zoom(z)}
             >
               {z}×
             </button>
           ))}
+          {s.selfie && (
+            <button
+              className="photo-pose-btn"
+              aria-label="Ganti pose selfie"
+              onClick={cycleSelfiePose}
+            >
+              <Smiley weight="bold" />
+              {SELFIE_POSES.find((p) => p.id === s.pose)?.label ?? "Dadah"}
+            </button>
+          )}
         </div>
         <div className="photo-row">
           <button onClick={() => setPhoto({ mode: "album" })} disabled={s.busy}>
@@ -474,6 +532,8 @@ export function PhotoUI() {
         return;
       if (e.code === "Space") {
         if (!e.repeat) snap();
+      } else if (e.code === "KeyF") {
+        if (!e.repeat) toggleSelfie();
       } else if (e.key === "+" || e.key === "=") zoom(lens.zoom + 0.25);
       else if (e.key === "-") zoom(lens.zoom - 0.25);
       else if (e.key.startsWith("Arrow"))
