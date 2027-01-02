@@ -744,6 +744,14 @@ export function Interface() {
   const photography=usePhoto(s=>s.mode!=="off");
   const fishingActive = useFishing(s => s.session.phase !== "idle");
   const sportsActive = useSports(s => s.session.phase !== "idle");
+  const tourGuiding = useTour(
+    (s) =>
+      s.phase === "summoning" ||
+      s.phase === "intro" ||
+      s.phase === "guiding" ||
+      s.phase === "explaining" ||
+      s.phase === "celebrating",
+  );
   const started = useExperience((state) => state.started);
   const overview=useExperience(s=>s.cameraMode==="overview");
   if (!started) return <><BackgroundAudio /><StartScreen />{editing&&<Editor/>}</>;
@@ -761,7 +769,7 @@ export function Interface() {
         {!fishingActive && !sportsActive && !overview && <ProgressPanel />}
         {!fishingActive && !sportsActive && !overview && <QuickChat />}
         {!fishingActive && !sportsActive && !overview && <TourUI />}
-        <NearbyPrompt />
+        {!tourGuiding && <NearbyPrompt />}
         {overview ? <div className="globe-tip">Seret untuk memutar · Cubit atau gulir untuk zoom
           <button onClick={()=>useExperience.getState().toggleCamera()}>Kembali ke karakter</button>
         </div> : <TouchControls />}
