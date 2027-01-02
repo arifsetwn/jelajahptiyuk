@@ -1,3 +1,4 @@
+import { Encounters } from "../mystery/Encounters";
 import { stage } from "../events/schedule";
 import { reached } from "../loading";
 import { Nearby } from "./Nearby";
@@ -523,6 +524,7 @@ function World() {
       <Player />
       <TourRobot />
       <Multiplayer />
+      {playing && <Encounters/>}
       <PhotoCamera/>
       <SceneReady />
       </>}

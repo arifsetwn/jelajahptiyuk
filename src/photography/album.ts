@@ -1,9 +1,9 @@
-import { allSlots } from "./missions";
+import { photoSlots } from "./missions";
 export type Photo = { blob: Blob; thumb: Blob; date: number };
 export type Album = { done: string[]; images: Record<string, Photo> };
 export function savePhoto(a: Album, p: Photo, ids: string[]): Album {
   const images = { ...a.images };
-  for (const id of ids) if (allSlots.includes(id)) images[id] = p;
+  for (const id of ids) if (photoSlots.includes(id)) images[id] = p;
   return { images, done: [...new Set([...a.done, ...Object.keys(images)])] };
 }
 // A single finite album, replaced atomically. Reused photo objects share one blob.
@@ -24,7 +24,7 @@ export function access(album?: Album): Promise<Album> {
           if (album) return resolve(album);
           const raw = task.result;
           const images: Album["images"] = {};
-          for (const id of allSlots) {
+          for (const id of photoSlots) {
             const p = raw?.images?.[id];
             if (
               p?.blob instanceof Blob &&
@@ -35,7 +35,7 @@ export function access(album?: Album): Promise<Album> {
           }
           resolve({
             images,
-            done: allSlots.filter(
+            done: photoSlots.filter(
               (id) => Array.isArray(raw?.done) && raw.done.includes(id),
             ),
           });

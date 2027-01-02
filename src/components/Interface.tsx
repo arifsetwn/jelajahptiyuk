@@ -1,3 +1,4 @@
+import { preview } from "../mystery/rules";
 import { TourUI } from "../tour/TourUI";
 import { useTour } from "../tour/store";
 import { LoadingProgress, LoadingTip } from "./Loading";
@@ -133,7 +134,7 @@ function StartScreen() {
     if(!ready || requested.current) return;
     const params = new URLSearchParams(location.search);
     const destination = getLocation(params.get("tujuan"));
-    if(!destination && params.get("main")!=="1") return;
+    if(!preview && !destination && params.get("main")!=="1") return;
     requested.current=true;
     if(destination)useExperience.getState().navigateTo(destination.id);
     if(useAvatar.getState().saved.name) launch();

@@ -1,3 +1,4 @@
+import { night } from "../mystery/rules";
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useRapier } from "@react-three/rapier";
@@ -99,7 +100,9 @@ export function Greeting() {
       const message = chat.update(now, playerFeet, speakers, visible, paused);
       if (message && message !== previous) {
         el.children[0].textContent = speakers.get(message.id)!.voice[0];
-        el.children[1].textContent = message.text;
+        const clue = night(useExperience.getState().timeOfDay) && Math.random() < .35
+          ? nightClues[speakers.get(message.id)!.voice[0]] : undefined;
+        el.children[1].textContent = clue ?? message.text;
       }
     }
     const s = chat.current && speakers.get(chat.current.id);
@@ -118,3 +121,9 @@ export function Greeting() {
     </Html>
   </group>;
 }
+
+const nightClues: Record<string,string> = {
+  Mahasiswa: "Lab Gedung B sudah tutup. Kok ada yang lompat di lantai empat?",
+  Satpam: "Tadi ada yang lewat di lantai tiga Gedung E. Kakinya nggak kelihatan…",
+  "Penjual bakso": "Kalau dengar ketukan dari atas Gedung B, itu bukan mangkuk saya, Mas.",
+};

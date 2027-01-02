@@ -27,6 +27,7 @@ Panduan untuk pengembang dan agen AI. Semua jalur kode dan perintah dihitung dar
 | Basket dan sepak bola | `src/sports/game.ts` | `src/sports/flight.ts`, `src/sports/SportsScene.tsx`, `src/sports/SportsOverlay.tsx` | src/sports src/minigames |
 | Memancing | `src/fishing/game.ts` | `src/fishing/FishingSpot.tsx`, `src/fishing/FishModel.tsx`, `src/fishing/FishingOverlay.tsx` | src/fishing src/minigames |
 | Guru Sehari (microteaching) | `src/teaching/scenarios.ts` untuk materi, `src/teaching/game.ts` untuk aturan | `src/teaching/useTeaching.ts`, `src/teaching/TeachingOverlay.tsx`, `src/teaching/Classroom.tsx`, `src/teaching/seating.ts` untuk kalibrasi kursi, `src/teaching/TeachButton.tsx` | src/teaching |
+| Penampakan malam Gedung B dan E | `src/mystery/rules.ts` | `src/mystery/Encounters.tsx`, `audio.ts`, `src/street/Greeting.tsx`, `src/photography/missions.ts` | mystery/rules.test, check-assets.mjs |
 | Kamera, misi dan album | `src/photography/missions.ts` | `src/photography/Camera.tsx`, `src/photography/PhotoUI.tsx`, `src/photography/album.ts` | photography.test |
 | Beranda dan SEO | `scripts/seo.mjs` | `scripts/check-seo.mjs`, [panduan SEO](SEO.md) | npm run build |
 
@@ -85,3 +86,9 @@ npm run preview
 ```
 
 Build menjalankan TypeScript, Vite, optimasi dan pemeriksaan aset, lalu generator dan pemeriksa SEO melalui postbuild. Edit sumber, jangan edit hasil di `dist/`. Untuk pengujian koneksi dan penyimpanan produksi, gunakan [Docker dan Dokploy](../DOKPLOY.md). Image memakai basis `/`, Nginx di port 8080, dan `/data/menfess.sqlite` pada volume persisten. Cek `/healthz`, lalu buka dua sesi peramban terpisah untuk menguji pemain dan reaksi. Health check hanya memeriksa ketersediaan halaman statis.
+
+### Penampakan malam
+
+Jam permainan 19.00 sampai sebelum 05.00. Hadap lantai atas dari depan pada jarak 8–25 unit dari pusat gedung. Satu undian per kunjungan, keluar melewati 27 unit untuk mencoba lagi. Jeda setelah kemunculan 90 detik per gedung. Peluang di Gedung B dan E masing-masing 80% sepanjang malam. Setiap pemain mendapat undian lokal.
+
+`?ghost=pocong` dan `?ghost=kuntilanak` khusus localhost atau loopback memulai permainan dekat gedung pada jam 23 dengan penampakan 15 detik berulang. Gunakan profil uji karena lencana (`pti-night-seen`) dan foto tetap tersimpan. Foto bonus menggunakan `photoSlots`, sedangkan sembilan stempel reguler menggunakan `allSlots`.

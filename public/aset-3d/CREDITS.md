@@ -10,3 +10,7 @@ Halaman ini hanya untuk bahan dasar buatan orang lain. Aturan memakai aset di re
 - **Wajah:** diproyeksikan dari potret depan pada model sheet milik pemilik repo.
 
 Pengemudi ojol berasal dari [Chalidade](https://github.com/chalidade/character-3d/blob/main/assets/ringan/pengemudi-ojol.glb). Copyright (c) 2026 chalidade. Adaptasi berupa pose berkendara statis, tiga tingkat detail dan tekstur WebP.
+
+## Penampakan malam
+
+Model [Pocong](https://github.com/chalidade/character-3d/blob/main/assets/ringan/pocong.glb) dan [Kuntilanak](https://github.com/chalidade/character-3d/blob/main/assets/ringan/kuntilanak.glb) dari Chalidade, mengikuti [lisensi katalog](LICENSE.md). Versi di `public/models/mystery` menggunakan pose statis, geometri yang disederhanakan dan tekstur WebP. Gerak tambahan dibuat saat permainan berjalan.

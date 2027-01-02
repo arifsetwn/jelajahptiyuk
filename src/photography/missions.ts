@@ -53,14 +53,21 @@ export const missions = [
     area: [12, 40],
   },
 ] as const;
-export type Mission = (typeof missions)[number];
+export const secrets = [
+  { id: "pocong", name: "Ada yang Lembur", hint: "Misi rahasia · Bidik jendela teratas Gedung B pukul 19.00–05.00.", area: [-24,-11] },
+  { id: "kuntilanak", name: "Penghuni Lantai Atas", hint: "Misi rahasia · Amati koridor teratas Gedung E pukul 19.00–05.00.", area: [-12,26.3] },
+] as const;
+export const catalog = [...missions, ...secrets];
+export type Mission = (typeof catalog)[number];
 export const slots = (m: Mission) =>
   m.id === "cat" ? ["cat0", "cat1", "cat2"] : [m.id];
 export const allSlots = missions.flatMap(slots);
+export const photoSlots = catalog.flatMap(slots);
+export const regularCount = (done: string[]) => allSlots.filter(id => done.includes(id)).length;
 export const title = (id: string) =>
-  missions.find((m) => slots(m).includes(id))?.name +
+  catalog.find((m) => slots(m).includes(id))?.name +
   (id.startsWith("cat") ? " " + (Number(id[3]) + 1) : "");
-export const areas = missions.flatMap((m) =>
+export const areas = catalog.flatMap((m) =>
   slots(m).map((id, i) => ({
     id: "photo-" + id,
     name: title(id),
@@ -92,6 +99,7 @@ export type Subject = {
 };
 export function classify(visible: Map<string, boolean>, opposite: boolean) {
   const hits: string[] = [];
+  for (const {id} of secrets) if (visible.get(id)) hits.push(id);
   const has = (k: string) => visible.has(k);
   const count = (prefix: string) =>
     [...visible].filter(([id, on]) => id.startsWith(prefix) && on).length;

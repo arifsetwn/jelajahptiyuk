@@ -26,6 +26,10 @@ export const lens = {
   version: 0,
 };
 export const usePhoto = create(() => ({
+  mystery: (() => {
+    try { return localStorage.getItem("pti-night-seen") === "1"; }
+    catch { return false; }
+  })(),
   mode: "off" as "off" | "aim" | "album" | "preview",
   album: { done: [], images: {} } as Album,
   ready: false,

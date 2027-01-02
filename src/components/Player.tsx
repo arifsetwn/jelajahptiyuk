@@ -1,3 +1,4 @@
+import { preview } from "../mystery/rules";
 import {NameTag} from "../avatar/Multiplayer";
 import { useLive,publish } from "../avatar/live";
 import {useAvatar} from "../avatar/profile";
@@ -62,8 +63,11 @@ const MOVE_SPEED = 4.8;
 const SITI_WALIDAH_ID = locations.find(
   (location) => location.kind === "siti-walidah",
 )?.id;
-const startFrame = surfaceFrame(surface(0, 42));
-const PLAYER_SPAWN = atHeight(surface((Math.random()-.5)*4, 42), BODY_HEIGHT + 0.11);
+const testSpawn = preview === "pocong" ? surface(-24,-11) :
+  preview === "kuntilanak" ? surface(-12,26.3) : null;
+const startFrame = surfaceFrame(testSpawn ?? surface(0, 42));
+if (preview === "kuntilanak") startFrame.multiply(new THREE.Quaternion().setFromAxisAngle(UP, Math.PI/2));
+const PLAYER_SPAWN = atHeight(testSpawn ?? surface((Math.random()-.5)*4, 42), BODY_HEIGHT + 0.11);
 
 export function Player() {
   const body = useRef<RapierRigidBody>(null);

@@ -22,7 +22,7 @@ import {
 } from "@phosphor-icons/react";
 import { useExperience } from "../store/useExperience";
 import { cue, unlock } from "../minigames/Kit";
-import { badges, missions, slots, title, areas } from "./missions";
+import { secrets, catalog, regularCount, badges, missions, slots, title, areas } from "./missions";
 import { savePhoto, type Photo } from "./album";
 import {
   SELFIE_POSES,
@@ -171,7 +171,7 @@ function Picture({
 }
 
 export function PhotoLink() {
-  const n = usePhoto((s) => s.album.done.length);
+  const n = usePhoto((s) => regularCount(s.album.done));
   return (
     <button
       className="photo-link"
@@ -194,7 +194,10 @@ function AlbumView({
   back: () => void;
   select: (id: string) => void;
 }) {
-  const { album, storageError, ready, busy, wear } = usePhoto();
+  const { album, storageError, ready, busy, wear, mystery } = usePhoto();
+  const unlocked = mystery || secrets.some(m => album.done.includes(m.id));
+  const awards = [...badges(album.done), ...(unlocked ?
+    [["Pemburu Misteri", true] as const] : [])];
   const count = missions.filter((m) =>
     slots(m).every((id) => album.done.includes(id)),
   ).length;
@@ -213,9 +216,10 @@ function AlbumView({
         </button>
       </header>
       <p>
-        {count}/7 misi selesai · {album.done.length}/9 stempel
+        {count}/7 misi selesai · {regularCount(album.done)}/9 stempel
+        {unlocked && ` · ${secrets.filter(m => album.done.includes(m.id)).length}/2 foto rahasia`}
       </p>
-      <progress max="9" value={album.done.length} aria-label="Stempel foto" />
+      <progress max="9" value={regularCount(album.done)} aria-label="Stempel foto" />
       {storageError && notice()}
       <div className="photo-row">
         <button
@@ -236,8 +240,8 @@ function AlbumView({
         Bantuan memberi waktu ekstra saat penjual bakso mengetuk mangkuk.
       </p>
       <div className="photo-pages">
-        {missions.map((m, i) => {
-          const Icon = icons[i];
+        {(unlocked ? catalog : missions).map((m, i) => {
+          const Icon = icons[i] ?? Camera;
           const list = slots(m);
           const target = list.find((id) => !album.done.includes(id)) ?? list[0];
           return (
@@ -271,7 +275,7 @@ function AlbumView({
       </div>
       <h3>Lencana perjalanan</h3>
       <div className="photo-row">
-        {badges(album.done).map(([name, won]) => (
+        {awards.map(([name, won]) => (
           <span className={won ? "won" : ""} key={name}>
             <Trophy weight="fill" />
             {name}
@@ -442,7 +446,7 @@ function Viewfinder() {
         <div className="photo-row">
           <button onClick={() => setPhoto({ mode: "album" })} disabled={s.busy}>
             <Images />
-            Album {s.album.done.length}/9
+            Album {regularCount(s.album.done)}/9
           </button>
           <button
             className="photo-shutter"

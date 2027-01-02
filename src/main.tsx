@@ -1,3 +1,4 @@
+import { preview } from "./mystery/rules";
 import { reached, snapshot, subscribe } from "./loading";
 import { fetchPlayCount } from "./playCount";
 const params = new URLSearchParams(location.search);
@@ -15,7 +16,7 @@ const gameQuery = [
   "moderator",
   "promo",
 ];
-if (!home || gameQuery.some((key) => params.has(key))) {
+if (!home || preview || gameQuery.some((key) => params.has(key))) {
   const shell = home ?? document.getElementById("root")!;
   const regular = !["moderator","batch","map","benchmark","scale"].some(key => params.has(key));
   document.body.classList.remove("guide");

@@ -103,8 +103,9 @@ Untuk Docker dan Dokploy, gunakan satu replika dengan dukungan WebSocket di `/so
 
 | Kontributor | Kontribusi |
 | --- | --- |
-| [Arif Setiawan](https://github.com/arifsetwn) | Pengembangan dunia 3D, permainan, multiplayer, dan Menfess PTI |
-| [Miftah](https://github.com/itsmifai) | Batik PTI untuk NPC dan pengaturan waktu kampus melalui [PR #1](https://github.com/arifsetwn/jelajahptiyuk/pull/1) |
+| [Arif Setiawan](https://github.com/arifsetwn) | Dunia 3D, permainan, multiplayer, Menfess PTI, serta penampakan malam dan misi foto rahasia |
+| [Miftah](https://github.com/itsmifai) | [Batik PTI dan pengaturan waktu kampus](https://github.com/arifsetwn/jelajahptiyuk/pull/1), [langit malam dan lampu jalan](https://github.com/arifsetwn/jelajahptiyuk/pull/5), [mode selfie](https://github.com/arifsetwn/jelajahptiyuk/pull/6), serta [RoboPTI, pemandu tur 15 lokasi](https://github.com/arifsetwn/jelajahptiyuk/pull/7) |
+| [justpaisss](https://github.com/justpaisss) | [Mini game Guru Sehari di Gedung B](https://github.com/arifsetwn/jelajahptiyuk/pull/8) |
 
 Lihat [daftar kontributor di GitHub](https://github.com/arifsetwn/jelajahptiyuk/graphs/contributors). Untuk ikut mengembangkan game, ikuti [panduan kontribusi melalui pull request dan contoh prompt agen AI](cara_kontribusi.md). Mulai dari [peta kode dan pengujian per fitur](docs/DOKUMENTASI-PROGRAM.md) untuk menentukan berkas yang perlu dibaca.
 

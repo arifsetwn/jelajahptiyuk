@@ -38,6 +38,11 @@ for (const file of await readdir("dist/models", {recursive: true})) {
   assert.equal(failures.length, 0, file);
   assert(model.scene.children.length, file);
   if (/^(crowd|fishing)[/\\]/.test(file)) assert(model.animations.length, file);
+  if (file.startsWith("mystery/")) {
+    const ghost = model.scene.getObjectByName(file.slice(8,-4));
+    assert(ghost?.isMesh && !ghost.isSkinnedMesh && ghost.geometry.attributes.color, file);
+    assert(bytes.length <= 250000 && ghost.geometry.index.count <= 9000, file);
+  }
   if (file === "riders/pengemudi-ojol.glb") {
     assert(bytes.length <= 300000 && (await readFile(path + ".gz")).length <= 200000);
     for (const budget of [4400, 1200, 280]) {
