@@ -1,3 +1,4 @@
+import { formatPlayCount } from "../playCount";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { UsersThree } from "@phosphor-icons/react";
@@ -5,7 +6,7 @@ import { useAvatar } from "./profile";
 import { reactToWorld, reactions, useLive } from "./live";
 
 export function Social() {
-  const { peers, status, connected, reaction } = useLive();
+  const { plays, peers, status, connected, reaction } = useLive();
   const name = useAvatar((s) => s.saved.name);
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -56,6 +57,7 @@ export function Social() {
               <p role="status">
                 {status} · Titik toska di minimap menandai pemain lain.
               </p>
+              {plays !== null && <p><strong>{formatPlayCount(plays)}</strong></p>}
               <h3>Kirim reaksi</h3>
               <div className="social-actions">
                 {reactions.map(([emoji, label], index) => (

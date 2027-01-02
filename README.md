@@ -8,6 +8,8 @@ Jelajahi kampus Universitas Muhammadiyah Surakarta (UMS) dan Kota Solo dalam sat
 
 ## Yang baru
 
+- **Total permainan** — beranda, layar awal, dan panel Teman Jelajah menampilkan berapa kali game dimainkan sejak fitur ini aktif. Sesi tercatat ketika server menerima posisi avatar pertama yang valid. Membuka beranda saja tidak dihitung. Memuat ulang halaman dan masuk kampus lagi memulai sesi baru.
+
 - **Waktu kampus** — buka menu jam dan pilih Pagi, Siang, Senja, atau Malam. Geser pengatur jam untuk melihat perubahan cahaya. Pilihanmu tersimpan di peramban.
 - **Batik PTI** — sebagian mahasiswa yang berjalan di kampus kini mengenakan batik, termasuk karakter berhijab.
 - **Suasana Solo** — ikuti bus merah BST Solo atau cari becak yang melintas. Di luar kampus, temukan Koperasi Desa, Sebelah Mart, Warung Madura, dan Tenda Penyetan. Dekati penjual untuk membaca sapaan mereka. Keempat tempat ini tidak menambah target stempel paspor.

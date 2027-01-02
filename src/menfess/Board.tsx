@@ -45,13 +45,6 @@ const labels: Record<string, string> = {
   public: "Tayang",
   rejected: "Ditolak",
 };
-export function openBoard() {
-  useExperience.setState({
-    boardOpen: true,
-    helpOpen: false,
-    moveInput: { x: 0, z: 0 },
-  });
-}
 function closeBoard() {
   useExperience.setState({ boardOpen: false });
 }

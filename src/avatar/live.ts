@@ -21,12 +21,16 @@ export type Peer = {
   at?: number;
 };
 export const useLive = create(() => ({
+  plays: null as number | null,
   peers: [] as Peer[],
   open: false,
   connected: false,
   reaction: undefined as number | undefined,
   status: "Menghubungkan…",
 }));
+// Keep the same anonymous key across transports and reconnects for this page.
+const playId = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte =>
+  byte.toString(16).padStart(2, "0")).join("");
 let socket: Socket | undefined;
 let token: string | undefined;
 let sent = 0;
@@ -59,7 +63,7 @@ export function publish(
 export function connectWorld() {
   const client = io({
     transports: ["websocket"],
-    auth: (done) => done({ token, avatar: useAvatar.getState().saved }),
+    auth: (done) => done({ token, playId, avatar: useAvatar.getState().saved }),
   });
   const players = new Map<string, Peer>();
   let self = "";
@@ -74,6 +78,7 @@ export function connectWorld() {
       peers: [...players.values()],
       status: players.size + 1 + " online",
     });
+  client.on("plays", (plays: number) => useLive.setState({ plays }));
   client.on("world", (data: { token: string; id: string; roster: Peer[] }) => {
     token = data.token;
     self = data.id;

@@ -1,3 +1,4 @@
+import { modelUrl } from "../modelUrl";
 import { useMemo, useEffect, useRef, Suspense } from "react";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -6,7 +7,7 @@ import { actor, kit } from "../events/assets";
 type Role = "vendor" | "visitor" | "scarf";
 function Person({ role, rider }: { role: Role; rider?: "train" | "bread" }) {
   const source = useGLTF(
-    import.meta.env.BASE_URL + "models/crowd/" + role + ".glb",
+    modelUrl("crowd/" + role),
   );
   const rig = useMemo(
     () => actor(source, rider ? "sitting" : "Idle"),

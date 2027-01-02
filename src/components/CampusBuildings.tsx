@@ -1,3 +1,4 @@
+import { Nearby } from "./Nearby";
 import { Seller,Liwet } from "../street/Market";
 import {useFrame} from "@react-three/fiber";
 import {useRef} from "react";
@@ -226,7 +227,7 @@ export function CampusStreetStalls() {
         return (
           <group key={stall.kind} position={worldPoint(x,z)} rotation={worldSurfaceTilt(x, z)}>
             <group rotation={[0, stall.rotation, 0]}>
-              <StreetStall kind={stall.kind} label={stall.label} />
+              <Nearby at={worldPoint(x,z)}><StreetStall kind={stall.kind} label={stall.label} /></Nearby>
             </group>
           </group>
         );
@@ -238,7 +239,7 @@ export function CampusStreetStalls() {
           rotation={worldSurfaceTilt(item.x, item.z)}
         >
           <group rotation={[0, item.rot, 0]}>
-            <PolyforkModel id={item.id} />
+            <Nearby at={worldPoint(item.x,item.z)}><PolyforkModel id={item.id} /></Nearby>
           </group>
         </group>
       ))}
@@ -291,14 +292,16 @@ export function CampusSportsCourts() {
         <SoccerGoal z={-goalZ} />
         {activeKind!=="soccer"&&<SoccerGoal z={goalZ} rotationY={Math.PI} />}
         {activeKind !== 'soccer' && (
-          <PolyforkModel id="match-ball-0e675d" position={[0.3, 0.1, 1.2]} />
+          <Nearby at={courtOrigin("soccer")}><PolyforkModel id="match-ball-0e675d" position={[0.3, 0.1, 1.2]} /></Nearby>
         )}
       </group>
 
       <group position={courtOrigin("basket")} quaternion={courtRotation("basket")}>
         <BasketballFloor />
+        <Nearby at={courtOrigin("basket")}>
         <BasketballHoop z={-4.72} />
         {activeKind!=="basket"&&<BasketballHoop z={4.72} rotationY={Math.PI} />}
+        </Nearby>
         {activeKind !== 'basket' && <group position={[-.8,.255,-.6]}><Basketball/></group>}
       </group>
     </group>
@@ -315,7 +318,7 @@ export function CampusTrees() {
       </group>
     </group>
     <group position={worldPoint(24,-48)} rotation={worldSurfaceTilt(24,-48)}>
-      <OutdoorCoworkingSpace/>
+      <Nearby at={worldPoint(24,-48)}><OutdoorCoworkingSpace/></Nearby>
     </group>
   </>;
 }

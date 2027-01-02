@@ -1,3 +1,7 @@
+import { Nearby } from "./Nearby";
+import { LAKE_ORIGIN } from "../fishing/geometry";
+import { worldPoint } from "../worldGeometry";
+import { canteen } from "../data/roadNetwork";
 import { EDU_SCALE } from "../data/roadNetwork";
 import { legacySurfaces } from "../data/visualMode";
 import { useBuildingMaterials } from "./SurfaceMaterial";
@@ -275,8 +279,8 @@ export function Landmark({
       {!far && id === "pti" && <PtiCreativeLogo />}
       {!far && id === "edutorium" && <Sign id="eduBadge" />}
       {!far && id === "hospital" && <Sign id="igd" />}
-      {!far && id === "danau" && <LakeLife />}
-      {!far && id === "kantin" && <CanteenTables />}
+      {!far && id === "danau" && <Nearby at={LAKE_ORIGIN}><LakeLife /></Nearby>}
+      {!far && id === "kantin" && <Nearby at={worldPoint(canteen.x,canteen.z)}><CanteenTables /></Nearby>}
       {!far && id !== "danau" && <Sign id={id} />}
     </group>
   );

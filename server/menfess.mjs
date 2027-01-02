@@ -10,6 +10,12 @@ function requireThat(ok, message, status = 400) {
 export function board(file, secret, now = Date.now) {
   const db = new DatabaseSync(file);
   db.exec(`PRAGMA journal_mode=WAL;
+ CREATE TABLE IF NOT EXISTS game_stats(id INTEGER PRIMARY KEY, plays INTEGER NOT NULL);
+ INSERT OR IGNORE INTO game_stats VALUES(1,0);
+ CREATE TABLE IF NOT EXISTS recent_plays(id TEXT PRIMARY KEY, expires INTEGER NOT NULL);
+ CREATE INDEX IF NOT EXISTS play_expiry ON recent_plays(expires);
+ CREATE TRIGGER IF NOT EXISTS count_play AFTER INSERT ON recent_plays
+ BEGIN UPDATE game_stats SET plays=plays+1 WHERE id=1; END;
  CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, category INTEGER, body TEXT, created INTEGER, status TEXT);
  CREATE TABLE IF NOT EXISTS actions(note INTEGER REFERENCES notes ON DELETE CASCADE, user TEXT, reaction INTEGER, reported INTEGER DEFAULT 0, PRIMARY KEY(note,user));
  CREATE TABLE IF NOT EXISTS blocked(owner TEXT PRIMARY KEY);
@@ -19,6 +25,7 @@ export function board(file, secret, now = Date.now) {
   const run = (q, ...a) => db.prepare(q).run(...a);
   const get = (q, ...a) => db.prepare(q).get(...a);
   const all = (q, ...a) => db.prepare(q).all(...a);
+  const playTotal = () => get("SELECT plays FROM game_stats WHERE id=1").plays;
   const server = createServer(async (req, res) => {
     const send = (value, status = 200) => {
       res.writeHead(status, {
@@ -30,6 +37,10 @@ export function board(file, secret, now = Date.now) {
     try {
       const time = now();
       const { pathname, searchParams } = new URL(req.url, "http://localhost");
+      if (pathname === "/api/stats") {
+        requireThat(req.method === "GET", "Metode tidak didukung", 405);
+        return send({ plays: playTotal() });
+      }
       requireThat(pathname === "/api/menfess", "Tidak ditemukan", 404);
       const admin = searchParams.has("admin");
       const write = req.method === "POST";
@@ -231,6 +242,13 @@ export function board(file, secret, now = Date.now) {
       );
     }
   });
+  server.playTotal = playTotal;
+  server.recordPlay = (id) => {
+    const time = now();
+    run("DELETE FROM recent_plays WHERE expires<=?", time);
+    run("INSERT OR IGNORE INTO recent_plays VALUES(?,?)", id, time + day);
+    return playTotal();
+  };
   server.on("close", () => db.close());
   return server;
 }

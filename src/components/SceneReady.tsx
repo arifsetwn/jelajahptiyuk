@@ -1,3 +1,4 @@
+import { reached } from "../loading";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { useExperience } from "../store/useExperience";
@@ -8,6 +9,7 @@ export function SceneReady() {
   const rendered = useRef(false);
 
   useEffect(() => {
+    reached(85);
     mounted.current = true;
     rendered.current = false;
     useExperience.getState().setAssetsLoaded(false);
@@ -23,9 +25,11 @@ export function SceneReady() {
     // acknowledge that the committed world has actually been rendered.
     if (rendered.current) {
       if (!useExperience.getState().assetsLoaded) {
+        reached(100);
         useExperience.getState().setAssetsLoaded(true);
       }
     } else {
+      reached(95);
       rendered.current = true;
     }
   });

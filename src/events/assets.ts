@@ -1,3 +1,5 @@
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { modelUrl } from "../modelUrl";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -14,11 +16,11 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 type Source = { scene: T.Group; animations: T.AnimationClip[] };
 export async function loadEventActors() {
-  const loader = new GLTFLoader();
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const [vendor, visitor, scarf, lecturer, hoodie] = await Promise.all(
     ["vendor", "visitor", "scarf", "lecturer", "hoodie"].map((id) =>
       loader.loadAsync(
-        import.meta.env.BASE_URL + "models/crowd/" + id + ".glb",
+        modelUrl("crowd/" + id),
       ),
     ),
   );

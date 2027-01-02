@@ -6,6 +6,8 @@ Panduan untuk pengembang dan agen AI. Semua jalur kode dan perintah dihitung dar
 
 | Tugas | Baca dahulu | Periksa juga | Filter tes |
 | --- | --- | --- | --- |
+| Aset produksi | `src/modelUrl.ts`, `vite.config.ts` | `scripts/optimize-assets.mjs`, `nginx.conf` | `scripts/check-assets.mjs` saat build |
+| Loading dan progres | `src/loading.ts`, `src/components/Loading.tsx` | `src/components/CampusScene.tsx`, `src/components/SceneReady.tsx`, `src/components/Nearby.tsx` | loading.test SceneReady.test |
 | Kontrol, joystick, kamera | `src/components/Player.tsx` | `src/components/Interface.tsx`, `src/components/followCamera.ts`, `src/styles.css` | Player.test followCamera.test |
 | Waktu kampus dan cahaya | `src/components/dayCycle.ts` | `src/components/MorningLight.tsx`, `src/store/useExperience.ts`, menu jam di Interface | dayCycle.test MorningLight.test useExperience.test |
 | Gedung dan stempel | `src/data/locations.ts` | `src/components/CampusBuildings.tsx`, `src/components/passportData.ts`, `src/components/Passport.tsx` | locations.test passportData.test layout.test |
@@ -18,6 +20,7 @@ Panduan untuk pengembang dan agen AI. Semua jalur kode dan perintah dihitung dar
 | Wisuda dan acara | `src/events/schedule.ts` | `src/events/CampusEvents.tsx`, `src/events/assets.ts` | schedule.test |
 | Avatar dan aksesori | `src/avatar/profile.ts`, `src/avatar/parts.ts` | `src/avatar/Editor.tsx`, validasi server di `server/live.mjs` | profile.test |
 | Multiplayer dan reaksi | `src/avatar/live.ts`, `src/avatar/Multiplayer.tsx` | `src/avatar/QuickChat.tsx`, `src/avatar/Social.tsx`, `src/minimap/live.ts` | QuickChat.test dan tes server di bawah |
+| Total permainan | `server/live.mjs`, `server/menfess.mjs` | `src/avatar/live.ts`, `src/playCount.ts`, `src/main.tsx`, `scripts/seo.mjs`, Interface dan Social | server/live-check.mjs |
 | Menfess dan moderasi | `src/menfess/Board.tsx` | `src/menfess/Mading.tsx`, `server/menfess.mjs` | Tes server di bawah |
 | Basket dan sepak bola | `src/sports/game.ts` | `src/sports/flight.ts`, `src/sports/SportsScene.tsx`, `src/sports/SportsOverlay.tsx` | src/sports src/minigames |
 | Memancing | `src/fishing/game.ts` | `src/fishing/FishingSpot.tsx`, `src/fishing/FishModel.tsx`, `src/fishing/FishingOverlay.tsx` | src/fishing src/minigames |
@@ -30,6 +33,34 @@ Panduan untuk pengembang dan agen AI. Semua jalur kode dan perintah dihitung dar
 2. `src/components/CampusScene.tsx` menyusun dunia Three.js melalui React Three Fiber. `src/components/Interface.tsx` menangani antarmuka pemain. Untuk perubahan visual, uji adegan dan lapisan kontrol di desktop serta layar sentuh.
 3. `src/store/useExperience.ts` menghubungkan aksi dan tampilan lewat Zustand. Fungsi `partialize` menyimpan ID kunjungan, suara, kualitas, tinggi kamera, dan jam di kunci `jelajah-pti-ums-progress-v2`. Tujuan navigasi bersifat sementara. Album foto menggunakan IndexedDB. Pertahankan ID lokasi agar progres dan tautan tujuan tetap berlaku.
 4. Vite meneruskan `/api/menfess` dan `/socket.io` ke layanan Node di port 8787. `npm run board` menjalankan keduanya. Menfess memakai SQLite, sedangkan sesi multiplayer berada di memori proses. Gunakan satu replika dan teruskan koneksi WebSocket. Jangan menaruh `BOARD_ADMIN_KEY` di klien.
+5. `GET /api/stats` mengembalikan `{"plays": 0}` saat belum ada permainan. Posisi pertama yang valid mencatat ID acak per halaman di `recent_plays`. SQLite menaikkan `game_stats.plays` hanya untuk ID baru. Entri deduplikasi kedaluwarsa setelah 24 jam dan dibersihkan saat pencatatan berikutnya. Total tetap tersimpan pada volume Menfess. Socket.IO mengirim event `plays` ke panel Teman Jelajah. Angka ini mengukur sesi online, bukan jumlah orang unik.
+
+## Optimasi aset produksi
+
+Simpan sumber GLB di `public/models/`. Panggil `modelUrl(id)` tanpa ekstensi, termasuk subfolder bila ada. Vite membuat versi dari isi model, skrip optimasi, dan lockfile. Nginx melayani gzip statis serta menyimpan model berversi dan bundel bernama hash selama setahun. URL model tanpa versi harus divalidasi ulang.
+
+Saat `npm run build`, Meshopt mengompresi geometri dan Sharp mengubah tekstur warna yang sesuai menjadi WebP hingga 1024 piksel. Kandidat GLB hanya dipakai bila ukuran mentah dan gzip sama-sama turun. Pemeriksa memuat model dari `dist/models` dengan decoder Three.js, memeriksa gzip, animasi dan komponen becak. Loader GLTF baru di luar Drei juga harus mendukung Meshopt.
+
+Untuk regresi, cek Network dari cache kosong sampai tombol aktif, lalu masuk permainan dan pastikan permintaan GLB berversi berhasil. Ulangi dengan cache aktif. Uji panel peta, menfess, foto, olahraga dan memancing karena modulnya dimuat saat dibutuhkan.
+
+## Audit loading awal
+
+Buka `?globe=1` pada build produksi dengan cache kosong. Tunggu tombol Mulai Jelajah aktif, lalu jalankan cuplikan ini di konsol browser sebelum bermain. Ulangi pada perangkat dan kondisi jaringan yang sama. Untuk pengukuran ponsel gunakan perangkat fisik. Waktu render Chrome dengan GPU perangkat lunak dapat berbeda jauh.
+
+```js
+const stages = performance.getEntriesByType("mark").filter(m => m.name.startsWith("pti-ready-"))
+console.table(stages.map(m => ({ tahap: m.name, ms: Math.round(m.startTime) })))
+const ready = stages.find(m => m.name === "pti-ready-100")
+if (ready) {
+  const resources = performance.getEntriesByType("resource").filter(r => r.responseEnd <= ready.startTime)
+  console.log({
+    bytes: resources.reduce((sum, r) => sum + r.transferSize, 0),
+    glb: resources.filter(r => r.name.endsWith(".glb")).length
+  })
+}
+```
+
+Persen menunjukkan tahap yang sudah dicapai. Nilai 100 menunggu render dunia lewat SceneReady. Biarkan collider statis dalam dunia inti. Gunakan Nearby untuk detail visual yang baru diperlukan setelah kamera mendekat dan Suspense lokal agar aset susulan tidak menyembunyikan dunia. Periksa jalur `?main=1` dengan avatar tersimpan dan tanpa avatar. Uji juga navigasi `?tujuan=L10`, putaran globe, interaksi di gerbang, dan perpindahan ke Solo.
 
 ## Perubahan yang melibatkan beberapa modul
 
@@ -50,4 +81,4 @@ npm run build
 npm run preview
 ```
 
-Build menjalankan TypeScript, Vite, lalu generator dan pemeriksa SEO melalui postbuild. Edit sumber, jangan edit hasil di `dist/`. Untuk pengujian koneksi dan penyimpanan produksi, gunakan [Docker dan Dokploy](../DOKPLOY.md). Image memakai basis `/`, Nginx di port 8080, dan `/data/menfess.sqlite` pada volume persisten. Cek `/healthz`, lalu buka dua sesi peramban terpisah untuk menguji pemain dan reaksi. Health check hanya memeriksa ketersediaan halaman statis.
+Build menjalankan TypeScript, Vite, optimasi dan pemeriksaan aset, lalu generator dan pemeriksa SEO melalui postbuild. Edit sumber, jangan edit hasil di `dist/`. Untuk pengujian koneksi dan penyimpanan produksi, gunakan [Docker dan Dokploy](../DOKPLOY.md). Image memakai basis `/`, Nginx di port 8080, dan `/data/menfess.sqlite` pada volume persisten. Cek `/healthz`, lalu buka dua sesi peramban terpisah untuk menguji pemain dan reaksi. Health check hanya memeriksa ketersediaan halaman statis.

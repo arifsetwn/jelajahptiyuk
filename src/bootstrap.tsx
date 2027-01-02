@@ -1,3 +1,4 @@
+import { reached } from "./loading";
 import "./styles.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -12,6 +13,7 @@ export async function start() {
       : new URLSearchParams(location.search).get("map") === "ums"
         ? (await import("./components/UmsMap")).UmsMapPage
         : (await import("./App")).default;
+  reached(25);
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <Page />

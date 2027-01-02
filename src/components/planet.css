@@ -348,19 +348,36 @@
   overflow: hidden;
   border-radius: 8px;
 }
-.planet-track::after {
-  content: "";
+.planet-track > span {
   display: block;
-  width: 45%;
   height: 100%;
   border-radius: inherit;
   background: #1673ce;
-  animation: planet-load 1s ease-in-out infinite alternate;
+  transition: width .22s ease-out;
 }
-@keyframes planet-load {
-  to {
-    transform: translateX(123%);
-  }
+.planet .is-loading [role=status] { min-width: 12em; font-variant-numeric: tabular-nums; }
+.planet-copy p button { text-decoration: underline; color: inherit; font: inherit; }
+.loading-globe {
+  position: absolute;
+  inset: 0;
+  background: #b9def0;
+}
+.loading-globe::after {
+  content: "";
+  position: absolute;
+  top: 50%; left: 74%;
+  width: min(43vw, 68vh);
+  aspect-ratio: 1;
+  transform: translate(-50%,-50%);
+  background-image: var(--globe);
+  background-position: 86.5% 47%;
+  background-size: 240% auto;
+  border-radius: 50%;
+  box-shadow: 0 14px 36px #16457430;
+}
+@media (aspect-ratio < 103/100) {
+  .loading-globe::after { left: 50%; width: min(72vw, 36dvh); }
+  .planet .is-loading [role=status] { font-size: min(4.8vw, 2.4dvh); }
 }
 @keyframes planet-ready {
   0% {

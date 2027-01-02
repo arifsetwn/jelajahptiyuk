@@ -1,25 +1,22 @@
+import { LoadingProgress, LoadingTip } from "./Loading";
+import { fetchPlayCount } from "../playCount";
 import { setDialogue, useDialogue } from "../street/dialogue";
 import { QuickChat } from "../avatar/QuickChat";
 import {Social} from "../avatar/Social";
 import {Editor} from "../avatar/Editor";
 import {editAvatar,useAvatar} from "../avatar/profile";
-import {Board,openBoard} from "../menfess/Board";
 import {areas as photoAreas} from "../photography/missions";
-import {PhotoUI} from "../photography/PhotoUI";
 import {openLens,usePhoto} from "../photography/store";
 import {Minimap} from "../minimap/Minimap";
 import {LocationModal, PassportModal, Sheet} from "./Passport";
 import {createAmbience} from "./planetAudio";
-import { UmsMap } from "./UmsMap";
 import {edges,nodes,soloLoop,isCampusLane} from "../data/roadNetwork";
 import ptiIcon from "../assets/pti-icon.png";
 import "@fontsource/fredoka/latin-700.css";
 import "@fontsource/plus-jakarta-sans/latin-700.css";
 import "./planet.css";
 import "./journey.css";
-import { FishingOverlay } from "../fishing/FishingOverlay";
 import { useFishing } from "../fishing/useFishing";
-import { SportsOverlay } from "../sports/SportsOverlay";
 import { useSports } from "../sports/useSports";
 import {
   BookOpen, CaretRight, Play, ArrowsHorizontal, Sparkle, GameController, GraduationCap,
@@ -45,10 +42,16 @@ import {
   SunHorizon,
   X,
 } from "@phosphor-icons/react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { getLocation, locations } from "../data/locations";
 import { useExperience } from "../store/useExperience";
 import { TIME_PRESETS, formatClock, timeLabel } from "./dayCycle";
+
+const Board = lazy(() => import("../menfess/Board").then(m => ({ default: m.Board })));
+const PhotoUI = lazy(() => import("../photography/PhotoUI").then(m => ({ default: m.PhotoUI })));
+const UmsMap = lazy(() => import("./UmsMap").then(m => ({ default: m.UmsMap })));
+const FishingOverlay = lazy(() => import("../fishing/FishingOverlay").then(m => ({ default: m.FishingOverlay })));
+const SportsOverlay = lazy(() => import("../sports/SportsOverlay").then(m => ({ default: m.SportsOverlay })));
 
 function IconButton({ label, onClick, active = false, children }: { label: string; onClick: () => void; active?: boolean; children: ReactNode }) {
   return (
@@ -92,8 +95,24 @@ function ProfileButton(){
     <UserCircle size={22} weight="fill"/><span>{saved.name||"Edit avatar"}</span>
   </button>
 }
+function openBoard() {
+  useExperience.setState({
+    boardOpen: true,
+    helpOpen: false,
+    moveInput: { x: 0, z: 0 },
+  });
+}
+
 function StartScreen() {
+  const [showComplete, setShowComplete] = useState(true);
+  const [playCount, setPlayCount] = useState("");
+  useEffect(() => { void fetchPlayCount().then(setPlayCount); }, []);
   const ready = useExperience((s) => s.assetsLoaded);
+  useEffect(() => {
+    if (!ready) return;
+    const timer = window.setTimeout(() => setShowComplete(false), 1250);
+    return () => clearTimeout(timer);
+  }, [ready]);
   const flying = useExperience((s) => s.flying);
   const sound = useExperience((s) => s.soundEnabled);
   const quality = useExperience((s) => s.quality);
@@ -119,6 +138,7 @@ function StartScreen() {
         inert={flying || help}
         aria-labelledby="welcome-title"
       >
+        {!ready && <div className="loading-globe" aria-hidden="true" style={{"--globe": `url(${import.meta.env.BASE_URL}seo/globe.webp)`} as React.CSSProperties} />}
         <header>
           <div className="planet-brand">
             <img src={ptiIcon} alt="PTI UMS" />
@@ -156,7 +176,7 @@ function StartScreen() {
             Jelajah <strong>PTI UMS</strong>
             <Sparkle weight="fill" />
           </h1>
-          <p>Kenali kampus, temukan ceritamu.</p>
+          <p>{ready ? <>{showComplete ? "Kampus siap · 100%" : "Kenali kampus, temukan ceritamu."}{playCount && <><br /><strong>{playCount}</strong></>}</> : <LoadingTip />}</p>
           <div className="planet-actions">
             <button
               className={
@@ -171,7 +191,7 @@ function StartScreen() {
                   Mulai Jelajah
                 </>
               ) : (
-                <span role="status">Menyiapkan kampus…<span className="planet-track" aria-hidden="true"/></span>
+                <LoadingProgress />
               )}
             </button>
             <button className="planet-help" onClick={() => setHelpOpen(true)}>
@@ -527,7 +547,7 @@ function CampusMap() {
             {geographic ? "← Peta permainan" : "Denah geografis UMS →"}
           </button>
         </div>
-        {geographic ? <UmsMap/> : <>
+        {geographic ? <Suspense fallback={<p role="status">Memuat…</p>}><UmsMap/></Suspense> : <>
           <div className="journey-status">
             <strong>{visited.length} dari {locations.length} lokasi dikunjungi</strong>
             <progress aria-label="Progres kunjungan" max={locations.length} value={visited.length}/>
@@ -711,9 +731,9 @@ export function Interface() {
     <>
       <BackgroundAudio />
       <div className="interface-layer">
-        <PhotoUI/>
+        <Suspense fallback={null}><PhotoUI/></Suspense>
         {editing && <Editor/>}
-        {boardOpen && <Board/>}
+        {boardOpen && <Suspense fallback={<p role="status">Memuat…</p>}><Board/></Suspense>}
         {!photography&&!boardOpen&&!editing&&<>
         {!fishingActive && !sportsActive && <Header />}
         <Minimap hidden={!!(overview || sportsActive || fishingActive)} />
@@ -723,8 +743,8 @@ export function Interface() {
         {overview ? <div className="globe-tip">Seret untuk memutar · Cubit atau gulir untuk zoom
           <button onClick={()=>useExperience.getState().toggleCamera()}>Kembali ke karakter</button>
         </div> : <TouchControls />}
-        <FishingOverlay />
-        <SportsOverlay />
+        <Suspense fallback={null}><FishingOverlay /></Suspense>
+        <Suspense fallback={null}><SportsOverlay /></Suspense>
         <LocationModal />
         <HelpModal />
         <CampusMap />

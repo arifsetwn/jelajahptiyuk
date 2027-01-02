@@ -97,6 +97,7 @@ export function multiplayer(http, { grace = 15000, now = Date.now } = {}) {
           afk: other.afk,
         });
     socket.emit("world", { id, token, roster });
+    if (player.counted) socket.emit("plays", http.playTotal());
     socket.broadcast.emit("join", { id, avatar: player.avatar });
     let last = now(),
       budget = 1,
@@ -149,6 +150,17 @@ export function multiplayer(http, { grace = 15000, now = Date.now } = {}) {
         last = t;
         budget = Math.min(1, allowance - distance);
         if (distance > 0.001) player.last = t;
+      }
+      if (!player.counted && http.recordPlay) {
+        const key = socket.handshake.auth.playId;
+        try {
+          const total = http.recordPlay(typeof key === "string" && /^[a-f0-9]{32}$/.test(key) ? key : id);
+          player.counted = true;
+          io.emit("plays", total);
+        } catch (error) {
+          // Keep movement available even if storage is temporarily unavailable.
+          console.error("Failed to record play", error.message);
+        }
       }
       player.pose = p;
       changes.set(id, p);

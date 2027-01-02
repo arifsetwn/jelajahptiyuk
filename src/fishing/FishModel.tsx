@@ -1,3 +1,4 @@
+import { modelUrl } from "../modelUrl";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -7,10 +8,7 @@ import { gameNow } from "../minigames/time";
 
 const slender = (id: string) => id === "lele" || id === "patin";
 export const fishUrl = (id: string) =>
-  import.meta.env.BASE_URL +
-  "models/fishing/" +
-  (slender(id) ? "koi" : "reef-fish") +
-  "-base.glb";
+  modelUrl("fishing/" + (slender(id) ? "koi" : "reef-fish") + "-base");
 export function FishModel({
   id,
   color,

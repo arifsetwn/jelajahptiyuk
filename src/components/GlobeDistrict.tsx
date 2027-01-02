@@ -1,3 +1,4 @@
+import { Nearby } from "./Nearby";
 import { Landmark } from "./Landmark";
 import { Suspense, useRef, useState } from "react";
 import { soloShops, shopEntrance } from "../data/soloShops";
@@ -67,7 +68,7 @@ function SoloShop({ shop }: { shop: (typeof soloShops)[number] }) {
   </group>;
   useFrame(({ camera }) => {
     const distance = camera.position.distanceToSquared(centre);
-    if (!near && distance < 45 ** 2) setNear(true);
+    if (!near && useExperience.getState().started && distance < 34 ** 2) setNear(true);
     if (near && distance > 52 ** 2) setNear(false);
   });
   return <>
@@ -83,9 +84,9 @@ function SoloShop({ shop }: { shop: (typeof soloShops)[number] }) {
         </group>
       </Suspense> : distant}
     </group>
-    {near && <group position={atHeight(entrance)} quaternion={surfaceFrame(entrance)}>
+    {near && <Suspense fallback={null}><group position={atHeight(entrance)} quaternion={surfaceFrame(entrance)}>
       <group rotation-y={facing < 0 ? Math.PI : 0}><Seller role={shop.seller} /></group>
-    </group>}
+    </group></Suspense>}
   </>;
 }
 
@@ -150,10 +151,12 @@ export function GlobeDistrict() {
               rotation={[0, soloYaw(site), 0]}
               scale={model === "manahan" ? stadiumScale : 1}
             >
+              <Nearby at={atHeight(n)} radius={stadium ? 56 : 36} fallback={<Landmark id={model} far />}>
               <Detailed distances={[0, stadium ? 55 : 35]} hysteresis={0.1}>
                 <Landmark id={model} />
                 <Landmark id={model} far />
               </Detailed>
+              </Nearby>
             </group>
           </group>
         );

@@ -16,3 +16,6 @@ public/.htaccess
 !server/**
 
 server/node_modules/
+
+# Original sources are preserved in Git. Serve the optimized copies in /models.
+public/aset-3d/*.glb

@@ -1,3 +1,8 @@
+import { stage } from "../events/schedule";
+import { reached } from "../loading";
+import { Nearby } from "./Nearby";
+import { LAKE_ORIGIN } from "../fishing/geometry";
+import { lazy } from "react";
 import { Multiplayer } from "../avatar/Multiplayer";
 import {Mading} from "../menfess/Mading";
 import {PhotoCamera} from "../photography/Camera";
@@ -17,7 +22,7 @@ import { BataraKresna } from "./BataraKresna";
 import { locationModels } from "./landmarkGeometry";
 import { Landmark } from "./Landmark";
 import { useFishing } from "../fishing/useFishing";
-import { FishingSpot } from "../fishing/FishingSpot";
+const FishingSpot = lazy(() => import("../fishing/FishingSpot").then(m => ({default: m.FishingSpot})));
 import { SportsScene } from "../sports/SportsScene";
 import { useSports } from "../sports/useSports";
 import { Canvas, useFrame } from "@react-three/fiber";
@@ -59,7 +64,8 @@ import {
   CampusTrees,
   STREET_STALLS,
 } from "./CampusBuildings";
-import { CampusBusStop, CampusLife } from "./CampusLife";
+const CampusLife = lazy(() => import("./CampusLife").then(m => ({default: m.CampusLife})));
+const CampusBusStop = lazy(() => import("./CampusLife").then(m => ({default: m.CampusBusStop})));
 import { CampusRiver } from "./CampusRiver";
 import { Player } from "./Player";
 import { SceneReady } from "./SceneReady";
@@ -261,6 +267,7 @@ function LocationMarker({
 }
 
 function BuildingLOD({ location }: { location: (typeof locations)[number] }) {
+  const [visited, setVisited] = useState(false);
   const detail = useRef<THREE.Group>(null);
   const distant = useRef<THREE.Group>(null);
   const [x, , z] = location.position;
@@ -268,7 +275,12 @@ function BuildingLOD({ location }: { location: (typeof locations)[number] }) {
   const half = footprints.find((f) => f.id === location.id)?.half;
   const center = useMemo(() => worldPoint(x, z), [x, z]);
   useFrame(({ camera }) => {
-    if (!detail.current || !distant.current) return;
+    if (!distant.current) return;
+    if (!visited) {
+      if (useExperience.getState().assetsLoaded && camera.position.distanceToSquared(center) < 44 ** 2) setVisited(true);
+      return;
+    }
+    if (!detail.current) return;
     const { started, cameraMode, quality } = useExperience.getState();
     const distance = camera.position.distanceToSquared(center);
     const simplified = !started && quality === "light" && !!model && distance > 55 ** 2;
@@ -281,9 +293,9 @@ function BuildingLOD({ location }: { location: (typeof locations)[number] }) {
   if (!half) return <CampusBuilding location={location} />;
   return (
     <>
-      <group ref={detail}>
+      {visited && <group ref={detail}>
         <CampusBuilding location={location} />
-      </group>
+      </group>}
       <group ref={distant} position={center} rotation={worldSurfaceTilt(x, z)}>
         <group rotation={[0, location.rotation ?? 0, 0]}>
           {model ? (
@@ -313,7 +325,25 @@ function BuildingLOD({ location }: { location: (typeof locations)[number] }) {
   );
 }
 
+// The preview covers the canvas. Skip drawing incomplete geometry while
+// leaving the physics loop and React commits active.
+function HoldRender() {
+  useFrame(() => {}, 1);
+  return null;
+}
+
 function World() {
+  // Commit the static colliders before mounting the player. Yield between
+  // layers so the DOM can paint progress while procedural geometry is built.
+  const [layer, setLayer] = useState(0);
+  useEffect(() => {
+    if (layer === 0) reached(55);
+    if (layer === 1) reached(70);
+    if (layer >= 2) return;
+    const frame = requestAnimationFrame(() => setLayer(layer + 1));
+    return () => cancelAnimationFrame(frame);
+  }, [layer]);
+  const playing = useExperience(s => s.started || s.flying);
   const overview = useExperience((s) => s.cameraMode === "overview");
   const takingPhoto=usePhoto(s=>s.mode!=="off");
   const playingSport=useSports(s=>s.session.phase!=="idle"); const fishingNow=useFishing(s=>s.session.phase!=="idle"); const labels = useExperience(s=>s.started) && !overview && !playingSport && !fishingNow && !takingPhoto;
@@ -321,6 +351,7 @@ function World() {
   return (
     <>
       <color attach="background" args={["#b9def0"]} />
+      {layer < 2 && <HoldRender />}
       <GradientSky />
       {labels && (
         <fog
@@ -348,6 +379,9 @@ function World() {
         light && <ContactShadows />
       )}
       <RigidBody type="fixed" colliders={false}>
+        <group position={worldPoint(...stage)} rotation={worldSurfaceTilt(...stage)}>
+          <CuboidCollider position={[0, 0.9, 1.78]} args={[3.92, 1.55, 2.2]} />
+        </group>
         <Mading />
         <Terrain />
         <CampusRoads />
@@ -438,18 +472,21 @@ function World() {
         ))}
       </RigidBody>
 
+      {layer >= 1 && <>
       {locations.map((location) => (
         <BuildingLOD key={location.id} location={location} />
       ))}
       <WalidahGrounds />
       <CampusOneGate />
+      <CampusTrees />
+      <BataraKresna />
+      </>}
+      {layer >= 2 && <>
       <CampusStreetStalls />
       <CampusSportsCourts />
-      <SportsScene />
-      <CampusTrees />
-      <CampusBusStop />
-      <CampusLife />
-      <BataraKresna />
+      {playing && <Suspense fallback={null}><SportsScene /></Suspense>}
+      <Nearby at={worldPoint(busStop.x, busStop.z)}><CampusBusStop /></Nearby>
+      {playing && <Suspense fallback={null}><CampusLife /></Suspense>}
       {labels && (
         <>
           {locations.map((location, index) => (
@@ -463,10 +500,12 @@ function World() {
           ))}
         </>
       )}
-      <FishingSpot showLabel={labels} />
+      <Nearby at={LAKE_ORIGIN}><FishingSpot showLabel={labels} /></Nearby>
       <Player />
       <Multiplayer />
       <PhotoCamera/>
+      <SceneReady />
+      </>}
       {benchmark && <VisualRoute />}
       {!originalLighting && <MorningLight />}
     </>
@@ -502,6 +541,7 @@ export function CampusScene() {
 
   return (
     <Canvas
+      onCreated={() => reached(40)}
       shadows={quality === "detail" ? "percentage" : false}
       frameloop={hidden&&!benchmark?"never":"always"}
       dpr={quality==="detail"?[1,started?1.5:compact?1.2:1.35]:1}
@@ -515,7 +555,6 @@ export function CampusScene() {
       <Suspense fallback={started?<SceneLoader />:null}>
         <Physics gravity={[0, 0, 0]} timeStep={1 / 60}>
           <BuildingMaterials><Crowd><World /></Crowd></BuildingMaterials>
-          <SceneReady />
           {new URLSearchParams(window.location.search).get("promo") === "1" && <PromoCamera />}
         </Physics>
       </Suspense>

@@ -27,6 +27,7 @@ function StaticFallback() {
         <h1>Versi 3D belum tersedia di perangkat ini.</h1>
         <p>Kamu tetap dapat mengenal seluruh ruang PTI dan landmark UMS melalui daftar berikut.</p>
       </div>
+      <button className="primary-button" onClick={() => location.reload()}>Coba lagi</button>
       <div className="fallback-grid">
         {locations.map((location) => (
           <article key={location.id}>

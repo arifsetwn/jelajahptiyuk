@@ -212,7 +212,7 @@ page(
   "",
   name,
   desc,
-  `<section class="intro"><div><div class="byline">Pendidikan Teknik Informatika<br>Universitas Muhammadiyah Surakarta</div><h1>Jelajah <strong>PTI UMS</strong></h1><p>Jelajahi kampus 3D dan Kota Solo bersama temanmu.</p>${play()} <a class="explore" href="${base}?globe=1">Lihat globe 3D</a><p class="byline">15 lokasi · 4 mini game · Multiplayer</p></div><a class="planet-link" aria-label="Buka globe interaktif dan pengaturan avatar" href="${base}?globe=1"></a></section>
+  `<section class="intro"><div><div class="byline">Pendidikan Teknik Informatika<br>Universitas Muhammadiyah Surakarta</div><h1>Jelajah <strong>PTI UMS</strong></h1><p>Jelajahi kampus 3D dan Kota Solo bersama temanmu.</p>${play()} <a class="explore" href="${base}?globe=1">Lihat globe 3D</a><p class="byline">15 lokasi · 4 mini game · Multiplayer</p><strong class="byline" id="play-count" hidden></strong></div><a class="planet-link" aria-label="Buka globe interaktif dan pengaturan avatar" href="${base}?globe=1"></a></section>
 <h2>Kenali kampus UMS</h2><p>Dari laboratorium PTI hingga Edutorium, temukan cerita setiap gedung dan kumpulkan stempel di Paspor Jelajah.</p>${tiles(locations.filter((p) => ["L02", "L10", "L11"].includes(p.id)))}<p>${link("lokasi/", "Lihat semua lokasi →")}</p><h2>Mini game</h2>${list(games)}${faq}`,
   [
     {

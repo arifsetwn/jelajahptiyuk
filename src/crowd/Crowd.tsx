@@ -1,3 +1,4 @@
+import { modelUrl } from "../modelUrl";
 import { speakers, crowdVoice } from "../street/dialogue";
 import { cartObstacles } from "../events/schedule";
 import {
@@ -47,7 +48,7 @@ type Anchor = {
 type Person = Anchor | Walker;
 const Registry = createContext<Set<Anchor> | null>(null);
 const urls = roles.map(
-  (id) => import.meta.env.BASE_URL + "models/crowd/" + id + ".glb",
+  (id) => modelUrl("crowd/" + id),
 );
 
 // A seat, stall or moving vehicle owns the transform, not the crowd renderer.
@@ -326,12 +327,13 @@ function Population({ registry }: { registry: Set<Anchor> }) {
   return <group ref={root} name="Warga UMS dan Solo" dispose={null} />;
 }
 export function Crowd({ children }: { children: ReactNode }) {
+  const playing = useExperience(s => s.started || s.flying);
   const registry = useMemo(() => new Set<Anchor>(), []);
   return (
     <Registry.Provider value={registry}>
       {children}
       <Suspense fallback={null}>
-        <Population registry={registry} />
+        {playing && <Population registry={registry} />}
       </Suspense>
     </Registry.Provider>
   );

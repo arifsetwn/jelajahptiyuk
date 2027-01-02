@@ -1,3 +1,4 @@
+import { modelUrl } from "../modelUrl";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
@@ -14,7 +15,7 @@ import { laneX, trajectory, contact } from "./flight";
 import { actor } from "../events/assets";
 
 const urls = roles.map(
-  (id) => import.meta.env.BASE_URL + "models/crowd/" + id + ".glb",
+  (id) => modelUrl("crowd/" + id),
 );
 function Keeper() {
   const models = useGLTF(urls);

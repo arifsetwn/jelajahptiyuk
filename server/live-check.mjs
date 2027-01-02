@@ -82,3 +82,34 @@ test(
     await once(c, "disconnect");
   },
 );
+
+test("count the first valid pose once per page, even after a new socket", async t => {
+  const { board } = await import("./menfess.mjs");
+  const http = board(":memory:");
+  const world = multiplayer(http);
+  http.listen(0, "127.0.0.1");
+  await once(http, "listening");
+  const base = "http://127.0.0.1:" + http.address().port;
+  const stats = async () => (await (await fetch(base + "/api/stats")).json()).plays;
+  t.after(() => world.close());
+  assert.equal(await stats(), 0);
+  for (const [key, before, total] of [["a", 0, 1], ["a", 1, 1], ["b", 1, 2]]) {
+    const client = io(base, {
+      auth: { avatar, playId: key.repeat(32) },
+      transports: ["websocket"], forceNew: true,
+    });
+    try {
+      await once(client, "world");
+      client.emit("pose", []);
+      client.emit("reaction", 0);
+      await once(client, "reaction");
+      assert.equal(await stats(), before);
+      client.emit("pose", pose);
+      client.emit("pose", pose);
+      assert.equal((await once(client, "plays"))[0], total);
+      assert.equal(await stats(), total);
+    } finally {
+      client.close();
+    }
+  }
+});

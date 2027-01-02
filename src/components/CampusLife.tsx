@@ -1,3 +1,4 @@
+import { modelUrl } from "../modelUrl";
 import { playerFeet } from "../crowd/routes";
 import { roadDriver } from "../street/routes";
 import { speakers, voices } from "../street/dialogue";
@@ -395,7 +396,7 @@ const becakSpeed = 3;
 const crankAngle = (time: number) => time * becakSpeed / (0.346 * 2.25);
 
 function BecakDriver({ pedal }: { pedal: { current: number } }) {
-  const vendor = useGLTF(import.meta.env.BASE_URL + "models/crowd/vendor.glb");
+  const vendor = useGLTF(modelUrl("crowd/vendor"));
   const rig = useMemo(() => actor(vendor, "sitting"), [vendor]);
 
   useEffect(() => {
@@ -465,22 +466,22 @@ export function CampusLife() {
       <Bird radius={21.5} height={9.8} speed={0.105} phase={0.38} />
       <Bird radius={19} height={8.5} speed={0.115} phase={0.76} />
       <Bird radius={22} height={10.4} speed={0.1} phase={1.12} />
-      <CampusAnimals />
-      <CampusEvents />
-      <Airplane />
+      <Suspense fallback={null}><CampusAnimals /></Suspense>
+      <Suspense fallback={null}><CampusEvents /></Suspense>
+      <Suspense fallback={null}><Airplane /></Suspense>
       <Cloud base={[-34, 12, -32]} speed={0.38} scale={1.25} />
       <Cloud base={[4, 10.5, -38]} speed={0.28} scale={0.9} />
       <Cloud base={[34, 13, -18]} speed={0.34} scale={1.1} />
       <Cloud base={[-18, 11.5, 22]} speed={0.24} scale={0.78} />
-      <CampusBus />
-      <CampusBus phase={0.5} />
-      <GojekMotor />
-      <CampusCar />
-      <Becak />
+      <Suspense fallback={null}><CampusBus /></Suspense>
+      <Suspense fallback={null}><CampusBus phase={0.5} /></Suspense>
+      <Suspense fallback={null}><GojekMotor /></Suspense>
+      <Suspense fallback={null}><CampusCar /></Suspense>
+      <Suspense fallback={null}><Becak /></Suspense>
       <Suspense fallback={null}><StreetTraffic /></Suspense>
-      <GardenStudents />
-      <StudentBoat />
-      <SoccerPlayers />
+      <Suspense fallback={null}><GardenStudents /></Suspense>
+      <Suspense fallback={null}><StudentBoat /></Suspense>
+      <Suspense fallback={null}><SoccerPlayers /></Suspense>
       <group position={worldPoint(5.7,29.25)} rotation={worldSurfaceTilt(5.7,29.25)}>
         <Resident role="guard" pose="arms-folded" yaw={-1} />
       </group>

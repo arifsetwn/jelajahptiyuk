@@ -1,3 +1,4 @@
+import { modelUrl } from "../modelUrl";
 import { clone as cloneRig } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { calibration } from "../data/assetMetrics";
 import { useGLTF } from "@react-three/drei";
@@ -68,13 +69,7 @@ export const POLYFORK_MODEL_IDS = [
 export type PolyforkModelId = (typeof POLYFORK_MODEL_IDS)[number];
 
 export function polyforkModelUrl(id: PolyforkModelId) {
-  return `${import.meta.env.BASE_URL}models/${id}.glb`;
-}
-
-// Prime the vehicles at the gate. Other models load when first mounted.
-if (typeof window !== "undefined") {
-  for (const id of ["bus-putih","mobil-lcgc","motor-matic-ramping"] as const)
-    useGLTF.preload(polyforkModelUrl(id));
+  return modelUrl(id);
 }
 
 interface PolyforkModelProps {

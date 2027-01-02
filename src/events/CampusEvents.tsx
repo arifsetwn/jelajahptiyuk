@@ -1,7 +1,7 @@
+import { modelUrl } from "../modelUrl";
 import { speakers, voices } from "../street/dialogue";
 import { live } from "../minimap/live";
 import { track, usePhoto } from "../photography/store";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
@@ -16,7 +16,7 @@ import { cartPose, cartX, cartObstacles, photoPose, stage } from "./schedule";
 
 // Match Crowd's loader key to reuse the campus GLBs.
 const urls = roles.map(
-  (id) => import.meta.env.BASE_URL + "models/crowd/" + id + ".glb",
+  (id) => modelUrl("crowd/" + id),
 );
 const styles = ["visitor", "scarf", "lecturer", "hoodie"] as const;
 
@@ -295,17 +295,5 @@ export function CampusEvents() {
     };
   }, [models[0]]);
   useFrame(({ camera }, dt) => events.current?.tick(camera, dt));
-  return (
-    <>
-      <group ref={parent} />
-      <RigidBody
-        type="fixed"
-        colliders={false}
-        position={worldPoint(...stage)}
-        rotation={worldSurfaceTilt(...stage)}
-      >
-        <CuboidCollider position={[0, 0.9, 1.78]} args={[3.92, 1.55, 2.2]} />
-      </RigidBody>
-    </>
-  );
+  return <group ref={parent} />;
 }
