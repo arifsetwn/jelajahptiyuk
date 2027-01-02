@@ -203,7 +203,7 @@ export function StreetStall({ kind, label }: { kind: StreetStallKind; label: str
   return (
     <group>
       <PolyforkModel id={model.id} />
-      {kind !== "batik" && <group position={kind==="coffee"?[0,0,.35]:kind==="tea"?[-.24,0,-.44]:[.38,0,-.43]}>
+      {kind !== "batik" && <group position={kind==="coffee"?[0,0,coffee.sellerZ]:kind==="tea"?[-.24,0,-.44]:[.38,0,-.43]}>
         <Seller role={kind==="tea"?"scarf":kind==="coffee"?"visitor":"vendor"}/>
       </group>}
       <StallSign label={label} color={theme} board={model.board} />
@@ -215,7 +215,7 @@ export function CampusStreetStalls() {
   const localProps: { id: PolyforkModelId; x: number; z: number; rot: number }[] = [
     ...westProps,
     { id: "gerobak-gorengan", x: -6.4, z: 22.5, rot: Math.PI / 2 },
-    { id: "mobil-ambulans", x: 9.2, z: -42.5, rot: 0.25 },
+    { id: "mobil-ambulans", x: 16.8, z: -42.4, rot: 0 },
     { id: "pohon-kelapa", x: 21.5, z: 14.5, rot: 1.1 },
     { id: "kucing-oren", x: -6.8, z: 3.4, rot: 0.9 },
   ];

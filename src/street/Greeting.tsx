@@ -3,7 +3,7 @@ import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useRapier } from "@react-three/rapier";
 import { useEffect, useMemo, useRef } from "react";
-import { Group, Vector3 } from "three";
+import { Euler, Group, Vector3 } from "three";
 import { useLive } from "../avatar/live";
 import { useAvatar } from "../avatar/profile";
 import { playerFeet } from "../crowd/routes";
@@ -13,7 +13,7 @@ import { useFishing } from "../fishing/useFishing";
 import { usePhoto } from "../photography/store";
 import { useSports } from "../sports/useSports";
 import { useExperience } from "../store/useExperience";
-import { CENTER, worldPoint } from "../worldGeometry";
+import { CENTER, worldPoint, worldSurfaceTilt } from "../worldGeometry";
 import { Conversation, speakers, useDialogue, type Speaker, type Voice } from "./dialogue";
 import "./greeting.css";
 
@@ -56,8 +56,15 @@ export function Greeting() {
     up: new Vector3(), point: new Vector3(), screen: new Vector3(), direction: new Vector3(),
   }), []);
   useEffect(() => {
-    for (const [id,x,z,voice] of stalls)
-      speakers.set(id, { point: worldPoint(x,z), voice, height: id === "canteen" ? 3.75 : 2.05 });
+    for (const [id,x,z,voice] of stalls) {
+      const anchor = worldPoint(x,z);
+      if (id === "coffee") {
+        anchor.add(new Vector3(0, 0, coffee.sellerZ)
+          .applyAxisAngle(new Vector3(0, 1, 0), coffee.yaw)
+          .applyEuler(new Euler(...worldSurfaceTilt(x,z))));
+      }
+      speakers.set(id, { point: anchor, voice, height: id === "canteen" ? 3.75 : 2.05 });
+    }
     return () => { for (const [id] of stalls) speakers.delete(id); };
   }, []);
 

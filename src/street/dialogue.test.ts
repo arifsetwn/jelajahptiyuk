@@ -58,3 +58,18 @@ it("keeps each voice short and varied", () => {
     expect(Math.max(a.length, b.length)).toBeLessThanOrEqual(72);
   }
 });
+
+it("drops an active greeting when the graduation stage is culled", () => {
+  const chat = new Conversation();
+  const player = new Vector3();
+  const people = new Map<string, Speaker>();
+  const poll = (t: number) => chat.update(t, player, people, () => true, false);
+  expect(poll(0)).toBeUndefined();
+  const point = new Vector3(-27, 0, -51);
+  people.set("graduation", { point, voice: voices.graduate });
+  expect(poll(1)).toBeUndefined();
+  player.copy(point);
+  expect(poll(2)?.id).toBe("graduation");
+  people.delete("graduation");
+  expect(poll(2.1)).toBeUndefined();
+});

@@ -1,3 +1,5 @@
+import { edges, isCampusLane, roadLength, roadPoint } from "../data/roadNetwork";
+import { surface, WORLD_RADIUS } from "../worldGeometry";
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_TIME_OF_DAY,
@@ -94,4 +96,22 @@ describe("Day cycle lighting & sky sampling", () => {
     expect(noon.y).toBeGreaterThan(morning.y);
     expect(afternoon.x).toBeGreaterThan(0);
   });
+});
+
+it("keeps lamp bases off traffic lanes and crossings on the globe", () => {
+  const conflicts = [];
+  for (const { x, z, solo } of LAMP_SPOTS) {
+    const point = surface(x, z, solo);
+    for (const [a, b] of edges) {
+      const steps = Math.ceil(roadLength(a, b) * 5);
+      const clearance = (isCampusLane(a, b) ? 1.45 : 3) + 0.2;
+      for (let i = 0; i <= steps; i++) {
+        if (point.distanceTo(roadPoint(a, b, i / steps)) * WORLD_RADIUS < clearance) {
+          conflicts.push({ x, z, a, b });
+          break;
+        }
+      }
+    }
+  }
+  expect(conflicts).toEqual([]);
 });

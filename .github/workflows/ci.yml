@@ -1,4 +1,4 @@
-name: Test and build
+name: Test, build and deploy
 
 on:
   push:
@@ -23,8 +23,50 @@ jobs:
           container=$(docker run --rm -d -p 127.0.0.1:18080:8080 jelajah-pti:ci)
           trap 'docker stop "$container"' EXIT
           base=http://127.0.0.1:18080
-          curl -fsS --retry 8 --retry-connrefused --retry-delay 1 "$base/healthz" -o /dev/null
-          curl -fsS "$base/" | grep -q '/assets/'
-          for file in audio/mangkuk-bakso.wav models/crowd/vendor.glb models/fishing/{koi,reef-fish}-base.glb; do
-            curl -fsS "$base/$file" | cmp - "public/$file"
+          curl -fsS --retry 12 --retry-all-errors --retry-delay 1 "$base/healthz" -o /dev/null
+          curl -fsS "$base/" -o index-response.html
+          grep -q '/assets/' index-response.html
+          for file in audio/mangkuk-bakso.wav models/crowd/vendor.glb models/fishing/{koi,reef-fish}-base.glb models/mystery/{pocong,kuntilanak}.glb; do
+            # Compare with the optimized build, since GLBs change during postbuild.
+            docker cp "$container:/usr/share/nginx/html/$file" expected.bin
+            curl -fsS "$base/$file" -o response.bin
+            cmp expected.bin response.bin
           done
+
+  deploy:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    concurrency: dokploy-production
+    steps:
+      - name: Check configuration and current main commit
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONFIGURED: ${{ secrets.DOKPLOY_URL != '' && secrets.DOKPLOY_API_KEY != '' && secrets.DOKPLOY_APPLICATION_ID != '' }}
+        run: |
+          if [[ "$CONFIGURED" != true ]]; then
+            echo "::warning::Deploy dilewati. Lengkapi tiga secret sesuai DOKPLOY.md."
+            echo "Deploy dilewati karena konfigurasi Dokploy belum lengkap." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
+          if [[ "$latest" == "$GITHUB_SHA" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Deploy dilewati karena main sudah berubah." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Request Dokploy deployment
+        if: steps.check.outputs.ready == 'true'
+        env:
+          URL: ${{ secrets.DOKPLOY_URL }}
+          KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          APP: ${{ secrets.DOKPLOY_APPLICATION_ID }}
+        run: |
+          payload=$(jq -nc --arg id "$APP" '{applicationId:$id}')
+          status=$(curl --proto '=https' -fsS --max-time 60 -o /dev/null -w '%{http_code}' \
+            -H "x-api-key: $KEY" -H 'Content-Type: application/json' \
+            --data "$payload" "${URL%/}/api/application.deploy")
+          [[ "$status" == 2?? ]]
+          echo "Dokploy menerima permintaan deploy. Periksa hasil build di Deployments." >> "$GITHUB_STEP_SUMMARY"

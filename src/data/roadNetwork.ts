@@ -284,7 +284,7 @@ export const westProps = [
 ] as const;
 export const busStop = { x: -17, z: -20 };
 export const canteen = { x: 25.9, z: -17.6, yaw: 0 };
-export const coffee = { x: 20.1, z: -13.1, yaw: 0 };
+export const coffee = { x: 20.1, z: -13.1, yaw: 0, sellerZ: -0.86 };
 
 export const entrances = locations.map(({ id, position: [x, , z] }) => {
   const offsets: Record<string, number> = {

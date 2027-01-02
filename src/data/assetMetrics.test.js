@@ -1,3 +1,4 @@
+import { coffee } from "./roadNetwork";
 import { expect, it } from "vitest";
 import { Box3, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -36,6 +37,10 @@ it("measures every GLB, applies the catalog once and grounds its base", async ()
       target,
       4,
     );
+    if (id === "stand-kopi-susu") {
+      // Keep the idle seller's torso and arms behind the entire kiosk.
+      expect(coffee.sellerZ + 0.32).toBeLessThan(box.min.z * factor);
+    }
     if (id !== "lake-dock-run-f5380e")
       expect(box.min.y * factor + lift, id).toBeCloseTo(0);
   }

@@ -300,8 +300,8 @@ function GojekMotor() {
 }
 
 function GardenStudents() {
-  const x = 10;
-  const z = -42;
+  const x = 9.6;
+  const z = -41.6;
   return (
     <group position={worldPoint(x,z)} rotation={worldSurfaceTilt(x, z)}>
       <PolyforkModel id="bangku-kayu" />

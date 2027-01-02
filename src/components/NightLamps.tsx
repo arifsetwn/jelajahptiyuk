@@ -21,7 +21,7 @@ export const LAMP_SPOTS: readonly LampSpot[] = [
   { x: -4.4, z: 22 },
   { x: 4.4, z: 14 },
   { x: -4.4, z: 4 },
-  { x: 4.4, z: -4 },
+  { x: 4.4, z: 0 },
   { x: -4.4, z: -14 },
   { x: 4.4, z: -24 },
   { x: -4.4, z: -38 },
@@ -29,39 +29,39 @@ export const LAMP_SPOTS: readonly LampSpot[] = [
 
   // FKIP & Prodi PTI Corridor (x = -20)
   { x: -16.8, z: 24 },
-  { x: -23.2, z: 14 },
+  { x: -22.1, z: 8 },
   { x: -16.8, z: 4 },
   { x: -23.2, z: -6 },
   { x: -16.8, z: -16 },
-  { x: -24.0, z: -30 },
+  { x: -24.0, z: -28.5 },
 
   // West Campus Loop (x = -41)
   { x: -37.2, z: 36 },
   { x: -37.2, z: 12 },
-  { x: -37.2, z: -18 },
+  { x: -37.2, z: -21 },
   { x: -37.2, z: -46 },
 
   // East Campus & Danau Promenade (x = 36 & east-west connectors)
-  { x: 16, z: -30.4 },
-  { x: 28, z: -30.4 },
-  { x: 18, z: -1.6 },
+  { x: 16, z: -29.1 },
+  { x: 28, z: -27.9 },
+  { x: 18, z: 0 },
   { x: 32.4, z: 14 },
   { x: 32.4, z: 34 },
   { x: 32.4, z: -18 },
   { x: 32.4, z: -48 },
 
   // South Gate Avenue (z = 48)
-  { x: -22, z: 44.4 },
-  { x: 18, z: 44.4 },
+  { x: -22, z: 43 },
+  { x: 18, z: 43 },
 
   // Kota Solo Main Streets (far hemisphere)
   { x: -4.4, z: 14, solo: true },
   { x: 4.4, z: -10, solo: true },
   { x: -4.4, z: -22, solo: true },
-  { x: 18, z: 15.6, solo: true },
+  { x: 18, z: 14, solo: true },
   { x: 32.4, z: 8, solo: true },
   { x: 32.4, z: -16, solo: true },
-  { x: 18, z: -22.4, solo: true },
+  { x: 18, z: -21, solo: true },
 ];
 
 const POLE_HEIGHT = 4.2;
