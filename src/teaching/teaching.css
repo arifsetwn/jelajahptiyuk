@@ -1,0 +1,165 @@
+.mg.teach-game {
+  --tone: #6d3a94;
+}
+.teach-room {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  display: grid;
+  place-items: center;
+  background: #f2e8d2;
+  color: #143263;
+  font-weight: 700;
+}
+.teach-meters {
+  display: flex;
+  gap: 12px;
+}
+.teach-meters label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 4px;
+  font-size: 12px;
+}
+.teach-meters progress {
+  grid-column: 1 / -1;
+  width: 74px;
+  height: 9px;
+}
+.mg.teach-game .mg-wide {
+  width: min(660px, 94vw);
+  padding: 16px 20px;
+  gap: 8px;
+}
+.mg.teach-game .mg-card h2 {
+  font-size: clamp(19px, 2.6vw, 25px);
+}
+.mg.teach-game .mg-card h2:has(svg) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.mg.teach-game .mg-card h3 {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: #143263;
+}
+.mg.teach-game .mg-card small {
+  color: var(--tone);
+  font-weight: 700;
+}
+.teach-choices {
+  display: grid;
+  gap: 7px;
+}
+.mg .teach-choices button {
+  justify-content: flex-start;
+  gap: 11px;
+  font:
+    600 14px/1.35 "Plus Jakarta Sans",
+    sans-serif;
+  text-align: left;
+}
+.mg .teach-choices button:hover {
+  background: #d6e2f8;
+}
+.teach-choices kbd {
+  flex: none;
+  margin: 0;
+  color: #fff;
+  background: var(--tone);
+}
+.mg.teach-game .mg-card h2.teach-tepat {
+  color: #146846;
+}
+.mg.teach-game .mg-card h2.teach-cukup {
+  color: #8a5300;
+}
+.mg.teach-game .mg-card h2.teach-kurang {
+  color: #9b351d;
+}
+.mg .teach-stars {
+  font-size: 32px;
+  color: #c98a00;
+}
+.teach-skills {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  font-size: 12.5px;
+  color: #4b5d78;
+}
+.teach-skills li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.teach-skills svg {
+  flex: none;
+  font-size: 18px;
+}
+.teach-skills .done {
+  color: #146846;
+  font-weight: 700;
+}
+.nearby-prompt .teach-enter {
+  margin-right: -8px;
+  color: #14294f;
+  background: #ffda56;
+}
+@media (max-width: 620px) {
+  .teach-meters {
+    gap: 6px;
+  }
+  .teach-meters label span {
+    display: none;
+  }
+  .teach-meters label {
+    display: flex;
+    gap: 3px;
+  }
+  .teach-meters progress {
+    width: 32px;
+  }
+  .mg.teach-game .mg-wide {
+    padding: 12px;
+  }
+  .teach-skills {
+    grid-template-columns: 1fr;
+  }
+  .teach-choices kbd {
+    display: none;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .mg.teach-game .mg-card {
+    width: min(390px, 46vw);
+    padding: 8px 12px;
+    gap: 4px;
+  }
+  .mg.teach-game .mg-card h2 {
+    font-size: 17px;
+  }
+  .mg.teach-game .mg-card :is(p, small) {
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+  .teach-choices {
+    gap: 5px;
+  }
+  .mg .teach-choices button {
+    min-height: 44px;
+    padding: 4px 9px;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .teach-skills {
+    grid-template-columns: 1fr;
+  }
+}

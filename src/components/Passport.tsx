@@ -1,6 +1,8 @@
 import {PhotoLink} from "../photography/PhotoUI";
 import { Album } from "../fishing/FishingOverlay";
 import { useSports } from "../sports/useSports";
+import { useTeaching } from "../teaching/useTeaching";
+import { skillCount, skillIds } from "../teaching/game";
 import { useFishing } from "../fishing/useFishing";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -387,6 +389,7 @@ export function PassportModal() {
 }
 
 function Activities() {
+  const mastered = useTeaching((s) => s.records.mastered);
   const { basket, soccer } = useSports((s) => s.records);
   const count = useFishing((s) => Object.keys(s.collection).length);
   const medal = {
@@ -409,6 +412,7 @@ function Activities() {
           ],
           ["Lima Gol", soccer.best, 5, "Mini soccer · " + medal[soccer.medal]],
           ["Sahabat Danau", count, 5, "Dermaga UMS · jenis ikan"],
+          ["Guru Sehari", skillCount(mastered), skillIds.length, "Gedung B · keterampilan mengajar"],
         ].map(([title, value, max, location]) => (
           <div key={title} className={value === max ? "earned" : ""}>
             <Trophy weight="fill" />

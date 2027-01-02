@@ -26,6 +26,7 @@ import { useFishing } from "../fishing/useFishing";
 const FishingSpot = lazy(() => import("../fishing/FishingSpot").then(m => ({default: m.FishingSpot})));
 import { SportsScene } from "../sports/SportsScene";
 import { useSports } from "../sports/useSports";
+import { useTeaching } from "../teaching/useTeaching";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import {
@@ -552,6 +553,8 @@ export function CampusScene() {
     }
   },[]);
   const quality = useExperience((state) => state.quality);
+  // The classroom covers the campus, so only one scene renders at a time.
+  const teaching = useTeaching(s => s.session.phase !== "idle");
 
   const adaptive = started && quality === "detail" && !benchmark && !promoMode &&
     !photo && window.devicePixelRatio > 1;
@@ -561,7 +564,7 @@ export function CampusScene() {
     <Canvas
       onCreated={() => reached(40)}
       shadows={quality === "detail" ? "percentage" : false}
-      frameloop={hidden&&!benchmark?"never":"always"}
+      frameloop={(hidden&&!benchmark)||teaching?"never":"always"}
       dpr={quality==="detail"?[1,limit]:1}
       camera={{ position: [-14, 7, 59], fov: 44, near: 0.1, far: 5500 }}
       gl={{

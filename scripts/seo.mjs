@@ -75,6 +75,14 @@ const games = [
     "Saat indikator masuk zona hijau, pilih Tarik! atau tekan Spasi.",
   ],
   [
+    "guru-sehari",
+    "Guru Sehari",
+    "Latih delapan keterampilan dasar mengajar di Lab Microteaching Gedung B.",
+    "Datangi Gedung B, lalu pilih Jadi guru atau tekan G.",
+    "Baca situasi kelas dan pilih satu dari tiga tindakan.",
+    "Amati reaksi siswa dan penjelasannya. Jaga kelas tetap fokus, paham, dan nyaman untuk meraih tiga bintang.",
+  ],
+  [
     "fotografer-kampus",
     "Fotografer Kampus",
     "Cari sudut menarik di kampus dan selesaikan misi foto.",

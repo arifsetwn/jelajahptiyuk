@@ -18,6 +18,9 @@ import "./planet.css";
 import "./journey.css";
 import { useFishing } from "../fishing/useFishing";
 import { useSports } from "../sports/useSports";
+import { useTeaching } from "../teaching/useTeaching";
+import { TEACHING_LOCATION } from "../teaching/game";
+import { TeachButton } from "../teaching/TeachButton";
 import {
   BookOpen, CaretRight, Play, ArrowsHorizontal, Sparkle, GameController, GraduationCap,
   ArrowCounterClockwise,
@@ -51,6 +54,7 @@ const Board = lazy(() => import("../menfess/Board").then(m => ({ default: m.Boar
 const PhotoUI = lazy(() => import("../photography/PhotoUI").then(m => ({ default: m.PhotoUI })));
 const UmsMap = lazy(() => import("./UmsMap").then(m => ({ default: m.UmsMap })));
 const FishingOverlay = lazy(() => import("../fishing/FishingOverlay").then(m => ({ default: m.FishingOverlay })));
+const TeachingOverlay = lazy(() => import("../teaching/TeachingOverlay").then(m => ({ default: m.TeachingOverlay })));
 const SportsOverlay = lazy(() => import("../sports/SportsOverlay").then(m => ({ default: m.SportsOverlay })));
 
 function IconButton({ label, onClick, active = false, children }: { label: string; onClick: () => void; active?: boolean; children: ReactNode }) {
@@ -446,12 +450,14 @@ function ProgressPanel() {
 function NearbyPrompt() {
   const fishingBusy = useFishing(s => s.nearby || s.session.phase !== "idle");
   const sportsBusy = useSports(s => s.nearby !== null || s.session.phase !== "idle");
+  const teaching = useTeaching(s => s.session.phase !== "idle");
   const nearbyId = useExperience((state) => state.nearbyLocationId);
   const activeId = useExperience((state) => state.activeLocationId);
   const mapOpen = useExperience((state) => state.mapOpen);
   const helpOpen = useExperience((state) => state.helpOpen);
   const openLocation = useExperience((state) => state.openLocation);
   const nearBoard = useExperience(s => s.boardNear && s.cameraMode === "follow");
+  if (teaching) return null;
   if(nearBoard && !activeId && !mapOpen && !helpOpen && !fishingBusy && !sportsBusy)
     return <div className="nearby-prompt"><span>Mading PTI</span><button onClick={openBoard}>Baca menfess <kbd>E</kbd></button></div>;
   const location = getLocation(nearbyId);
@@ -461,6 +467,7 @@ function NearbyPrompt() {
   return (
     <div className="nearby-prompt">
       <span><MapPin size={18} weight="fill" /> {location.mapLabel}</span>
+      {location.id === TEACHING_LOCATION && <TeachButton />}
       <button type="button" onClick={() => openLocation(location.id)}>
         Lihat informasi <kbd>E</kbd>
       </button>
@@ -482,7 +489,7 @@ function HelpModal() {
     { icon: MapTrifold, title: "Mencari tujuan", text: "Tekan M atau ketuk minimap. Pilih lokasi, lalu ikuti garis oranye. Ketuk N untuk mengunci arah utara." },
     { icon: GlobeHemisphereEast, title: "Menjelajahi globe", text: "Ketuk ikon globe, lalu seret untuk memutar. Cubit layar atau gulir untuk mengatur jarak." },
     { icon: Camera, title: "Fotografer Kampus", text: "Tekan C atau ketuk kamera. Seret untuk membidik, cubit untuk zoom, lalu tekan Spasi atau tombol rana. Buka Album untuk mencari misi." },
-    { icon: GameController, title: "Bermain di kampus", text: "Dekati lapangan untuk bermain basket atau sepak bola. Mau memancing? Cari dermaga di danau." },
+    { icon: GameController, title: "Bermain di kampus", text: "Dekati lapangan untuk bermain basket atau sepak bola. Mau memancing? Cari dermaga di danau. Ingin mencoba jadi guru? Datangi Gedung B." },
   ];
 
   return (
@@ -650,7 +657,8 @@ function TouchControls() {
   const fishingActive = useFishing(s => s.session.phase !== "idle");
   const sportsActive = useSports(s => s.session.phase !== "idle");
   const paused = useExperience(s => Boolean(s.mapOpen || s.helpOpen || s.activeLocationId || s.completionOpen));
-  return fishingActive || sportsActive || paused ? null : <Joystick />;
+  const teaching = useTeaching(s => s.session.phase !== "idle");
+  return fishingActive || sportsActive || teaching || paused ? null : <Joystick />;
 }
 
 function Joystick() {
@@ -723,6 +731,7 @@ export function Interface() {
   const photography=usePhoto(s=>s.mode!=="off");
   const fishingActive = useFishing(s => s.session.phase !== "idle");
   const sportsActive = useSports(s => s.session.phase !== "idle");
+  const teaching = useTeaching(s => s.session.phase !== "idle");
   const started = useExperience((state) => state.started);
   const overview=useExperience(s=>s.cameraMode==="overview");
   if (!started) return <><BackgroundAudio /><StartScreen />{editing&&<Editor/>}</>;
@@ -735,16 +744,17 @@ export function Interface() {
         {editing && <Editor/>}
         {boardOpen && <Suspense fallback={<p role="status">Memuat…</p>}><Board/></Suspense>}
         {!photography&&!boardOpen&&!editing&&<>
-        {!fishingActive && !sportsActive && <Header />}
-        <Minimap hidden={!!(overview || sportsActive || fishingActive)} />
-        {!fishingActive && !sportsActive && !overview && <ProgressPanel />}
-        {!fishingActive && !sportsActive && !overview && <QuickChat />}
+        {!fishingActive && !sportsActive && !teaching && <Header />}
+        <Minimap hidden={!!(overview || sportsActive || fishingActive || teaching)} />
+        {!fishingActive && !sportsActive && !teaching && !overview && <ProgressPanel />}
+        {!fishingActive && !sportsActive && !teaching && !overview && <QuickChat />}
         <NearbyPrompt />
         {overview ? <div className="globe-tip">Seret untuk memutar · Cubit atau gulir untuk zoom
           <button onClick={()=>useExperience.getState().toggleCamera()}>Kembali ke karakter</button>
         </div> : <TouchControls />}
         <Suspense fallback={null}><FishingOverlay /></Suspense>
         <Suspense fallback={null}><SportsOverlay /></Suspense>
+        <Suspense fallback={null}><TeachingOverlay /></Suspense>
         <LocationModal />
         <HelpModal />
         <CampusMap />

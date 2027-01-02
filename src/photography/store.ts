@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { useExperience } from "../store/useExperience";
 import { useFishing } from "../fishing/useFishing";
 import { useSports } from "../sports/useSports";
+import { teachingActive } from "../teaching/useTeaching";
 import { access, type Album, type Photo } from "./album";
 import { staticSubjects } from "./missions";
 import { Vector3, type Matrix4 } from "three";
@@ -43,6 +44,7 @@ export function openLens() {
     s.cameraMode !== "follow" ||
     useFishing.getState().session.phase !== "idle" ||
     useSports.getState().session.phase !== "idle" ||
+    teachingActive() ||
     usePhoto.getState().mode !== "off"
   )
     return;

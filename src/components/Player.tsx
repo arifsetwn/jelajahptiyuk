@@ -20,6 +20,7 @@ import {
   FISHING_BODY,
 } from "../fishing/geometry";
 import { useSports } from "../sports/useSports";
+import { teachingActive } from "../teaching/useTeaching";
 import {
   courtOrigin,
   sportBody,
@@ -157,6 +158,7 @@ export function Player() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (teachingActive()) return;
       if(useLive.getState().open || useAvatar.getState().editing || usePhoto.getState().mode!=="off" || useExperience.getState().boardOpen)return;
       if (event.code === "Space" && event.target instanceof HTMLButtonElement) return;
       keys.current[event.code] = true;
