@@ -231,25 +231,59 @@ function Cloud({ base, speed, scale = 1 }: { base: [number, number, number]; spe
   );
 }
 
+// All three meshes share a material and texture. Only the selected mesh draws.
+function OjolRider() {
+  const { scene } = useGLTF(modelUrl("riders/pengemudi-ojol"));
+  const levels = useMemo(() => ["Rider4400", "Rider1200", "Rider280"].map(
+    name => scene.getObjectByName(name)!.clone()
+  ), [scene]);
+  const next = useRef(0);
+  const point = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ camera, clock }) => {
+    if (clock.elapsedTime < next.current) return;
+    next.current = clock.elapsedTime + .25;
+    const d = camera.position.distanceToSquared(levels[0].getWorldPosition(point));
+    const index = d < 225 ? 0 : d < 900 ? 1 : d < 2025 ? 2 : -1;
+    for (let i = 0; i < levels.length; i++) {
+      levels[i].visible = i === index;
+      levels[i].castShadow = i === 0 && index === 0;
+    }
+  });
+  return <group dispose={null}>
+    {levels.map(level => <primitive key={level.name} object={level} />)}
+  </group>;
+}
+
 function GojekMotor() {
   const motor = useRef<THREE.Group>(null);
   const wheelGroups = useRef<THREE.Object3D[]>([]);
 
   const onSceneReady = useCallback((scene: THREE.Object3D) => {
-    wheelGroups.current = ["wheel-front", "wheel-rear"]
+    wheelGroups.current = ["WheelFront", "WheelRear"]
       .map((name) => scene.getObjectByName(name))
       .filter((node): node is THREE.Object3D => Boolean(node));
   }, []);
 
+  const lean = useRef(0);
+  const previous = useMemo(() => new THREE.Quaternion(), []);
+  const turn = useMemo(() => new THREE.Quaternion(), []);
+  const initialized = useRef(false);
   const advance = useMemo(() => roadDriver(d => drive(localRoute, d), 6, .48, 1), []);
   useFrame((_, delta) => {
     if (!motor.current) return;
     const { pose, step } = advance(playerFeet, delta);
     live.motor.copy(pose.position);
     motor.current.position.copy(pose.position);
+    const yaw = initialized.current
+      ? turn.copy(previous).invert().multiply(pose.rotation).y * 2 : 0;
+    previous.copy(pose.rotation);
+    initialized.current = true;
+    const bank = step > 0 ? THREE.MathUtils.clamp(-yaw * .16 / Math.max(.001, delta), -.14, .14) : 0;
+    lean.current = THREE.MathUtils.damp(lean.current, bank, 8, delta);
     motor.current.quaternion.copy(pose.rotation);
+    motor.current.rotateZ(lean.current);
     wheelGroups.current.forEach((wheel) => {
-      wheel.rotation.x += step / .5;
+      wheel.rotation.x += step / .243;
     });
   });
 
@@ -260,26 +294,7 @@ function GojekMotor() {
         tint="#d8f5e5"
         onSceneReady={onSceneReady}
       />
-      <group position={[0, 0.18, -0.05]} scale={0.78}>
-        <mesh position={[0, 1.1, 0]} castShadow>
-          <boxGeometry args={[0.48, 0.68, 0.36]} />
-          <meshStandardMaterial color="#159c66" flatShading />
-        </mesh>
-        <mesh position={[0, 1.56, 0.03]} castShadow>
-          <sphereGeometry args={[0.25, 10, 7]} />
-          <meshStandardMaterial color="#c78d68" flatShading />
-        </mesh>
-        <mesh position={[0, 1.68, 0.03]} scale={[1.12, 0.62, 1.05]} castShadow>
-          <sphereGeometry args={[0.28, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshStandardMaterial color="#17a66c" flatShading />
-        </mesh>
-        {[-0.24, 0.24].map((x) => (
-          <mesh key={`gojek-arm-${x}`} position={[x, 1.04, 0.34]} rotation={[0.75, 0, x < 0 ? -0.12 : 0.12]} castShadow>
-            <boxGeometry args={[0.13, 0.62, 0.13]} />
-            <meshStandardMaterial color="#159c66" flatShading />
-          </mesh>
-        ))}
-      </group>
+      <OjolRider />
     </group>
   );
 }

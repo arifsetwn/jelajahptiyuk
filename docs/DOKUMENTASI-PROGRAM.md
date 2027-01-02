@@ -14,6 +14,7 @@ Panduan untuk pengembang dan agen AI. Semua jalur kode dan perintah dihitung dar
 | Gedung dan stempel | `src/data/locations.ts` | `src/components/CampusBuildings.tsx`, `src/components/passportData.ts`, `src/components/Passport.tsx` | locations.test passportData.test layout.test |
 | Jalan, pintu, minimap | `src/data/roadNetwork.ts` | `src/minimap/network.ts` untuk A*, `src/minimap/render.ts` untuk gambar, `src/minimap/Minimap.tsx` untuk input | network.test Minimap.test curvedRoad.test |
 | Toko Solo dan penjual | `src/data/soloShops.ts` | `src/components/GlobeDistrict.tsx`, `src/street/Greeting.tsx`, `src/data/treeSites.ts` | layout.test curvedRoad.test dialogue.test |
+| Pengemudi ojol | `src/components/CampusLife.tsx` | `public/models/riders/pengemudi-ojol.glb`, pose statis dengan tiga tingkat detail | `scripts/check-assets.mjs` |
 | Gerobak dan kendaraan | `src/street/Market.tsx`, `src/street/Vehicles.tsx` | `src/street/StreetTraffic.tsx`, `src/street/routes.ts` | market.test routes.test |
 | Bus BST dan kereta | `src/components/CampusLife.tsx`, `src/components/BataraKresna.tsx` | `src/data/roadNetwork.ts`, `src/components/bataraGeometry.ts` | bstSpacing.test bataraGeometry.test |
 | Pejalan kaki dan Batik PTI | `src/crowd/routes.ts`, `src/crowd/batikPti.ts` | `src/crowd/Crowd.tsx` mengelola pemakaian ulang model per peran dan varian batik | crowd.test batikPti.test |
