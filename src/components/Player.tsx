@@ -32,13 +32,13 @@ import {
   useBeforePhysicsStep,
   type RapierRigidBody,
 } from "@react-three/rapier";
+import { screenMovement } from "./followCamera";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { locations } from "../data/locations";
 import { campusPreview, useExperience } from "../store/useExperience";
 import {
-  advance,
   atHeight,
   surface,
   surfaceFrame,
@@ -51,6 +51,12 @@ import { entrances, roadHeight } from "../data/roadNetwork";
 import { useGlobeCamera } from "./useGlobeCamera";
 import { VoxelHero } from "./VoxelHero";
 
+const doors = entrances.map(({ id, x, z }) => ({
+  id, point: atHeight(surface(x, z), BODY_HEIGHT),
+}));
+const prompts = (["basket", "soccer"] as const).map(kind => ({
+  kind, point: sportPrompt(kind),
+}));
 const MOVE_SPEED = 4.8;
 const SITI_WALIDAH_ID = locations.find(
   (location) => location.kind === "siti-walidah",
@@ -72,6 +78,11 @@ export function Player() {
   const isMoving = useRef(false);
   const keys = useRef<Record<string, boolean>>({});
   const lastNearby = useRef<string | null>(null);
+  const scratch = useMemo(() => ({
+    normal: new THREE.Vector3(), previous: new THREE.Vector3(),
+    direction: new THREE.Vector3(), rotation: new THREE.Quaternion(),
+    here: new THREE.Vector3(), aim: new THREE.Vector3(),
+  }), []);
   const cameraInitialized = useRef(false);
   const { camera, size, gl } = useThree();
   const focusCampus = useRef(campusPreview);
@@ -281,6 +292,7 @@ export function Player() {
       return;
     }
     if (wasActivity.current) {
+      cameraInitialized.current = false;
       wasActivity.current = false;
       keys.current = {};
       state.setMoveInput({ x: 0, z: 0 });
@@ -317,35 +329,29 @@ export function Player() {
     isMoving.current = length > 0.08;
     // Reproject the actual post-collision position. Parallel transport avoids
     // a heading flip at either pole and preserves sliding along Rapier walls.
-    const normal = new THREE.Vector3().copy(position).sub(CENTER).normalize();
-    const previous = UP.clone().applyQuaternion(frame.current);
+    const normal = scratch.normal.copy(position).sub(CENTER).normalize();
+    const previous = scratch.previous.copy(UP).applyQuaternion(frame.current);
     frame.current
-      .premultiply(new THREE.Quaternion().setFromUnitVectors(previous, normal))
+      .premultiply(scratch.rotation.setFromUnitVectors(previous, normal))
       .normalize();
-    // Along the through road, keep "forward" parallel to the lane. Blend
-    // gently so entering the road from elsewhere never snaps the camera.
-    if (isMoving.current && Math.abs(normal.x * WORLD_RADIUS) < 5) {
-      const aligned = surfaceFrame(normal);
-      frame.current.rotateTowards(aligned, 0.004);
-    }
-    const base = atHeight(normal, BODY_HEIGHT + roadHeight);
+    const base = scratch.direction.copy(normal).multiplyScalar(WORLD_RADIUS + BODY_HEIGHT + roadHeight).add(CENTER);
     rigidBody.setTranslation(base, true);
     if (isMoving.current) {
+      // Project the rendered camera onto the local surface, even mid-transition.
+      const front = scratch.direction.set(0, 0, -1).applyQuaternion(camera.quaternion)
+        .applyQuaternion(scratch.rotation.copy(frame.current).invert());
+      const yaw = cameraInitialized.current && Math.hypot(front.x, front.z) > 0.001
+        ? Math.atan2(-front.x, -front.z) : globe.current.follow.yaw;
+      globe.current.follow.stopAutoTurn(yaw);
+      ({ x, z } = screenMovement(x, z, yaw));
       heading.current = Math.atan2(x, z);
-      const next = advance(frame.current, x, z, 1);
-      const direction = UP.clone()
-        .applyQuaternion(next)
-        .projectOnPlane(normal)
-        .normalize();
-      rigidBody.setLinvel(
-        direction.multiplyScalar(MOVE_SPEED * Math.min(1, length)),
-        true,
-      );
+      // The transported frame already spans the tangent plane.
+      const speed = MOVE_SPEED / Math.max(1, length);
+      rigidBody.setLinvel(scratch.direction.set(x * speed, 0, z * speed)
+        .applyQuaternion(frame.current), true);
     } else rigidBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
     rigidBody.setRotation(
-      frame.current
-        .clone()
-        .multiply(new THREE.Quaternion().setFromAxisAngle(UP, heading.current)),
+      scratch.rotation.setFromAxisAngle(UP, heading.current).premultiply(frame.current),
       true,
     );
   });
@@ -423,15 +429,14 @@ export function Player() {
     }
 
     const onCampus = state.cameraMode === "follow";
-    const here = new THREE.Vector3().copy(position);
+    const here = scratch.here.copy(position);
     useFishing
       .getState()
       .setNearby(onCampus && here.distanceTo(FISHING_STAND) < 3);
     let nearestSport: "basket" | "soccer" | null = null;
-    let nearestSportDistance = 3.8;
-    for (const kind of ["basket", "soccer"] as const) {
-      const prompt = sportPrompt(kind);
-      const distance = here.distanceTo(prompt);
+    let nearestSportDistance = 3.8 ** 2;
+    for (const {kind, point} of prompts) {
+      const distance = here.distanceToSquared(point);
       if (onCampus && distance < nearestSportDistance) {
         nearestSportDistance = distance;
         nearestSport = kind;
@@ -442,11 +447,9 @@ export function Player() {
     const boardNear = onCampus && here.distanceTo(boardSpot) < 2.55;
     if (state.boardNear !== boardNear) useExperience.setState({boardNear});
     let nearestId: string | null = null;
-    let nearestDistance = 3.8;
-    for (const location of onCampus ? entrances : []) {
-      const distance = here.distanceTo(
-        atHeight(surface(location.x, location.z), BODY_HEIGHT),
-      );
+    let nearestDistance = 3.8 ** 2;
+    if (onCampus) for (const location of doors) {
+      const distance = here.distanceToSquared(location.point);
       if (distance < nearestDistance) {
         nearestDistance = distance;
         nearestId = location.id;
@@ -531,7 +534,6 @@ export function Player() {
         state.started &&
         !state.mapOpen &&
         !state.helpOpen &&
-        !state.activeLocationId &&
         !state.completionOpen
       )
         orbit.update(
@@ -540,6 +542,7 @@ export function Player() {
           view.dragging,
           here,
           frame.current,
+          Boolean(state.activeLocationId),
         );
       const radius = (portrait ? 16 : 12) + orbit.framing;
       const dx = Math.sin(orbit.yaw),
@@ -574,20 +577,26 @@ export function Player() {
       if(state.flying||state.helpOpen||!state.assetsLoaded) preview.clear();
       else if(preview.update(camera,size.width,size.height,delta,planet.highlight))planet.interrupt();
       if (arrived) {
+        scratch.aim.copy(lookTarget);
         cameraInitialized.current = true;
         state.start();
       }
       return;
     }
 
-    if (!cameraInitialized.current || reduced?.matches) {
-      camera.position.copy(cameraTarget);
-      camera.lookAt(lookTarget);
-      cameraInitialized.current = true;
+    // Filter eye and aim together so physics ticks cannot jerk the camera
+    // or bias screen-relative steering when the player strafes.
+    const snap = !cameraInitialized.current || reduced?.matches;
+    const blend = snap ? 1 : 1 - Math.exp(-10 * delta);
+    if (sportsActive || fishing) {
+      camera.position.lerp(cameraTarget, snap ? 1 : 1 - Math.pow(0.001, delta));
+      scratch.aim.copy(lookTarget);
     } else {
-      camera.position.lerp(cameraTarget, 1 - Math.pow(0.001, delta));
-      camera.lookAt(lookTarget);
+      camera.position.lerp(cameraTarget, blend);
+      scratch.aim.lerp(lookTarget, blend);
     }
+    camera.lookAt(scratch.aim);
+    cameraInitialized.current = true;
   });
 
   return (

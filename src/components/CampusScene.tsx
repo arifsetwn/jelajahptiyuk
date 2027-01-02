@@ -6,6 +6,7 @@ import { lazy } from "react";
 import { Multiplayer } from "../avatar/Multiplayer";
 import {Mading} from "../menfess/Mading";
 import {PhotoCamera} from "../photography/Camera";
+import { FrameBudget } from "./frameBudget";
 import {usePhoto} from "../photography/store";
 import { podiumHull } from "./walidahSteps";
 import { WalidahGrounds } from "./WalidahGrounds";
@@ -523,7 +524,20 @@ function SceneLoader() {
   );
 }
 
+const promoMode = new URLSearchParams(window.location.search).get("promo") === "1";
+
+function ResolutionMonitor({ cap, change }: { cap: number; change: (cap: number) => void }) {
+  const budget = useMemo(() => new FrameBudget(), []);
+  useFrame((_, dt) => {
+    const next = budget.sample(dt, cap);
+    if (next !== cap) change(next);
+  });
+  return null;
+}
+
 export function CampusScene() {
+  const [cap, setCap] = useState(1.5);
+  const photo = usePhoto(s => s.mode !== "off");
   const started=useExperience(s=>s.started);
   const [hidden,setHidden]=useState(document.hidden);
   const [compact,setCompact]=useState(window.innerWidth<800);
@@ -539,12 +553,16 @@ export function CampusScene() {
   },[]);
   const quality = useExperience((state) => state.quality);
 
+  const adaptive = started && quality === "detail" && !benchmark && !promoMode &&
+    !photo && window.devicePixelRatio > 1;
+  const limit = started ? (adaptive ? cap : 1.5) : compact ? 1.2 : 1.35;
+
   return (
     <Canvas
       onCreated={() => reached(40)}
       shadows={quality === "detail" ? "percentage" : false}
       frameloop={hidden&&!benchmark?"never":"always"}
-      dpr={quality==="detail"?[1,started?1.5:compact?1.2:1.35]:1}
+      dpr={quality==="detail"?[1,limit]:1}
       camera={{ position: [-14, 7, 59], fov: 44, near: 0.1, far: 5500 }}
       gl={{
         // MSAA is fixed at context creation. Keep quality switches on the same context.
@@ -552,10 +570,11 @@ export function CampusScene() {
         powerPreference: "high-performance",
       }}
     >
+      {adaptive && !hidden && <ResolutionMonitor cap={cap} change={setCap} />}
       <Suspense fallback={started?<SceneLoader />:null}>
         <Physics gravity={[0, 0, 0]} timeStep={1 / 60}>
           <BuildingMaterials><Crowd><World /></Crowd></BuildingMaterials>
-          {new URLSearchParams(window.location.search).get("promo") === "1" && <PromoCamera />}
+          {promoMode && <PromoCamera />}
         </Physics>
       </Suspense>
     </Canvas>

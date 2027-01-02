@@ -19,14 +19,16 @@ import { Player } from "./Player";
 import { useExperience } from "../store/useExperience";
 
 const simulation = vi.hoisted(() => ({
+  camera: null as unknown as PerspectiveCamera,
+  renderFrame: undefined as ((state: unknown, delta: number) => void) | undefined,
   beforeStep: undefined as (() => void) | undefined,
   body: null as unknown as RAPIER.RigidBody,
 }));
 
 vi.mock("@react-three/fiber", () => ({
-  useFrame: () => {},
+  useFrame: (callback: typeof simulation.renderFrame) => { simulation.renderFrame = callback; },
   useThree: () => ({
-    camera: new PerspectiveCamera(),
+    camera: simulation.camera,
     size: { width: 1280, height: 720 },
   }),
 }));
@@ -51,6 +53,7 @@ let root: ReturnType<typeof createRoot>;
 
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  simulation.camera = new PerspectiveCamera();
   await RAPIER.init();
   world = new RAPIER.World({ x: 0, y: 0, z: 0 });
   const spawn = atHeight(surface(0, 42), BODY_HEIGHT + 0.11);
@@ -213,3 +216,21 @@ it("travels around both hemispheres on continuous input and pauses in global vie
   expect(times[3] - times[2]).toBeLessThanOrEqual(10);
   expect(previous.distanceTo(start)).toBeLessThan(0.3);
 });
+
+it.each(["KeyW", "ArrowUp", "joystick"])(
+  "moves along the rendered camera after a quarter turn with %s", (input) => {
+    useExperience.setState({ started: true, cameraMode: "follow" });
+    simulation.renderFrame!(null, 1 / 60);
+    const frame = surfaceFrame(surface(0, 42));
+    simulation.camera.quaternion.copy(frame);
+    simulation.camera.rotateY(Math.PI / 2);
+    simulation.camera.rotateX(-0.65);
+    if (input === "joystick") useExperience.getState().setMoveInput({ x: 0, z: -0.6 });
+    else window.dispatchEvent(new KeyboardEvent("keydown", { code: input }));
+    step();
+    const velocity = new Vector3().copy(simulation.body.linvel()).applyQuaternion(frame.invert());
+    expect(velocity.x).toBeLessThan(-1);
+    expect(velocity.z).toBeCloseTo(0, 4);
+    expect(velocity.y).toBeCloseTo(0, 4);
+  },
+);

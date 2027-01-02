@@ -8,6 +8,7 @@ Panduan untuk pengembang dan agen AI. Semua jalur kode dan perintah dihitung dar
 | --- | --- | --- | --- |
 | Aset produksi | `src/modelUrl.ts`, `vite.config.ts` | `scripts/optimize-assets.mjs`, `nginx.conf` | `scripts/check-assets.mjs` saat build |
 | Loading dan progres | `src/loading.ts`, `src/components/Loading.tsx` | `src/components/CampusScene.tsx`, `src/components/SceneReady.tsx`, `src/components/Nearby.tsx` | loading.test SceneReady.test |
+| Resolusi adaptif | `src/components/CampusScene.tsx` | `src/components/frameBudget.ts` | frameBudget.test |
 | Kontrol, joystick, kamera | `src/components/Player.tsx` | `src/components/Interface.tsx`, `src/components/followCamera.ts`, `src/styles.css` | Player.test followCamera.test |
 | Waktu kampus dan cahaya | `src/components/dayCycle.ts` | `src/components/MorningLight.tsx`, `src/store/useExperience.ts`, menu jam di Interface | dayCycle.test MorningLight.test useExperience.test |
 | Gedung dan stempel | `src/data/locations.ts` | `src/components/CampusBuildings.tsx`, `src/components/passportData.ts`, `src/components/Passport.tsx` | locations.test passportData.test layout.test |

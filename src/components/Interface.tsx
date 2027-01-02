@@ -477,7 +477,7 @@ function HelpModal() {
   const close = () => setHelpOpen(false);
   const tips = [
     { icon: Keyboard, title: "Berjalan", text: "Gunakan WASD atau tombol panah di komputer. Di ponsel, geser joystick di kiri bawah untuk berjalan. Lepaskan untuk berhenti." },
-    { icon: HandTap, title: "Melihat sekeliling", text: "Seret layar untuk melihat sekitar. Berhenti di dekat pintu agar kamera menghadap gedung." },
+    { icon: HandTap, title: "Melihat sekeliling", text: "Seret layar untuk melihat sekitar. Maju mengikuti arah layar. Berhenti 2 detik di dekat pintu agar kamera menghadap gedung." },
     { icon: MapPin, title: "Mengumpulkan stempel", text: "Tekan E atau ketuk tombol informasi di dekat gedung. Kunjunganmu masuk ke Paspor Jelajah." },
     { icon: MapTrifold, title: "Mencari tujuan", text: "Tekan M atau ketuk minimap. Pilih lokasi, lalu ikuti garis oranye. Ketuk N untuk mengunci arah utara." },
     { icon: GlobeHemisphereEast, title: "Menjelajahi globe", text: "Ketuk ikon globe, lalu seret untuk memutar. Cubit layar atau gulir untuk mengatur jarak." },
